@@ -1,0 +1,150 @@
+"""Build the two public catalog pages and sitemap from content/catalog.json."""
+import json
+from collections import defaultdict
+from html import escape
+from pathlib import Path
+from urllib.parse import urljoin
+from xml.etree import ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = "https://rockyversus.github.io/"
+MAX_PROFILE = "https://max.ru/u/f9LHodD0cOIbhEYvxvJa8rJXdcarjG2_3bxZ1BCzIOcfJnWY7x3UOKe7Xhc"
+
+
+def project_card(item):
+    p = {k: escape(v, quote=True) for k, v in item.items()}
+    return f'''      <article id="{p['id']}" class="project">
+        <a class="card-cover" href="{p['url']}" aria-label="{p['action']} — {p['title']}">
+          <img src="{p['image']}" alt="{p['alt']}" width="640" height="400">
+        </a>
+        <div class="project-copy">
+          <p class="meta">{p['format']}</p>
+          <h3>{p['title']}</h3>
+          <p class="description">{p['description']}</p>
+          <a class="action" href="{p['url']}">{p['action']}</a>
+        </div>
+      </article>'''
+
+
+def webtoon_card(item):
+    w = {k: escape(v, quote=True) for k, v in item.items()}
+    return f'''      <article class="issue">
+        <a class="issue-cover" href="{w['url']}" aria-label="{w['action']} «{w['title']}»">
+          <img src="{w['image']}" width="620" height="245" alt="{w['alt']}">
+        </a>
+        <div class="issue-copy">
+          <p class="meta">{w['byline']} <span>·</span> {w['details']}</p>
+          <h3>{w['title']}</h3>
+          <p class="description">{w['description']}</p>
+          <a class="action" href="{w['url']}">{w['action']}</a>
+        </div>
+      </article>'''
+
+
+def page(*, title, description, path, preview, preview_alt, content):
+    url = urljoin(SITE, path)
+    return f'''<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ee">
+  <title>{escape(title)}</title>
+  <meta name="description" content="{escape(description)}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="{url}">
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:url" content="{url}">
+  <meta property="og:title" content="{escape(title)}">
+  <meta property="og:description" content="{escape(description)}">
+  <meta property="og:image" content="{urljoin(SITE, preview)}">
+  <meta property="og:image:alt" content="{escape(preview_alt)}">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <a class="skip" href="#main">Перейти к содержанию</a>
+  <header class="mast"><div class="shell bar">
+    <a class="brand" href="/" aria-label="Вадим Ступников — на главную"><span class="monogram" aria-hidden="true">ВС</span> rocky_versus</a>
+    <nav aria-label="Навигация сайта"><a href="/#projects">Проекты</a><a href="#contacts">Контакты</a></nav>
+  </div></header>
+  <main class="shell" id="main">
+{content}
+  </main>
+  <footer id="contacts"><div class="shell footer">
+    <div><h2>Контакты</h2><p>Вадим Ступников</p></div>
+    <nav aria-label="Связаться с Вадимом"><a href="https://t.me/rocky_versus">Telegram</a><a href="mailto:prius@mail.ru">prius@mail.ru</a><a href="{MAX_PROFILE}">MAX</a></nav>
+  </div></footer>
+</body>
+</html>
+'''
+
+
+def home_page(projects):
+    cards = "\n".join(project_card(project) for project in projects)
+    shortcuts = " ".join(
+        f'<a href="{escape(p["url"])}">{escape(p.get("short_title", p["title"]))}</a>'
+        for p in projects
+    )
+    return page(
+        title="Вадим Ступников — личные проекты",
+        description="Геометрия Киселёва в новой вёрстке, вебтуны для телефона и мотоблог «Мото RPG | R&D». Личные проекты Вадима Ступникова.",
+        path="/", preview="/assets/projects-preview.jpg",
+        preview_alt="Вадим Ступников. Геометрия Киселёва, вебтуны и мотоблог.",
+        content=f'''    <section class="intro" id="about" aria-labelledby="name">
+      <h1 id="name">Вадим <em>Ступников</em></h1>
+      <p class="motto">Умный, Красивый, Скросный</p>
+    </section>
+    <section id="projects" class="collection" aria-labelledby="projects-title">
+      <h2 id="projects-title" class="section-title">Проекты</h2>
+      <nav class="shortcuts" aria-label="Быстрый переход к проекту">{shortcuts}</nav>
+      <div class="project-grid">
+{cards}
+      </div>
+    </section>''',
+    )
+
+
+def webtoons_page(webtoons):
+    groups = defaultdict(list)
+    for item in webtoons:
+        groups[item["series"]].append(webtoon_card(item))
+    series = []
+    for name, cards in groups.items():
+        issues = "\n".join(cards)
+        series.append(f'''    <section class="collection">
+      <h2 class="section-title">{escape(name)}</h2>
+      <div class="issues">
+{issues}
+      </div>
+    </section>''')
+    return page(
+        title="Вебтуны — Вадим Ступников",
+        description="Авторские комиксы для чтения с телефона. Первый выпуск — «Заколдованное место» по повести Николая Гоголя.",
+        path="/webtoons/", preview="/assets/gogol-beta-27c2a67572474b29-preview.jpg",
+        preview_alt="Два уголька в печи похожи на глаза. Первый кадр вебтуна по Гоголю.",
+        content='''    <div class="intro series-intro">
+      <a class="back" href="/#projects">Все проекты Вадима Ступникова</a>
+      <h1>Вебтуны</h1>
+      <p class="series-lead">Истории в картинках для чтения с телефона.</p>
+    </div>\n''' + "\n".join(series),
+    )
+
+
+def main():
+    data = json.loads((ROOT / "content/catalog.json").read_text(encoding="utf-8"))
+    (ROOT / "index.html").write_text(home_page(data["projects"]), encoding="utf-8")
+    directory = ROOT / "webtoons"
+    directory.mkdir(exist_ok=True)
+    (directory / "index.html").write_text(webtoons_page(data["webtoons"]), encoding="utf-8")
+    local = [item["url"] for item in data["projects"] + data["webtoons"] if item["url"].startswith("/")]
+    urls = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    for path in dict.fromkeys(["/", *local]):
+        ET.SubElement(ET.SubElement(urls, "url"), "loc").text = urljoin(SITE, path)
+    ET.indent(urls, space="  ")
+    (ROOT / "sitemap.xml").write_text(ET.tostring(urls, encoding="unicode") + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
