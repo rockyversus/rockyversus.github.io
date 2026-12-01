@@ -94,7 +94,7 @@ def home_page(projects):
         preview_alt="Вадим Ступников. Геометрия Киселёва, вебтуны и мотоблог.",
         content=f'''    <section class="intro" id="about" aria-labelledby="name">
       <h1 id="name">Вадим <em>Ступников</em></h1>
-      <p class="motto">Умный, Красивый, Скросный</p>
+      <p class="motto">Умный, красивый, скромный</p>
     </section>
     <section id="projects" class="collection" aria-labelledby="projects-title">
       <h2 id="projects-title" class="section-title">Проекты</h2>
