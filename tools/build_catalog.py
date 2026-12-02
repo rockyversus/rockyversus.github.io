@@ -26,8 +26,29 @@ def project_card(item):
       </article>'''
 
 
+def workshop_section(workshop):
+    anchor = escape(workshop["id"], quote=True)
+    stages = []
+    for stage in workshop["stages"]:
+        s = {k: escape(v, quote=True) for k, v in stage.items()}
+        stages.append(f'''          <figure>
+            <img src="{s['image']}" alt="{s['alt']}" loading="lazy" decoding="async">
+            <figcaption><strong>{s['title']}</strong><p>{s['description']}</p></figcaption>
+          </figure>''')
+    figures = "\n".join(stages)
+    return f'''      <section class="workshop" id="{anchor}" aria-labelledby="{anchor}-title">
+        <h3 id="{anchor}-title">{escape(workshop['title'])}</h3>
+        <p class="meta">Из сценария</p>
+        <blockquote>«{escape(workshop['script'])}»</blockquote>
+        <div class="workshop-stages">
+{figures}
+        </div>
+      </section>'''
+
+
 def webtoon_card(item):
-    w = {k: escape(v, quote=True) for k, v in item.items()}
+    w = {k: escape(v, quote=True) for k, v in item.items() if k != "workshop"}
+    workshop = "\n" + workshop_section(item["workshop"]) if "workshop" in item else ""
     return f'''      <article class="issue">
         <a class="issue-cover" href="{w['url']}" aria-label="{w['action']} «{w['title']}»">
           <img src="{w['image']}" width="620" height="245" alt="{w['alt']}">
@@ -38,7 +59,7 @@ def webtoon_card(item):
           <p class="description">{w['description']}</p>
           <a class="action" href="{w['url']}">{w['action']}</a>
         </div>
-      </article>'''
+      </article>{workshop}'''
 
 
 def page(*, title, description, path, preview, preview_alt, content):
