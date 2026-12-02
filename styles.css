@@ -44,6 +44,7 @@ h1 em { font-weight: inherit; }
 .card-cover { aspect-ratio: 1.56; }
 .card-cover img, .issue-cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
 #library .card-cover img { object-position: center top; }
+#gogol .card-cover img { object-position: 25% center; }
 #moto .card-cover img { object-position: center 43%; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card-cover:hover img, .issue-cover:hover img { transform: scale(1.025); }
