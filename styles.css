@@ -64,6 +64,14 @@ h3 { font: 400 clamp(1.65rem, 2.7vw, 2.65rem)/1.13 var(--serif); letter-spacing:
 .issue-cover { aspect-ratio: 1.85; }
 .issue-copy { padding: clamp(1.4rem, 3.2vw, 3.2rem); }
 .issue h3 { font-size: clamp(2rem, 3.6vw, 3.25rem); }
+.workshop { border-top: 1px solid var(--rule); padding-top: 1.5rem; }
+.workshop h3 { margin: 0 0 1.2rem; font-size: clamp(2rem, 3.6vw, 3.25rem); }
+.workshop blockquote { margin: .35rem 0 1.5rem; max-width: 46ch; font: italic clamp(1.2rem, 2vw, 1.55rem)/1.4 var(--serif); }
+.workshop-stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.workshop-stages figure { margin: 0; }
+.workshop-stages img { display: block; width: 100%; aspect-ratio: 1.55; object-fit: cover; }
+.workshop-stages strong { display: block; margin: .65rem 0 .2rem; font: 600 1.15rem/1.35 var(--serif); }
+.workshop-stages p { color: var(--copy); line-height: 1.5; }
 footer { background: var(--ink); color: var(--paper); }
 .footer { padding-block: clamp(1.5rem, 3.2vw, 3.2rem); }
 .footer h2 { font: 400 1.55rem/1.2 var(--serif); }
@@ -85,6 +93,7 @@ footer :focus-visible { outline-color: #f1c6a7; }
   .issue { grid-template-columns: 1fr; }
   .issue-cover { aspect-ratio: 2.15; }
   .issue-copy { padding: 1.4rem; }
+  .workshop-stages { grid-template-columns: 1fr; }
   .footer { align-items: flex-start; flex-direction: column; gap: .5rem; }
 }
 @media (max-width: 24rem) {
