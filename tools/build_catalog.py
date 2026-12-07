@@ -159,7 +159,7 @@ def moto_page(articles):
         a = {k: escape(v) for k, v in article.items()}
         cards.append(f'''      <article class="issue ride-card">
         <a class="issue-cover" href="{a['url']}" aria-label="{a['title']}">
-          <img src="{a['image']}" alt="{a['alt']}" width="1200" height="800">
+          <img src="{a['image']}" alt="{a['alt']}" width="{a['image_width']}" height="{a['image_height']}">
         </a>
         <div class="issue-copy">
           <time class="meta" datetime="{a['date']}">{a['date_label']}</time>
@@ -196,8 +196,8 @@ def moto_article(article):
           <p class="ride-byline"><a href="/#about" rel="author">Вадим Ступников</a> · <time datetime="{a['date']}">{a['date_label']}</time></p>
         </div>
         <figure>
-          <img src="{a['image']}" alt="{a['alt']}" width="1200" height="800">
-          <figcaption>Мои FIVE Stunt Evo 2, размер XXL.</figcaption>
+          <img src="{a['image']}" alt="{a['alt']}" width="{a['image_width']}" height="{a['image_height']}">
+          <figcaption>{a['caption']}</figcaption>
         </figure>
       </header>
       <div class="ride-text">
