@@ -72,6 +72,25 @@ h3 { font: 400 clamp(1.65rem, 2.7vw, 2.65rem)/1.13 var(--serif); letter-spacing:
 .workshop-stages img { display: block; width: 100%; aspect-ratio: 1.55; object-fit: cover; }
 .workshop-stages strong { display: block; margin: .65rem 0 .2rem; font: 600 1.15rem/1.35 var(--serif); }
 .workshop-stages p { color: var(--copy); line-height: 1.5; }
+.ride-intro .series-lead { max-width: 49ch; }
+.ride-card .issue-cover { aspect-ratio: 1.5; }
+.ride-card h2 { margin: .55rem 0 .8rem; font: 400 clamp(1.7rem, 3.1vw, 3rem)/1.12 var(--serif); letter-spacing: -.03em; }
+.ride-card h2 a { text-decoration: none; }
+.ride { max-width: 67rem; margin-inline: auto; padding: clamp(1rem, 3vw, 2.5rem) 0 clamp(2.5rem, 6vw, 5rem); }
+.ride-header { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: clamp(1.25rem, 4vw, 4rem); padding-block: 1rem 1.6rem; border-bottom: 1px solid var(--rule); }
+.ride h1 { font: 400 clamp(2.1rem, 4.15vw, 4.4rem)/1.08 var(--serif); letter-spacing: -.04em; }
+.ride-byline, .ride figcaption { color: var(--copy); font-size: .91rem; }
+.ride-byline { margin-top: 1.15rem; line-height: 1.6; }
+.ride figure { margin: 0; }
+.ride figure img { display: block; width: 100%; height: auto; }
+.ride figcaption { margin-top: .4rem; }
+.ride-text { max-width: 64ch; margin: clamp(1.4rem, 3.6vw, 3rem) auto 0; font: 1.14rem/1.62 var(--serif); }
+.ride-text p + p { margin-top: .8em; }
+.ride-text h2 { margin: 1.3em 0 .35em; font: 400 clamp(1.55rem, 3vw, 2.15rem)/1.2 var(--serif); letter-spacing: -.025em; }
+.ride-sources { margin-block: 2rem .8rem; border-top: 1px solid var(--rule); font: 1rem/1.55 var(--sans); }
+.ride-sources ul { padding-left: 1.15rem; }
+.ride-sources li + li { margin-top: .55rem; }
+.ride-text .action { font: 700 1rem var(--sans); }
 footer { background: var(--ink); color: var(--paper); }
 .footer { padding-block: clamp(1.5rem, 3.2vw, 3.2rem); }
 .footer h2 { font: 400 1.55rem/1.2 var(--serif); }
@@ -93,6 +112,7 @@ footer :focus-visible { outline-color: #f1c6a7; }
   .issue { grid-template-columns: 1fr; }
   .issue-cover { aspect-ratio: 2.15; }
   .issue-copy { padding: 1.4rem; }
+  .ride-header { grid-template-columns: 1fr; padding-top: .5rem; }
   .workshop-stages { grid-template-columns: 1fr; }
   .footer { align-items: flex-start; flex-direction: column; gap: .5rem; }
 }
