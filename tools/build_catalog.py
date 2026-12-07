@@ -1,4 +1,4 @@
-"""Build the two public catalog pages and sitemap from content/catalog.json."""
+"""Build the public catalog, motorcycle articles and sitemap from content/catalog.json."""
 import json
 from collections import defaultdict
 from html import escape
@@ -62,7 +62,7 @@ def webtoon_card(item):
       </article>{workshop}'''
 
 
-def page(*, title, description, path, preview, preview_alt, content):
+def page(*, title, description, path, preview, preview_alt, content, og_type="website"):
     url = urljoin(SITE, path)
     return f'''<!doctype html>
 <html lang="ru">
@@ -75,7 +75,7 @@ def page(*, title, description, path, preview, preview_alt, content):
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="{url}">
   <link rel="stylesheet" href="/styles.css">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="{og_type}">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:url" content="{url}">
   <meta property="og:title" content="{escape(title)}">
@@ -153,13 +153,75 @@ def webtoons_page(webtoons):
     )
 
 
+def moto_page(articles):
+    cards = []
+    for article in articles:
+        a = {k: escape(v) for k, v in article.items()}
+        cards.append(f'''      <article class="issue ride-card">
+        <a class="issue-cover" href="{a['url']}" aria-label="{a['title']}">
+          <img src="{a['image']}" alt="{a['alt']}" width="1200" height="800">
+        </a>
+        <div class="issue-copy">
+          <time class="meta" datetime="{a['date']}">{a['date_label']}</time>
+          <h2><a href="{a['url']}">{a['title']}</a></h2>
+          <p class="description">{a['description']}</p>
+          <a class="action" href="{a['url']}">Читать статью</a>
+        </div>
+      </article>''')
+    intro = '''    <div class="intro series-intro ride-intro">
+      <a class="back" href="/#projects">Все проекты</a>
+      <h1>Мото RPG | R&amp;D</h1>
+      <p class="series-lead">Я Вадим. Езжу на Triumph Speed Triple 1050R и собираю экипировку, как персонажа в RPG. Вот что выясняется за рулём.</p>
+      <a class="action" href="https://t.me/s/motorpg">Мой канал в Telegram</a>
+    </div>'''
+    return page(
+        title="Мото RPG | R&D — мотоблог Вадима Ступникова",
+        description="Примерки и поездки на Triumph Speed Triple 1050R. Вадим Ступников о том, как ведёт себя мотоэкипировка за рулём.",
+        path="/moto/", preview="/assets/moto-arai.webp", preview_alt="Шлем Arai и два распылителя для ухода за визором.",
+        content=intro + '\n    <div class="collection issues">\n' + "\n".join(cards) + '\n    </div>',
+    )
+
+
+def moto_article(article):
+    a = {k: escape(v) for k, v in article.items()}
+    body = (ROOT / article["body"]).read_text(encoding="utf-8").strip()
+    return page(
+        title=article["title"], description=article["description"], path=article["url"],
+        preview=article["image"], preview_alt=article["alt"], og_type="article",
+        content=f'''    <article class="ride">
+      <a class="back" href="/moto/">← Мото RPG | R&amp;D</a>
+      <header class="ride-header">
+        <div>
+          <h1>{a['title']}</h1>
+          <p class="ride-byline"><a href="/#about" rel="author">Вадим Ступников</a> · <time datetime="{a['date']}">{a['date_label']}</time></p>
+        </div>
+        <figure>
+          <img src="{a['image']}" alt="{a['alt']}" width="1200" height="800">
+          <figcaption>Мои FIVE Stunt Evo 2, размер XXL.</figcaption>
+        </figure>
+      </header>
+      <div class="ride-text">
+{body}
+        <a class="action" href="/moto/">← Все записи мотоблога</a>
+      </div>
+    </article>''',
+    )
+
+
 def main():
     data = json.loads((ROOT / "content/catalog.json").read_text(encoding="utf-8"))
     (ROOT / "index.html").write_text(home_page(data["projects"]), encoding="utf-8")
     directory = ROOT / "webtoons"
     directory.mkdir(exist_ok=True)
     (directory / "index.html").write_text(webtoons_page(data["webtoons"]), encoding="utf-8")
-    local = [item["url"] for item in data["projects"] + data["webtoons"] if item["url"].startswith("/")]
+    directory = ROOT / "moto"
+    directory.mkdir(exist_ok=True)
+    (directory / "index.html").write_text(moto_page(data["moto"]), encoding="utf-8")
+    for article in data["moto"]:
+        directory = ROOT / article["url"].strip("/")
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "index.html").write_text(moto_article(article), encoding="utf-8")
+    local = [item["url"] for item in data["projects"] + data["webtoons"] + data["moto"] if item["url"].startswith("/")]
     urls = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for path in dict.fromkeys(["/", *local]):
         ET.SubElement(ET.SubElement(urls, "url"), "loc").text = urljoin(SITE, path)
