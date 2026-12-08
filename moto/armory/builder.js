@@ -9,7 +9,9 @@ const node = (tag, className, text) => {
 };
 
 const parts = { helmet: 'Шлем', jacket: 'Куртка', gloves: 'Перчатки', boots: 'Ботинки', pants: 'Штаны' };
+// The stored order is part of the v1 share-link format.
 const slots = Object.keys(parts);
+const displayOrder = ['helmet', 'jacket', 'gloves', 'pants', 'boots'];
 const types = { road: 'Дорожный', adventure: 'Турэндуро', sport: 'Спортивный' };
 const paints = ['black', 'white', 'red', 'blue', 'green'];
 const colors = {
@@ -147,7 +149,7 @@ function renderPage() {
   const filled=slots.filter(slot=>character.gear[slot]);
   $('gear-count').textContent=filled.length+' / '+slots.length;
   $('slots').replaceChildren();
-  for (const slot of slots) {
+  for (const slot of displayOrder) {
     const item = character.gear[slot];
     const card = view && !item ? node('div', 'slot-card') : makeButton('', 'slot-card', () => openGear(slot));
     card.classList.toggle('is-equipped', Boolean(item));

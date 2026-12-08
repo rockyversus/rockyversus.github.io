@@ -1,21 +1,29 @@
 /* One set of equipment positions for the owner's sheet, the builder and shared cards. */
+.character-layout { margin-top: .55rem; }
 .equipment-stage {
-  --slot-width: clamp(4rem, 18vw, 6.9rem);
+  --slot-width: clamp(4rem, 17.5vw, 5.85rem);
   position: relative; isolation: isolate; display: grid; align-items: center;
   grid-template-columns: var(--slot-width) minmax(0, 1fr) var(--slot-width);
-  grid-template-rows: repeat(3, minmax(min-content, 1fr));
-  row-gap: clamp(.3rem, 1vw, .65rem);
+  grid-template-areas:
+    "helmet rider ."     "helmet rider ."     "helmet rider ."
+    "jacket rider ."     "jacket rider gloves" "jacket rider gloves"
+    "pants  rider gloves" "pants  rider boots" "pants  rider boots"
+    ".      rider boots";
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  row-gap: .2rem;
+  column-gap: clamp(.2rem, 1vw, .65rem);
+  padding: .25rem 0;
 }
 .equipment-stage > svg {
-  grid-area: 1 / 2 / span 3; justify-self: center; display: block;
-  width: 110%; max-width: 27rem; height: auto; margin: 0; pointer-events: none;
+  grid-area: rider; justify-self: center; display: block;
+  width: 113%; max-width: 27rem; height: auto; margin: 0; pointer-events: none;
 }
 .equipment-stage .slots { display: contents; }
-.equipment-stage [data-slot=helmet] { grid-area: 1 / 1; --sprite-x: 0%; }
-.equipment-stage [data-slot=jacket] { grid-area: 2 / 1; --sprite-x: 25%; }
-.equipment-stage [data-slot=gloves] { grid-area: 3 / 1; --sprite-x: 50%; }
-.equipment-stage [data-slot=pants] { grid-area: 2 / 3; --sprite-x: 100%; }
-.equipment-stage [data-slot=boots] { grid-area: 3 / 3; --sprite-x: 75%; }
+.equipment-stage [data-slot=helmet] { grid-area: helmet; --sprite-x: 0%; }
+.equipment-stage [data-slot=jacket] { grid-area: jacket; --sprite-x: 25%; }
+.equipment-stage [data-slot=gloves] { grid-area: gloves; --sprite-x: 50%; }
+.equipment-stage [data-slot=pants] { grid-area: pants; --sprite-x: 100%; }
+.equipment-stage [data-slot=boots] { grid-area: boots; --sprite-x: 75%; }
 .equipment-stage .slot-card {
   position: relative; display: grid; justify-items: center; align-content: start; gap: .22rem;
   width: 100%; min-width: 0; padding: .23rem .22rem .45rem; text-decoration: none; text-align: center;
@@ -35,3 +43,43 @@
 .equipment-stage .lines b { font-size: clamp(.75rem, 2.8vw, .98rem); }
 .equipment-stage .lines small { font-size: clamp(.63rem, 2.2vw, .75rem); line-height: 1.25; color: var(--muted); }
 .equipment-stage .is-equipped .lines small { color: var(--gold); }
+
+
+/* On a narrow screen keep the rider and the five usable slots together. */
+.gear-layers[hidden] { display: none; }
+.gear-layers {
+  min-width: 0; margin: 0 0 1rem; align-self: start;
+  border: 1px solid #385054; border-radius: .6rem; background: #0c2025;
+}
+.gear-layers summary {
+  display: flex; align-items: center; justify-content: space-between; gap: .7rem;
+  min-height: 44px; padding: .7rem .95rem; list-style: none; cursor: pointer;
+  font-size: .99rem; font-weight: 700; color: #ead9bc;
+}
+.gear-layers summary::-webkit-details-marker { display: none; }
+.gear-layers summary::after {
+  content: ""; width: .44rem; height: .44rem; border: solid #bca787; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); flex-shrink: 0;
+}
+.gear-layers[open] summary::after { transform: rotate(225deg); }
+.gear-layers summary:focus-visible { outline: 2px solid #ffc05e; outline-offset: 3px; }
+.gear-layers p { margin: -.25rem .95rem .95rem; color: #a7b6b4; font-size: .78rem; }
+.layer-groups { padding: 0 .95rem 1rem; }
+.layer-groups fieldset { display: grid; gap: .35rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.layer-groups fieldset + fieldset { margin-top: 1rem; }
+.layer-groups legend { margin: 0 0 .42rem; padding: 0; color: #b6c3be; font: 600 .79rem Arial, sans-serif; }
+.layer-groups button:disabled {
+  display: flex; align-items: center; gap: .55rem; min-width: 0; width: 100%;
+  padding: .4rem .5rem; border: 1px dashed #3f5558; border-radius: .35rem;
+  text-align: left; background: transparent; color: #a2b3b3; font: .84rem/1.3 Arial, sans-serif; opacity: 1;
+  cursor: default;
+}
+.layer-groups svg {
+  width: 1.15rem; height: 1.15rem; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round;
+}
+@media (min-width: 56rem) {
+  main:has(.character-layout) { width: min(100%, 61rem); }
+  .character-layout { display: grid; grid-template-columns: minmax(0, 1fr) 13.5rem; gap: clamp(1.7rem, 4vw, 3.2rem); }
+  .gear-layers { margin-top: .4rem; }
+}

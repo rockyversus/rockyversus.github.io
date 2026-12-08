@@ -8,7 +8,8 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css"><script src="./builder.js?v=five-slots" defer></script>
+<link rel="stylesheet" href="./builder.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><script src="./builder.js?v=body-layout" defer></script>
+  <script src="./gear-layers.js" defer></script>
 </head>
 <body>
 <main>
@@ -19,7 +20,8 @@
  <p id="route-error" class="notice" role="alert" hidden></p>
  <section class="equipment" aria-labelledby="gear-title">
  <div class="section-head"><h2 id="gear-title">Экип</h2><span id="gear-count"></span></div>
- <figure><div class="inventory-stage equipment-stage">
+ <div class="character-layout">
+      <figure><div class="inventory-stage equipment-stage">
  <svg class="scene" viewBox="0 0 622 752" role="img" aria-label="Персонаж в выбранном экипе">
  <defs><clipPath id="shape-person"><path d="M175 8 Q198 1 218 15 Q239 29 235 58 L229 79 215 100 210 106 211 115 Q234 121 243 135 L254 164 262 213 267 232 274 247 280 272 288 301 293 311 299 337 304 356 302 380 291 393 276 396 263 390 262 380 264 359 259 352 259 376 254 418 263 443 260 469 248 517 240 551 246 568 239 583 247 603 244 618 247 641 254 657 272 670 297 679 305 685 306 698 Q293 710 255 707 L187 704 183 700 184 683 190 646 188 624 181 600 182 561 180 539 184 518 190 487 190 467 189 453 185 438 181 416 173 434 165 466 161 490 152 525 147 550 143 574 137 588 126 605 120 631 116 661 115 681 118 703 116 721 109 728 Q74 735 57 726 L55 715 61 682 61 664 67 642 67 620 63 609 69 598 68 579 74 555 77 534 81 507 89 484 96 458 99 444 106 433 104 425 109 405 112 391 112 380 104 368 94 350 90 337 91 322 86 311 84 296 76 285 74 266 66 257 60 243 59 233 65 218 68 204 76 187 79 169 82 152 87 133 94 119 108 111 132 104 146 100 152 89 149 81 145 69 144 49 146 34 154 20 Z"/></clipPath>
 <clipPath id="shape-helmet"><path d="M146 48 Q148 20 171 11 Q202 -1 221 18 L232 34 235 53 230 78 215 99 209 105 187 99 167 90 148 79 Z"/></clipPath>
@@ -47,6 +49,12 @@
  <g clip-path="url(#shape-helmet)"><use href="#base-art" filter="url(#tint-helmet)"/></g><g clip-path="url(#shape-jacket)"><use href="#base-art" filter="url(#tint-jacket)"/></g><g clip-path="url(#shape-pants)"><use href="#base-art" filter="url(#tint-pants)"/></g><g clip-path="url(#glove-panels)"><use href="#base-art" filter="url(#tint-gloves)" clip-path="url(#cuff-length)"/></g><g clip-path="url(#shape-boots)"><use href="#base-art" filter="url(#tint-boots)"/></g><g clip-path="url(#shape-visor)"><use href="#base-art"/></g>
  </g></g></svg><div id="slots" class="slots"></div></div>
  <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><span class="pencil" aria-hidden="true">✎</span></button><span id="bike-name" class="mount-name"></span></figcaption></figure>
+      <details class="gear-layers" id="gear-layers" hidden>
+        <summary>Слои и аксессуары</summary>
+        <p>Пока недоступны</p>
+        <div class="layer-groups"></div>
+      </details>
+      </div>
  </section>
  <div class="edit-only finish"><button type="button" class="primary" id="finish">Получить ссылку на персонажа <span aria-hidden="true">›</span></button></div>
  <section id="share-panel" hidden>

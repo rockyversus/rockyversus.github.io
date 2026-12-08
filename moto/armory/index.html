@@ -15,7 +15,8 @@
   <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
   <meta property="og:image:alt" content="Иллюстрация мотоциклиста рядом с белым Triumph.">
   <link rel="stylesheet" href="./armory.css?v=five-slots">
-  <link rel="stylesheet" href="./gear-slots.css">
+  <link rel="stylesheet" href="./gear-slots.css?v=body-layout">
+  <script src="./gear-layers.js" defer></script>
 </head>
 <body>
   <main class="sheet">
@@ -32,6 +33,7 @@
         <label><input type="radio" name="rfx1-color" value="black-white" checked><span class="swatch two-tone" aria-hidden="true"></span>Чёрно-белые</label>
         <label><input type="radio" name="rfx1-color" value="black" id="rfx1-black"><span class="swatch" aria-hidden="true"></span>Чёрные</label>
       </fieldset>
+      <div class="character-layout">
       <figure>
         <div class="stage equipment-stage">
           <svg class="rider" viewBox="0 0 622 752" width="622" height="752" role="img" aria-labelledby="rider-title">
@@ -85,10 +87,16 @@
         </div>
         <figcaption><span>Triumph Speed Triple 1050 R <span class="year">· 2016</span></span></figcaption>
       </figure>
+      <details class="gear-layers" id="gear-layers" hidden>
+        <summary>Слои и аксессуары</summary>
+        <p>Пока недоступны</p>
+        <div class="layer-groups"></div>
+      </details>
+      </div>
     </section>
 
     <div class="join">
-      <a class="join-link" href="./build.html">Хочу свою Оружейную</a>
+      <a class="join-link" href="./build.html?v=body-layout">Хочу свою Оружейную</a>
       <p>Выбери мотоцикл и экип. Ссылку на своего персонажа получишь сразу.</p>
     </div>
 
