@@ -22,20 +22,28 @@ const colors = {
 const blackRfx = 'https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&width=240';
 const catalogue = {
   travel: { slot:'pants', label:'LS2 MP156 Travel', tones:['black'],
+    note:'Класс AA за 149 € по каталогу LS2.',
     photo:'https://static.ls2helmets.com/items/processed/65100W0107/gray/webp/65100W01071726215068_900.webp',
     source:'https://ls2helmets.com/apparel/pants/travel', credit:'LS2' },
   quantic: { slot:'helmet', label:'Arai Quantic', tones:['black'],
+    note:'В Японии каждую оболочку делают вручную.',
     photo:'https://cdn.shopify.com/s/files/1/0622/5054/9503/files/AraiQuanticHelmetDiamondBlackAR-400592DBKLeftFront3qtr.jpg?v=1736510285&width=240',
+    review:['Обзор · BikeSocial','https://www.bennetts.co.uk/bikesocial/reviews/products/helmets/arai-quantic'],
     source:'https://triumphdirect.co.uk/products/arai-quantic-helmet-diamond-black', credit:'Triumph Direct' },
   eclipse: { slot:'jacket', label:'REV’IT! Eclipse 2', tones:['black'],
+    note:'Сетка на груди и спине ловит встречный ветер.',
     photo:'https://cdn.shopify.com/s/files/1/0664/7912/8749/files/091224093554_83598068083073533.jpg?v=1770645837&width=240',
     source:'https://revitsport.com/en-us/products/en-motorcycle-jacket-eclipse-2-black', credit:'REV’IT!' },
   rfx1: { slot:'gloves', label:'FIVE RFX1', tones:['bw','black'], cuff:'long', photo:'./gloves.webp',
+    note:'Козья кожа на ладони, карбон на манжете.',
     source:'/moto/five-rfx1/', credit:'Первые две поездки в FIVE RFX1' },
   stunt: { slot:'gloves', label:'FIVE Stunt Evo 2', tones:['red'], cuff:'short',
+    note:'Через мягкую кожу хорошо чувствуешь ручку газа.',
     photo:'/assets/five-stunt-evo-2.jpg', source:'/moto/five-stunt-evo-2/', credit:'Что показала поездка в Stunt Evo 2' },
   street: { slot:'boots', label:'TCX Street 3 WP', tones:['black'],
+    note:'С виду кеды, внутри — мембрана от дождя.',
     photo:'https://cdn.shopify.com/s/files/1/0977/8777/3274/files/s-l1600_-_2026-07-09T165810.797.webp?v=1783612729&width=240',
+    review:['Описание · TCX','https://www.tcxboots.com/pl/en/street-3-wp-mens-waterproof-motorcycle-shoes---black-black-white-2017700003948.html'],
     source:'https://www.protothebikeshop.co.uk/products/tcx-street-3-waterproof-wp-motorcycle-boots-trainer-sneaker-black', credit:'Pro to the Bike Shop' }
 };
 const bySlot = key => Object.keys(catalogue).filter(id => catalogue[id].slot === key);
@@ -205,6 +213,8 @@ function rackRow(slot, item, equipped, key) {
   art.setAttribute('aria-hidden', 'true');
   const lines = node('span', 'rack-lines');
   lines.append(node('b', '', labelOf(item)), node('small', '', parts[slot]));
+  const note = catalogue[item.id]?.note;
+  if (note) lines.append(node('span', 'gear-note', note));
   button.append(art, lines);
   return button;
 }
@@ -316,6 +326,8 @@ function drawSlot(card, slot, item, trying = false) {
   const line = node('span', 'lines');
   line.append(node('b', '', parts[slot]), node('small', '', label));
   card.replaceChildren(picture(slot, item), line);
+  const note = catalogue[item?.id]?.note;
+  if (note) card.append(node('span', 'gear-note', note));
 }
 
 function renderPage() {
@@ -547,6 +559,8 @@ function showProductPhoto(item) {
 function notes(item,full) {
   showProductPhoto(item);
   drawSlot(document.querySelector('[data-slot="'+activeSlot+'"]'), activeSlot, item, true);
+  const info = catalogue[item.id];
+  $('product-note').textContent = info?.note || '';
   const box=$('item-notes'); box.replaceChildren();
   if (full) {
     box.append(node('p','',colorName(item.color,activeSlot)));
@@ -555,13 +569,15 @@ function notes(item,full) {
   if (!full && item.id==='custom' && item.photo) {
     box.append(node('p','','Цвет меняется на персонаже. На фото — исходная расцветка.'));
   }
-  const info=catalogue[item.id];
   if(!info?.source) return;
+  if (info.review) {
+    box.append(makeLink(...info.review), document.createElement('br'));
+  }
   if(item.id==='rfx1' && item.color==='black') {
     box.append(makeLink('Фото · TripleClamp Moto','https://tripleclampmoto.eu/products/five-rfx1-leather-gloves'));
     box.append(document.createElement('br'));
   }
-  box.append(makeLink(['rfx1','stunt'].includes(item.id) ? info.credit : 'Фото · '+info.credit,info.source));
+  box.append(makeLink(['rfx1','stunt'].includes(item.id) ? info.credit : (info.review ? 'Фото · ' : 'Описание и фото · ')+info.credit,info.source));
 }
 function renderFitting() {
   const custom=fitting.id==='custom';

@@ -256,3 +256,56 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
   .character-sheet .finish { grid-area: 2 / 2; margin: .45rem 0 0; }
   .character-sheet .starter-caption { grid-column: 1 / -1; margin-bottom: 0; }
 }
+
+/* Each callout travels with its model, including during fitting. */
+.gear-note {
+  color: #efd7a7;
+  font: normal .84rem/1.35 Georgia, serif;
+  text-wrap: pretty;
+}
+.equipment-stage { container: equipment / inline-size; }
+.slot-card > .gear-note, #product-note:empty { display: none; }
+.rack-lines .gear-note, #product-note {
+  border-inline-start: 2px solid #9a7946;
+  padding-inline-start: .55rem;
+  margin: .25rem 0 .1rem;
+}
+#product-note { margin: .4rem 0 .7rem; font-size: .99rem; }
+.rack-item:has(.gear-note) { padding-block: .48rem; }
+
+@media (min-width: 40rem) and (max-width: 51.99rem), (min-width: 60rem) {
+  .equipment-stage { min-height: 30rem; }
+  .inventory-list .gear-note, .catalogue .is-equipped .gear-note { display: none; }
+  .equipment-stage .slot-card:has(> .gear-note) {
+    justify-self: start;
+    width: clamp(7.8rem, 19cqi, 11rem);
+    grid-template-columns: 2.45rem minmax(0, 1fr);
+    gap: .32rem .42rem;
+    align-items: center;
+    justify-items: start;
+    padding: .38rem .45rem .45rem;
+    text-align: start;
+  }
+  .equipment-stage .slot-card:is([data-slot="gloves"], [data-slot="boots"]):has(> .gear-note) { justify-self: end; }
+  .equipment-stage .slot-card:has(> .gear-note) .picture { width: 100%; aspect-ratio: 1; }
+  .equipment-stage .slot-card > .gear-note {
+    grid-column: 1 / -1;
+    display: block;
+    border-inline-start: 2px solid #ad8b54;
+    padding-inline-start: .42rem;
+  }
+}
+@media (max-width: 39.99rem) {
+  .equipment-stage { min-height: 20rem; }
+  .equipment-stage .lines small {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  }
+  #item-rack { grid-template-columns: 1fr; }
+  .inventory-list .rack-item:has(.gear-note) .rack-lines {
+    flex: 1;
+    grid-template-columns: minmax(5.2rem, .8fr) minmax(0, 1.2fr);
+    align-items: center;
+    column-gap: .55rem;
+  }
+  .inventory-list .rack-lines .gear-note { grid-area: 1 / 2 / span 2; margin: 0; }
+}

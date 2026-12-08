@@ -8,7 +8,7 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=share-in-place"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=wide-garage"><script src="./builder.js?v=share-in-place" defer></script>
+<link rel="stylesheet" href="./builder.css?v=share-in-place"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=gear-notes"><script src="./builder.js?v=gear-notes" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
@@ -100,6 +100,7 @@
            <div class="dialog-heading"><h2 id="dialog-title" tabindex="-1"></h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
            <div id="detail">
              <h3 id="product-name"></h3>
+             <p class="gear-note" id="product-note"></p>
              <div id="product-photo"></div>
            </div>
            <div id="fitting-row"><svg id="fitting-preview" role="img" aria-label="Примерка на персонаже" width="96" height="88"><use id="fitting-model" href="#mannequin"/></svg>
