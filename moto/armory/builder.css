@@ -201,7 +201,7 @@ body[data-guide=bike] #choose-bike, body[data-guide=gear] .equipment-stage [data
 #gear-dialog .dialog-footer { margin-top: .35rem; }
 .equipment-stage .slot-card.is-fitting { outline: 2px solid #efbc72; outline-offset: 2px; }
 @media (min-width: 72rem) {
-  .gear-inspector:has(> #gear-dialog[open]) > :not(#gear-dialog) { display: none; }
+  .gear-inspector:has(> #gear-dialog[open]) > :not(#gear-dialog, #share-panel.share-flyout) { display: none; }
   .gear-inspector:has(> #gear-dialog[open]) { align-self: stretch; }
   .gear-inspector #gear-dialog[open] {
     position: sticky; inset: .65rem auto auto; width: 100%; max-height: calc(100dvh - 1.3rem);
@@ -212,4 +212,24 @@ body[data-guide=bike] #choose-bike, body[data-guide=gear] .equipment-stage [data
   #product-photo .detail-image { height: clamp(9rem, 24vh, 18rem); }
   #gear-dialog #fitting-preview { display: none; }
   #gear-dialog .dialog-heading h2 { font: bold 1.05rem/1.16 Georgia,serif; color: #dabf8d; }
+}
+
+/* Sharing from the builder leaves the character sheet and its scroll position in place. */
+.gear-inspector #share-panel.share-flyout {
+  position: fixed; inset: auto max(.5rem, env(safe-area-inset-right)) max(.6rem, env(safe-area-inset-bottom)) auto;
+  z-index: 4; width: min(23rem, calc(100% - 1rem)); max-height: 85dvh; overflow: auto;
+  margin: 0; padding: 1rem; border: 1px solid #a68b57; border-radius: .3rem;
+  color: var(--ink); background: #10272a; box-shadow: 0 .45rem 1.8rem #04131599;
+}
+.share-flyout .field { padding-top: .2rem; }
+.share-flyout .field input { margin-top: .4rem; }
+.dismiss-share {
+  position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0;
+  background: transparent; color: var(--muted); font-size: 1.35rem;
+}
+@media (min-width: 72rem) {
+  .gear-inspector #share-panel.share-flyout {
+    right: calc(max(0px, (100% - var(--garage-width)) / 2) + var(--garage-gutter) + var(--frame-padding));
+    width: var(--bench-width);
+  }
 }

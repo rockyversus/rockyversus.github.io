@@ -138,7 +138,8 @@ function drawStarterLayer(slot, item) {
 }
 
 function renderScene() {
-  const demo = !view && !character.bike && character.showDemoBike;
+  if (!view) hideShare();
+  const demo = !character.bike && character.showDemoBike;
   const bike = bikeFit || character.bike || (demo ? demoBike : null);
   $('bike-art').setAttribute('href','./bike-'+(bike?.type || 'road')+'.webp');
   const rgb=bikeMatrices[bike?.color || 'black'].split(/\s+/);
@@ -178,7 +179,7 @@ function renderScene() {
   $('rider-name').textContent=character.nick || name;
   const model = bike?.name || (bike && types[bike.type]);
   const generic = bike && !portrait ? ' · типовой силуэт' : '';
-  $('bike-name').textContent = bike ? model + generic : 'Мотоцикл не выбран';
+  $('bike-name').textContent = bike ? model + generic + (demo && !bikeFit ? ' · пример' : '') : 'Мотоцикл не выбран';
   if (!bikeFit && character.bike) $('bike-choice').textContent = model + generic;
   for (const slot of slots) {
     const item = fitting && activeSlot===slot ? fitting : character.gear[slot];
@@ -256,11 +257,15 @@ function renderGuide() {
   $('guide-next').hidden = guideStep === 'share';
 }
 
+function rememberGuide() {
+  guideDismissed = true;
+  try { localStorage.setItem(guideKey, 'done'); } catch { /* Keep this choice for the current page. */ }
+}
+
 function closeGuide() {
   guideStep = null;
   guideDialog = null;
-  guideDismissed = true;
-  try { localStorage.setItem(guideKey, 'done'); } catch { /* Keep this choice for the current page. */ }
+  rememberGuide();
   renderGuide();
 }
 
@@ -337,7 +342,13 @@ function renderPage() {
   renderRack();
   renderGuide();
   $('guest-start').hidden=!view;
-  $('share-panel').hidden=!view;
+  hideShare();
+  const sharePanel=$('share-panel');
+  sharePanel.classList.toggle('share-flyout', !view);
+  if (view || !sharePanel.showPopover) sharePanel.removeAttribute('popover');
+  else sharePanel.setAttribute('popover','auto');
+  sharePanel.hidden=!view;
+  $('edit-copy').hidden=!view;
   $('share-url').value=view ? location.href : '';
   $('native-share').hidden=typeof navigator.share!=='function';
   $('share-status').textContent='';
@@ -361,8 +372,10 @@ function pack(profile) {
   });
   // Preserve the original four positions and link format when trousers are absent.
   if (!profile.gear.pants) gear.pop();
-  const b=profile.bike;
-  const data = [profile.nick,b?[b.name,b.type,b.color]:null,gear];
+  const b=profile.bike || (profile.showDemoBike ? demoBike : null);
+  const bike=b ? [b.name,b.type,b.color] : null;
+  if (bike && !profile.bike) bike.push('example');
+  const data = [profile.nick,bike,gear];
   if (profile.avatar !== 'classic') data.push(profile.avatar);
   const json = JSON.stringify(data);
   return '#v1.'+[toBase64(new TextEncoder().encode(json)),...photos].join('.');
@@ -379,7 +392,11 @@ function unpack(hash) {
   const profile=fresh(); profile.showDemoBike=false; profile.nick=clean(nick,40); profile.avatar=avatar;
   if(b!==null){
     if(!Array.isArray(b)||!isKey(types,b[1])||!paints.includes(b[2])) throw Error('bike');
-    profile.bike={name:clean(b[0],72),type:b[1],color:b[2]};
+    if (b[3]==='example' && b[0]===demoBike.name && b[1]===demoBike.type && b[2]===demoBike.color) {
+      profile.showDemoBike=true;
+    } else {
+      profile.bike={name:clean(b[0],72),type:b[1],color:b[2]};
+    }
   }
   gear.forEach((row,i)=>{
     if(row===null) return;
@@ -586,6 +603,15 @@ wideFitting.addEventListener('change', () => {
   presentFitting();
 });
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !view && !$('share-panel').hidden) {
+    // Let the topmost share panel handle Escape without cancelling the fitting behind it.
+    if (!$('share-panel').showPopover) {
+      hideShare();
+      $('finish').focus({preventScroll:true});
+      return;
+    }
+    if ($('share-panel').matches(':popover-open')) return;
+  }
   if (event.key === 'Escape' && wideFitting.matches && gearDialog.open && !document.querySelector('dialog:modal')) {
     event.preventDefault();
     gearDialog.close();
@@ -653,6 +679,7 @@ $('custom-name').addEventListener('input',()=>{
   const input=$('custom-name');
   input.setCustomValidity('');
   if (!fitting) return;
+  hideShare();
   fitting.name=input.value;
   const label=fitting.name.trim() || 'Своя модель';
   $('product-name').textContent=label;
@@ -747,26 +774,75 @@ $('avatar-choice').addEventListener('change', event => {
   renderPage();
 });
 $('nick').addEventListener('input',()=>{character.nick=clean($('nick').value,40); updateDraft(); renderScene();});
+function hideShare() {
+  const panel=$('share-panel');
+  if (panel.hidden || !panel.classList.contains('share-flyout')) return;
+  panel.hidePopover?.();
+  panel.hidden=true;
+}
+
+function sharedProfile() {
+  if (!fitting) return character;
+  if ($('wear').disabled) {
+    $('file-status').textContent='Дождись загрузки фото, чтобы получить ссылку.';
+    return null;
+  }
+  if (fitting.id==='custom' && !fitting.name.trim()) {
+    $('custom-name').setCustomValidity('Введи название модели.');
+    $('custom-name').reportValidity();
+    return null;
+  }
+  // Snapshot the visible fitting without equipping it in the local draft.
+  return {...character, gear:{...character.gear,[activeSlot]:fitting}};
+}
+
+async function copyShareLink(manual) {
+  const input=$('share-url');
+  const url=input.value;
+  let copied=false;
+  try {
+    await navigator.clipboard.writeText(url);
+    copied=true;
+  } catch {
+    if (manual && input.value===url && !$('share-panel').hidden) {
+      input.focus({preventScroll:true});
+      input.select();
+      input.setSelectionRange(0,url.length);
+      try { copied=document.execCommand('copy'); } catch { /* The selected URL can be copied manually. */ }
+    }
+  }
+  if (input.value!==url) return;
+  $('share-status').textContent=copied ? 'Ссылка скопирована.' :
+    (manual ? 'Ссылка выделена. Скопируй её через меню браузера.' : 'Ссылка готова. Её можно скопировать из поля.');
+}
+
 $('finish').addEventListener('click',()=>{
-  if (guideStep) closeGuide();
-  updateDraft(); history.pushState(null,'',location.pathname+pack(character)); route();
-  $('share-panel').scrollIntoView({block:'center'}); $('copy').focus({preventScroll:true});
+  const profile=sharedProfile();
+  if (!profile) return;
+  if (guideStep) rememberGuide();
+  if (!lastStored) updateDraft();
+  const url=new URL(location.pathname,location.origin);
+  url.hash=pack(profile);
+  $('share-url').value=url.href;
+  $('open-card').href=url.href;
+  $('share-status').textContent='Ссылка готова.';
+  const panel=$('share-panel');
+  panel.hidden=false;
+  panel.showPopover?.();
+  $('copy').focus({preventScroll:true});
+  copyShareLink(false);
+});
+$('dismiss-share').addEventListener('click',()=>{
+  hideShare();
+  $('finish').focus({preventScroll:true});
 });
 $('edit-copy').addEventListener('click',()=>{
-  history.pushState({draft:pack(character),showDemoBike:false},'',location.pathname); route(); window.scrollTo(0,0);
+  history.pushState({draft:pack(character),showDemoBike:character.showDemoBike},'',location.pathname);
+  route(); window.scrollTo(0,0);
 });
-$('copy').addEventListener('click',async()=>{
-  const input=$('share-url');
-  try {
-    await navigator.clipboard.writeText(input.value); $('share-status').textContent='Ссылка скопирована.';
-  } catch {
-    input.focus(); input.select(); input.setSelectionRange(0,input.value.length);
-    let copied=false; try{copied=document.execCommand('copy');}catch{}
-    $('share-status').textContent=copied?'Ссылка скопирована.':'Ссылка выделена. Нажми «Копировать» в меню телефона.';
-  }
-});
+$('copy').addEventListener('click',()=>copyShareLink(true));
 $('native-share').addEventListener('click',async()=>{
-  try{await navigator.share({title:'Оружейная · '+(character.nick||'Мотоциклист'),url:location.href});}
+  try{await navigator.share({title:'Оружейная · '+(character.nick||'Мотоциклист'),url:$('share-url').value});}
   catch(error){if(error.name!=='AbortError') $('share-status').textContent='Можно отправить ссылку через «Скопировать ссылку».';}
 });
 $('catalogue').open = window.matchMedia('(min-width:52rem)').matches;
