@@ -176,7 +176,7 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
   :root {
     --garage-width: 128rem;
     --garage-gutter: clamp(1.25rem, 2.4vw, 3rem);
-    --bench-width: clamp(17rem, 21vw, 24rem);
+    --bench-width: clamp(15.75rem, 18.75vw, 23rem);
     --frame-padding: clamp(1rem, 1.25vw, 1.5rem);
   }
   .sheet:has(.character-layout) {
@@ -196,7 +196,7 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
   .character-window {
     padding: var(--frame-padding);
     display: grid;
-    grid-template-columns: clamp(14rem, 17vw, 20rem) minmax(0, 1fr) var(--bench-width);
+    grid-template-columns: clamp(11.25rem, 14vw, 18rem) minmax(0, 1fr) var(--bench-width);
     grid-template-areas:
       "heading heading heading"
       "setup   rider   bench"
@@ -263,8 +263,7 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
   font: normal .84rem/1.35 Georgia, serif;
   text-wrap: pretty;
 }
-.equipment-stage { container: equipment / inline-size; }
-.slot-card > .gear-note, #product-note:empty { display: none; }
+#product-note:empty { display: none; }
 .rack-lines .gear-note, #product-note {
   border-inline-start: 2px solid #9a7946;
   padding-inline-start: .55rem;
@@ -273,39 +272,120 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
 #product-note { margin: .4rem 0 .7rem; font-size: .99rem; }
 .rack-item:has(.gear-note) { padding-block: .48rem; }
 
-@media (min-width: 40rem) and (max-width: 51.99rem), (min-width: 60rem) {
-  .equipment-stage { min-height: 30rem; }
-  .inventory-list .gear-note, .catalogue .is-equipped .gear-note { display: none; }
-  .equipment-stage .slot-card:has(> .gear-note) {
-    justify-self: start;
-    width: clamp(7.8rem, 19cqi, 11rem);
-    grid-template-columns: 2.45rem minmax(0, 1fr);
-    gap: .32rem .42rem;
-    align-items: center;
-    justify-items: start;
-    padding: .38rem .45rem .45rem;
-    text-align: start;
+
+/* The note and its socket are siblings in separate grid areas. */
+.character-layout > figure { container: portrait / inline-size; }
+.equipment-stage {
+  --outer-column: clamp(5.4rem, 24cqi, 7.5rem);
+  --leader: .65rem;
+  grid-template-columns: var(--outer-column) minmax(0, 1fr) var(--outer-column);
+  grid-template-areas:
+    "helmet      rider  ."
+    "helmet-note rider  ."
+    "jacket      rider  gloves"
+    "jacket-note rider  gloves-note"
+    "pants       rider  boots"
+    "pants-note  rider  boots-note";
+  grid-template-rows: repeat(3, minmax(max-content, 1fr) minmax(max-content, .8fr));
+  min-height: 31rem;
+}
+.equipment-stage .slot-card {
+  width: var(--slot-width); align-self: end; justify-self: center;
+}
+.equipment-stage .lines small {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+.slot-callout {
+  position: relative; z-index: 1;
+  width: 100%; align-self: start;
+  padding-top: calc(var(--leader) + .25rem);
+  color: #fae7bf; text-shadow: 0 1px 3px #051316, 0 0 5px #051316;
+  text-align: center; font-size: .83rem; line-height: 1.26;
+}
+.slot-callout:empty { display: none; }
+.slot-callout::before {
+  content: ""; position: absolute; top: 0; left: 50%;
+  height: var(--leader); width: 1px; background: #d6b574;
+}
+[data-note-for=helmet] { grid-area: helmet-note; }
+[data-note-for=jacket] { grid-area: jacket-note; }
+[data-note-for=pants]  { grid-area: pants-note; }
+[data-note-for=gloves] { grid-area: gloves-note; }
+[data-note-for=boots]  { grid-area: boots-note; }
+
+@container portrait (min-width: 40rem) {
+  .equipment-stage {
+    --outer-column: clamp(6.3rem, 15cqi, 11.5rem);
+    --leader: clamp(.85rem, 1.65cqi, 1.65rem);
+    grid-template-columns: var(--outer-column) var(--slot-width) minmax(0, 1fr) var(--slot-width) var(--outer-column);
+    column-gap: var(--leader);
+    grid-template-areas:
+      "helmet-note helmet rider .     ."
+      "helmet-note helmet rider .     ."
+      "helmet-note helmet rider .     ."
+      "jacket-note jacket rider .     ."
+      "jacket-note jacket rider gloves gloves-note"
+      "jacket-note jacket rider gloves gloves-note"
+      "pants-note  pants  rider gloves gloves-note"
+      "pants-note  pants  rider boots  boots-note"
+      "pants-note  pants  rider boots  boots-note"
+      ".           .      rider boots  boots-note";
+    grid-template-rows: repeat(10, minmax(0, 1fr));
+    min-height: 24rem;
   }
-  .equipment-stage .slot-card:is([data-slot="gloves"], [data-slot="boots"]):has(> .gear-note) { justify-self: end; }
-  .equipment-stage .slot-card:has(> .gear-note) .picture { width: 100%; aspect-ratio: 1; }
-  .equipment-stage .slot-card > .gear-note {
-    grid-column: 1 / -1;
-    display: block;
-    border-inline-start: 2px solid #ad8b54;
-    padding-inline-start: .42rem;
+  .equipment-stage > svg {
+    grid-area: 1 / 3 / -1 / 4;
+    width: calc(100% + .8 * var(--slot-width)); max-width: none;
+    height: auto; max-height: 100%; align-self: center; aspect-ratio: 622 / 752;
+  }
+  .equipment-stage .slot-card, .slot-callout { align-self: center; }
+  .slot-callout { text-align: end; padding: 0 .35rem 0 0; font-size: clamp(.85rem, 1.68cqi, .98rem); line-height: 1.38; }
+  .slot-callout::before { top: 50%; left: 100%; height: 1px; width: var(--leader); }
+  .slot-callout:is([data-note-for=gloves], [data-note-for=boots]) { text-align: start; padding: 0 0 0 .35rem; }
+  .slot-callout:is([data-note-for=gloves], [data-note-for=boots])::before { left: auto; right: 100%; }
+}
+
+/* Medium portraits have room between the rim and the rider for vertical leaders. */
+@container portrait (min-width: 27rem) and (max-width: 39.999rem) {
+  .equipment-stage { --outer-column: clamp(6.4rem, 20cqi, 7.3rem); min-height: 34.5rem; }
+  .equipment-stage > svg {
+    grid-area: 1 / 2 / -1 / 3;
+    width: calc(100% + 1rem); max-width: none;
+    height: auto; max-height: 100%; align-self: center; aspect-ratio: 622 / 752;
   }
 }
-@media (max-width: 39.99rem) {
-  .equipment-stage { min-height: 20rem; }
-  .equipment-stage .lines small {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+
+/* On a phone the five sockets surround the portrait. Their notes use the margin below. */
+@container portrait (max-width: 26.999rem) {
+  .equipment-stage {
+    --scene-row: clamp(1.95rem, 8.5cqi, 2.45rem);
+    grid-template-columns: var(--slot-width) minmax(0, 1fr) var(--slot-width);
+    grid-template-areas:
+      "helmet rider ."     "helmet rider ."      "helmet rider ."
+      "jacket rider ."     "jacket rider gloves" "jacket rider gloves"
+      "pants rider gloves" "pants rider boots"   "pants rider boots"   ". rider boots"
+      "helmet-note helmet-note helmet-note" "jacket-note jacket-note jacket-note"
+      "gloves-note gloves-note gloves-note" "pants-note pants-note pants-note"
+      "boots-note boots-note boots-note";
+    grid-template-rows: repeat(10, var(--scene-row)) repeat(5, auto);
+    height: auto; min-height: 0;
   }
-  #item-rack { grid-template-columns: 1fr; }
-  .inventory-list .rack-item:has(.gear-note) .rack-lines {
-    flex: 1;
-    grid-template-columns: minmax(5.2rem, .8fr) minmax(0, 1.2fr);
-    align-items: center;
-    column-gap: .55rem;
+  .equipment-stage > svg { grid-area: 1 / 1 / 11 / -1; }
+  .equipment-stage .slot-card { align-self: center; }
+  .slot-callout {
+    display: grid; grid-template-columns: 5.4rem minmax(0,1fr); gap: .85rem;
+    align-items: baseline; padding: .5rem .3rem;
+    border-top: 1px solid #425451;
+    background: #102629; color: #efd7a7; text-shadow: none; text-align: start;
+    font-size: .88rem; line-height: 1.36;
   }
-  .inventory-list .rack-lines .gear-note { grid-area: 1 / 2 / span 2; margin: 0; }
+  .slot-callout::before {
+    content: attr(data-label); position: static; width: auto; height: auto;
+    background: none; color: #c3cdc5; font: 600 .78rem/1.36 Arial,sans-serif;
+  }
+  .slot-callout::after {
+    content: ""; position: absolute; left: 4.7rem; top: 1.06rem;
+    width: 1.15rem; height: 1px; background: #aa8b54;
+  }
+  .slot-callout:empty { display: none; }
 }

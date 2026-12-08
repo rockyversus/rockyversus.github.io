@@ -214,7 +214,7 @@ function rackRow(slot, item, equipped, key) {
   const lines = node('span', 'rack-lines');
   lines.append(node('b', '', labelOf(item)), node('small', '', parts[slot]));
   const note = catalogue[item.id]?.note;
-  if (note) lines.append(node('span', 'gear-note', note));
+  if (note && !equipped) lines.append(node('span', 'gear-note', note));
   button.append(art, lines);
   return button;
 }
@@ -326,8 +326,10 @@ function drawSlot(card, slot, item, trying = false) {
   const line = node('span', 'lines');
   line.append(node('b', '', parts[slot]), node('small', '', label));
   card.replaceChildren(picture(slot, item), line);
-  const note = catalogue[item?.id]?.note;
-  if (note) card.append(node('span', 'gear-note', note));
+  const callout = card.nextElementSibling;
+  callout.textContent = catalogue[item?.id]?.note || '';
+  if (callout.textContent) card.setAttribute('aria-describedby', callout.id);
+  else card.removeAttribute('aria-describedby');
 }
 
 function renderPage() {
@@ -347,9 +349,13 @@ function renderPage() {
     const item = character.gear[slot];
     const card = view && !item ? node('div', 'slot-card') : makeButton('', 'slot-card', () => openGear(slot));
     card.dataset.slot = slot;
+    const callout = node('span', 'gear-note slot-callout');
+    callout.id = 'note-' + slot;
+    callout.dataset.noteFor = slot;
+    callout.dataset.label = parts[slot];
+    $('slots').append(card, callout);
     const trying = fitting && activeSlot===slot;
     drawSlot(card, slot, trying ? fitting : item, Boolean(trying));
-    $('slots').append(card);
   }
   renderRack();
   renderGuide();
