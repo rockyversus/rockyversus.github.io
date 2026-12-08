@@ -38,6 +38,5 @@
     }
     list.append(fieldset);
   }
-  panel.open = window.matchMedia('(min-width: 56rem)').matches;
   panel.hidden = false;
 })();

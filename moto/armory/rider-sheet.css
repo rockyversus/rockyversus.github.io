@@ -96,3 +96,77 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
   .rider-header h1 { font-size: 2.8rem; }
   .equipment-stage .slot-card .picture { aspect-ratio: 1.5; }
 }
+
+/* Brushed metal, a central rider and two equipment rails form one garage window. */
+.sheet:has(.character-layout) { width: min(100%, 64rem); }
+.rider-header h1 {
+  font: 700 clamp(2.45rem,6.6vw,4.2rem)/1 Georgia,serif;
+  letter-spacing: -.045em; color: #fae7bc; padding-top: .65rem;
+}
+.identity, .rider-header .handle { margin-bottom: .65rem; }
+.character-window {
+  --frame-edge: #716757;
+  border: 1px solid var(--frame-edge); padding: clamp(.55rem,1.8vw,1.15rem);
+  background: linear-gradient(125deg,#243735,#13282b 26%,#0d2024 76%,#223330);
+  box-shadow: inset 0 0 0 2px #172425, inset 0 0 0 3px #42504a, 0 10px 24px #07131780;
+}
+.character-window .section-head { margin: .15rem 0 .45rem; }
+.character-window .section-title, .inventory-list h2, .catalogue summary, .gear-layers summary {
+  font: 700 1.07rem/1.2 Georgia,serif; color: #ecd3a2; letter-spacing: .015em;
+}
+.character-window .gear-count { font-size: .73rem; white-space: nowrap; }
+.character-window .color-picker, .character-window .avatar-choice { margin: .3rem 0 .55rem; }
+.equipment-stage {
+  border: 1px solid #53615b; outline: 1px solid #081719; outline-offset: -3px;
+  padding: .35rem clamp(.3rem,1.3vw,.85rem);
+  background: radial-gradient(ellipse at 50% 64%,#294648,#142d30 58%,#0b1c21 90%);
+  box-shadow: inset 0 0 18px #051015;
+}
+.equipment-stage::after {
+  content: ""; position: absolute; inset: .28rem; pointer-events: none;
+  background:
+    linear-gradient(#ac9163,#ac9163) left top / .85rem 2px,
+    linear-gradient(#ac9163,#ac9163) left top / 2px .85rem,
+    linear-gradient(#ac9163,#ac9163) right top / .85rem 2px,
+    linear-gradient(#ac9163,#ac9163) right top / 2px .85rem,
+    linear-gradient(#ac9163,#ac9163) left bottom / .85rem 2px,
+    linear-gradient(#ac9163,#ac9163) right bottom / .85rem 2px;
+  background-repeat: no-repeat;
+}
+.equipment-stage .slot-card { border-radius: .2rem; }
+.equipment-stage .slot-card:not(.is-equipped) { border-color: #61716c; }
+.equipment-stage .slot-card:not(.is-equipped) .picture { filter: grayscale(1); opacity: .46; }
+.equipment-stage .slot-card.is-equipped {
+  border-color: #d7ad68; background: linear-gradient(145deg,#544733,#1d2b2a 45%,#102226);
+  box-shadow: inset 0 0 0 2px #3c382b, 0 0 7px #c28d3b38;
+}
+.equipment-stage button.slot-card:hover, .equipment-stage a.slot-card:hover { border-color: var(--gold); }
+.inventory-list, .catalogue, .gear-layers {
+  border: 1px solid #52605a; border-radius: .22rem; background: #102327;
+}
+.inventory-list h2 { margin: .08rem 0 .6rem; }
+.rack-icon.picture { position: relative; overflow: hidden; }
+.rack-icon .icon { display: none; }
+.rack-empty { margin: .45rem 0 .6rem; line-height: 1.5; font-size: .86rem; }
+.catalogue { margin: 0 0 .65rem; }
+.catalogue summary { padding: .75rem .9rem; min-height: 44px; cursor: pointer; }
+#catalogue-rack { padding: 0 .75rem .35rem; }
+.inventory-list h2, .rack-lines b { color: #f1e4c9; }
+.character-window .join, .character-window .finish { margin: .7rem 0 .25rem; }
+.character-window .join p { margin: .42rem auto .3rem; }
+.join-link, .finish .primary { border-radius: .26rem; box-shadow: inset 0 0 0 1px #e2a04c; }
+.draft-note { text-align: center; margin: .35rem 0; color: var(--muted); font-size: .78rem; }
+.draft-note:empty { display: none; }
+.resume-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; margin: .5rem 0; }
+.resume-bar > span { color: var(--muted); font-size: .9rem; }
+.resume-bar select { width: auto; max-width: 100%; }
+@media (min-width:52rem) {
+  .character-layout { grid-template-columns: minmax(0,1fr) minmax(13rem,15.75rem); gap: 1rem; }
+  .equipment-stage { height: clamp(24.5rem,58vh,34rem); --slot-width: 4.9rem; }
+}
+@media (max-width:51.99rem) {
+  .sheet:has(.character-layout) { padding-inline: clamp(.3rem,1.7vw,.85rem); }
+  .character-window { padding: .5rem; }
+  .equipment-stage { --slot-width: clamp(3.95rem,17.1vw,5rem); height: clamp(17.5rem,87vw,32rem); }
+  .equipment-stage > svg { width: calc(100% - var(--slot-width) * .58); }
+}

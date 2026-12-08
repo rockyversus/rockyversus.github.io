@@ -8,8 +8,8 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=starter-outfits"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=1"><script src="./builder.js?v=rider-sheet" defer></script>
-  <script src="./gear-layers.js" defer></script>
+<link rel="stylesheet" href="./builder.css?v=starter-outfits"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=garage-2"><script src="./builder.js?v=garage-2" defer></script>
+  <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
 <main class="sheet">
@@ -20,8 +20,12 @@
  </header>
  <noscript>Для сборки и просмотра персонажа включи JavaScript в браузере.</noscript>
  <p id="route-error" class="notice" role="alert" hidden></p>
- <section class="equipment" aria-labelledby="gear-title">
- <div class="section-head"><h2 class="section-title" id="gear-title">Экип</h2><span class="gear-count" id="gear-count" aria-label="Заполнено ячеек"></span></div>
+ <div class="resume-bar edit-only" id="resume-panel" hidden>
+  <span id="resume-label"></span><select id="resume-list" aria-label="Сохранённые сборки" hidden></select>
+  <button type="button" class="secondary" id="resume">Продолжить сборку</button><button type="button" class="text-button" id="new-rider">Новый персонаж</button>
+ </div>
+ <section class="equipment character-window" aria-labelledby="gear-title">
+ <div class="section-head"><h2 class="section-title" id="gear-title">Экипировка</h2><span class="gear-count" id="gear-count" aria-label="Заполнено ячеек"></span></div>
  <fieldset class="avatar-choice edit-only" id="avatar-choice">
   <legend>Образ персонажа</legend>
   <label><input type="radio" name="avatar" value="man">Мужской</label>
@@ -50,7 +54,16 @@
  <!-- Each column of the atlas is one independently equipped body part.
       The top row is the starter outfit, the bottom row is riding gear. -->
  <image id="starter-texture" width="2304" height="2048" preserveAspectRatio="none"/>
- <image id="triumph-art" href="./starter-triumph.webp" x="0" y="211" width="622" height="483"/>
+ <clipPath id="triumph-panels">
+  <path d="M237 132 Q243 112 255 97 Q269 80 289 77 Q316 74 338 81 L374 92 Q384 98 390 106 L377 114 Q349 116 327 128 Q299 125 283 119 Q266 119 240 139 Z M63 104 L78 99 Q98 99 118 107 L141 149 Q121 140 107 134 Q82 122 63 107 Z M293 181 Q313 168 334 156 Q350 151 368 155 L399 165 373 174 351 176 329 193 Q312 195 293 187 Z M427 69 Q449 70 476 85 Q489 94 500 110 L495 116 479 111 449 98 436 92 Z M447 199 Q465 191 484 194 Q509 194 530 211 Q505 207 485 214 L477 225 475 257 466 255 465 221 450 211 Z"/>
+ </clipPath>
+ <filter id="triumph-paint" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer>
+  <feFuncR id="panel-r" type="linear"/><feFuncG id="panel-g" type="linear"/><feFuncB id="panel-b" type="linear"/>
+ </feComponentTransfer></filter>
+ <svg id="triumph-art" x="0" y="211" width="622" height="483" viewBox="0 0 565 400">
+  <image id="triumph-base" href="./starter-triumph.webp" width="565" height="400"/>
+  <use id="triumph-overlay" href="#triumph-base" clip-path="url(#triumph-panels)" filter="url(#triumph-paint)" visibility="hidden"/>
+ </svg>
  <g id="starter-doll">
   <g id="starter-helmet-paint"><svg id="starter-helmet" width="384" height="1024" viewBox="0 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
   <g id="starter-pants-paint"><svg id="starter-pants" width="384" height="1024" viewBox="1536 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
@@ -72,9 +85,10 @@
  <image id="base-art" href="./rider.webp" width="622" height="752"/>
  <g clip-path="url(#shape-helmet)"><use href="#base-art" filter="url(#tint-helmet)"/></g><g clip-path="url(#shape-jacket)"><use href="#base-art" filter="url(#tint-jacket)"/></g><g clip-path="url(#shape-pants)"><use href="#base-art" filter="url(#tint-pants)"/></g><g clip-path="url(#glove-panels)"><use href="#base-art" filter="url(#tint-gloves)" clip-path="url(#cuff-length)"/></g><g clip-path="url(#shape-boots)"><use href="#base-art" filter="url(#tint-boots)"/></g><g clip-path="url(#shape-visor)"><use href="#base-art"/></g>
  </g></g></svg><div id="slots" class="slots"></div></div>
- <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p></figure>
-      <aside class="satchel" aria-label="Инвентарь и аксессуары">
-       <section class="inventory-list" aria-labelledby="rack-title"><h2 id="rack-title">Инвентарь</h2><div id="item-rack"></div></section>
+ <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p><div class="edit-only finish"><button type="button" class="primary" id="finish">Получить ссылку на персонажа <span aria-hidden="true">›</span></button></div><p class="draft-note edit-only" id="draft-note" role="status"></p></figure>
+      <aside class="satchel" aria-label="Экипировка и аксессуары">
+       <section class="inventory-list" aria-labelledby="rack-title"><h2 id="rack-title">Надето</h2><div id="item-rack"></div></section>
+       <details class="catalogue edit-only" id="catalogue"><summary>Примерить</summary><div id="catalogue-rack"></div></details>
       <details class="gear-layers" id="gear-layers" hidden>
         <summary>Слои и аксессуары</summary>
         <p>Пока недоступны</p>
@@ -83,7 +97,7 @@
       </aside>
       </div>
  </section>
- <div class="edit-only finish"><button type="button" class="primary" id="finish">Получить ссылку на персонажа <span aria-hidden="true">›</span></button></div>
+
  <section id="share-panel" hidden>
   <label class="field">Ссылка на этого персонажа<input id="share-url" type="url" readonly></label>
   <div class="action-row"><button id="copy" class="primary">Скопировать ссылку</button><button id="native-share" class="secondary" hidden>Поделиться</button></div>
@@ -108,7 +122,7 @@
   <div class="dialog-heading"><h2 id="bike-heading">Мой мотоцикл</h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
   <label class="field">Марка и модель<input id="bike-input" maxlength="72" list="bike-models" placeholder="Например, Honda CBF600SA"></label>
   <datalist id="bike-models"><option value="Triumph Speed Triple 1050 R"><option value="Honda CBF600SA"><option value="Yamaha Ténéré 700"><option value="Kawasaki Ninja 650"></datalist>
-  <label class="field">Силуэт на рисунке<select id="bike-type"><option value="road">Дорожный</option><option value="adventure">Турэндуро</option><option value="sport">Спортивный</option></select></label>
+  <label class="field" id="type-field">Типовой силуэт<select id="bike-type"><option value="road">Дорожный</option><option value="adventure">Турэндуро</option><option value="sport">Спортивный</option></select></label>
   <svg class="bike-preview" viewBox="156 125 540 312" role="img" aria-label="Выбранный силуэт и цвет мотоцикла"><use id="bike-fitting-art" href="#bike-art"/></svg>
   <fieldset class="colors"><legend>Цвет мотоцикла</legend><div id="bike-colors"></div></fieldset>
   <div class="dialog-footer"><button class="primary" type="submit">Поставить в гараж</button><button type="button" id="no-bike" class="text-button">Убрать мотоцикл</button></div>

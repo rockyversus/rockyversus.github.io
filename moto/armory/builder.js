@@ -117,6 +117,8 @@ const bikeMatrices = {
   white:'1 0 0  .94 .06 0  .9 0 .1', blue:'0 0 1  .24 .76 0  1 0 0',
   green:'0 .72 .28  .86 .14 0  0 0 1'
 };
+const triumphColors = {black:[.25,.27,.29], red:[.93,.19,.16], blue:[.22,.49,.93], green:[.38,.67,.29]};
+const isTriumph = bike => Boolean(bike && /^triumph\s+speed\s+triple\s+1050\s*r$/i.test(bike.name.trim()));
 const starterColumns = {helmet:0, jacket:1, gloves:2, boots:3, pants:4, cuff:5};
 const starterCloseups = {helmet:'80 0 230 195', jacket:'15 159 354 345', gloves:'10 430 110 175', boots:'18 841 145 171', pants:'75 430 234 435'};
 
@@ -133,12 +135,16 @@ function renderScene() {
   $('bike-art').setAttribute('href','./bike-'+(bike?.type || 'road')+'.webp');
   const rgb=bikeMatrices[bike?.color || 'black'].split(/\s+/);
   $('bike-matrix').setAttribute('values',[0,3,6].map(i=>rgb.slice(i,i+3).join(' ')+' 0 0').join(' ')+' 0 0 0 1 0');
-  const portrait = bike?.type === 'road' && bike.color === 'white' &&
-    /^triumph speed triple 1050\s*r$/i.test(bike.name.trim());
+  const portrait = isTriumph(bike);
   const starter = character.avatar !== 'classic';
-  $('triumph-scene').setAttribute('visibility', portrait && !starter ? 'visible' : 'hidden');
-  $('starter-triumph').setAttribute('visibility', portrait && starter ? 'visible' : 'hidden');
+  const originalPortrait = portrait && !starter && bike.color === 'white';
+  const paint = portrait && triumphColors[bike.color];
+  $('triumph-overlay').setAttribute('visibility', paint ? 'visible' : 'hidden');
+  if (paint) ['r','g','b'].forEach((channel, i) => $('panel-'+channel).setAttribute('slope', paint[i]));
+  $('triumph-scene').setAttribute('visibility', originalPortrait ? 'visible' : 'hidden');
+  $('starter-triumph').setAttribute('visibility', portrait && !originalPortrait ? 'visible' : 'hidden');
   if (bikeFit) {
+    $('type-field').hidden = portrait;
     $('bike-fitting-art').setAttribute('href', portrait ? '#triumph-art' : '#bike-art');
     document.querySelector('.bike-preview').setAttribute('viewBox', portrait ? '0 211 622 483' : '156 125 540 312');
   }
@@ -151,7 +157,7 @@ function renderScene() {
   $('road-scene').setAttribute('visibility', bike && !portrait ? 'visible' : 'hidden');
   $('rider-position').setAttribute('transform', bike ? 'translate(0 0)' : 'translate(115 0)');
   const scene = document.querySelector('.scene');
-  scene.classList.toggle('with-portrait', Boolean(portrait && !starter));
+  scene.classList.toggle('with-portrait', Boolean(originalPortrait));
   const name = character.avatar === 'woman' ? 'Мотоциклистка' : 'Мотоциклист';
   scene.setAttribute('aria-label', name+(bike ? ' рядом с '+(bike.name || types[bike.type])+(demo && !bikeFit ? ' (для примера)' : '') : ''));
   const caption = $('starter-caption');
@@ -162,7 +168,10 @@ function renderScene() {
       : '«Мотошорты» с рыбками, «мотосланцы» и белые х/б перчатки.';
   }
   $('rider-name').textContent=character.nick || name;
-  $('bike-name').textContent=bike ? (bike.name || types[bike.type]) : 'Мотоцикл не выбран';
+  const model = bike?.name || (bike && types[bike.type]);
+  const generic = bike && !portrait ? ' · типовой силуэт' : '';
+  $('bike-name').textContent = bike ? model + generic : 'Мотоцикл не выбран';
+  if (!bikeFit && character.bike) $('bike-choice').textContent = model + generic;
   for (const slot of slots) {
     const item = fitting && activeSlot===slot ? fitting : character.gear[slot];
     if (starter) {
@@ -177,31 +186,33 @@ function renderScene() {
     if (slot==='gloves') $('cuff-mask').setAttribute('d',item?.cuff==='short' ? 'M75 315l82-18v105H75z M250 341l60-12v76h-60z' : 'M0 0h622v752H0z');
   }
 }
-// The rack and the body slots open the same fitting room and share its catalogue.
+function rackRow(slot, item, equipped, key) {
+  const button = makeButton('', 'rack-item', () => openGear(slot, item.id, key));
+  button.dataset.item = key;
+  button.dataset.category = slot;
+  button.classList.toggle('is-equipped', equipped);
+  const art = picture(slot, item);
+  art.classList.add('rack-icon');
+  art.setAttribute('aria-hidden', 'true');
+  const lines = node('span', 'rack-lines');
+  lines.append(node('b', '', labelOf(item)), node('small', '', parts[slot]));
+  button.append(art, lines);
+  return button;
+}
+
 function renderRack() {
-  const rack = $('item-rack');
-  rack.replaceChildren();
-  $('rack-title').textContent = view ? 'Надето' : 'Инвентарь';
+  const wornRack = $('item-rack'), options = $('catalogue-rack');
+  wornRack.replaceChildren();
+  options.replaceChildren();
   for (const slot of displayOrder) {
     const worn = character.gear[slot];
-    const ids = view ? (worn ? [worn.id] : []) : bySlot(slot);
-    for (const id of ids) {
-      const equipped = worn?.id === id;
-      const item = equipped ? worn : newGear(id);
-      const key = slot+'-'+id;
-      const button = makeButton('', 'rack-item', () => openGear(slot, id, key));
-      button.dataset.item = key;
-      button.dataset.category = slot;
-      button.classList.toggle('is-equipped', equipped);
-      const art = node('span', 'rack-icon');
-      art.setAttribute('aria-hidden', 'true');
-      const lines = node('span', 'rack-lines');
-      lines.append(node('b', '', labelOf(item)), node('small', '', parts[slot] + (equipped && !view ? ' · Надето' : '')));
-      button.append(art, lines);
-      rack.append(button);
+    if (worn) wornRack.append(rackRow(slot, worn, true, 'worn-'+slot));
+    if (view) continue;
+    for (const id of bySlot(slot)) {
+      options.append(rackRow(slot, worn?.id === id ? worn : newGear(id), worn?.id === id, slot+'-'+id));
     }
   }
-  if (!rack.children.length) rack.append(node('p', 'rack-empty', 'Персонаж пока без экипа.'));
+  if (!wornRack.children.length) wornRack.append(node('p', 'rack-empty', view ? 'Экип пока не указан.' : 'Выбери ячейку у персонажа, чтобы надеть первую вещь.'));
 }
 
 function renderPage() {
@@ -214,13 +225,14 @@ function renderPage() {
   $('bike-choice').textContent = character.bike ? (character.bike.name || types[character.bike.type]) : (showDemo ? demoBike.name+' · пример' : 'Выбрать мотоцикл');
   $('bike-action').textContent = showDemo ? 'Выбрать свой мотоцикл' : (character.bike ? 'Сменить мотоцикл' : '');
   const filled=slots.filter(slot=>character.gear[slot]);
-  $('gear-count').textContent=filled.length+' / '+slots.length;
+  $('gear-count').textContent='Указано моделей · '+filled.length+' / '+slots.length;
+  $('gear-count').setAttribute('aria-label','Указано моделей: '+filled.length+' из '+slots.length);
   $('slots').replaceChildren();
   for (const slot of displayOrder) {
     const item = character.gear[slot];
     const card = view && !item ? node('div', 'slot-card') : makeButton('', 'slot-card', () => openGear(slot));
     card.classList.toggle('is-equipped', Boolean(item));
-    const label = item ? labelOf(item) : (view ? 'Не указано' : '＋ Выбрать');
+    const label = item ? labelOf(item) : (view ? 'Не указано' : 'Выбрать');
     const line = node('span', 'lines');
     line.append(node('b', '', parts[slot]), node('small', '', label));
     card.dataset.slot = slot;
@@ -293,25 +305,108 @@ function unpack(hash) {
   });
   return profile;
 }
-function updateDraft() {
-  if (!view) history.replaceState({draft:pack(character),showDemoBike:character.showDemoBike},'');
+const draftPrefix = 'moto.armory.draft.v1:';
+let draftId, lastStored;
+
+function readDrafts() {
+  const records = [];
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(draftPrefix)) continue;
+      try {
+        const raw = localStorage.getItem(key);
+        const record = JSON.parse(raw);
+        const profile = unpack(record.draft);
+        records.push({id:key.slice(draftPrefix.length), raw, record, profile});
+      } catch { /* Skip a damaged draft without affecting the others. */ }
+    }
+  } catch { /* Browser storage can be disabled. Sharing still works. */ }
+  return records.sort((a,b) => b.record.time - a.record.time);
 }
+
+function updateDraft() {
+  if (view) return;
+  $('resume-panel').hidden=true;
+  const draft = pack(character);
+  const showDemoBike = character.showDemoBike;
+  try {
+    const previous = localStorage.getItem(draftPrefix+draftId);
+    // Keep both edits when another tab advanced the same draft.
+    if (previous !== lastStored && previous !== null) draftId = crypto.randomUUID();
+    const raw = JSON.stringify({draft, showDemoBike, time:Date.now()});
+    localStorage.setItem(draftPrefix+draftId, raw);
+    lastStored = raw;
+    $('draft-note').textContent = 'Черновик сохранён в этом браузере.';
+  } catch {
+    $('draft-note').textContent = 'Браузер не смог сохранить черновик. Сохрани ссылку на персонажа.';
+  }
+  try { history.replaceState({draft, showDemoBike, draftId}, ''); } catch { /* Local autosave works independently. */ }
+}
+
+function openSaved(entry) {
+  draftId = entry.id;
+  lastStored = entry.raw;
+  character = entry.profile;
+  character.showDemoBike = entry.record.showDemoBike ?? !character.bike;
+  history.replaceState({draft:entry.record.draft, showDemoBike:character.showDemoBike, draftId}, '');
+}
+
 function route() {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   fitting=null; bikeFit=null; activeSlot=null;
-  const hash=location.hash;
+  const hash=location.hash, state=history.state;
   view=Boolean(hash);
   $('route-error').hidden=true;
+  $('resume-panel').hidden=true;
+  $('draft-note').textContent='';
+  lastStored=null;
+  draftId=null;
   try {
-    character=hash ? unpack(hash) : (history.state?.draft ? unpack(history.state.draft) : fresh());
-    if (!hash && history.state?.draft) character.showDemoBike = history.state.showDemoBike ?? !character.bike;
+    if (hash) {
+      character=unpack(hash);
+    } else {
+      const records=readDrafts();
+      const entry=state?.draft ? records.find(saved=>saved.id===state.draftId) : records[0];
+      if (entry) {
+        openSaved(entry);
+        $('draft-note').textContent='Черновик сохранён в этом браузере.';
+        $('resume-panel').hidden=false;
+        $('resume-label').textContent=records.length > 1 ? 'Твои черновики' : 'Твой черновик в этом браузере';
+        const list=$('resume-list');
+        list.replaceChildren();
+        for (const saved of records) {
+          const name=saved.profile.nick || saved.profile.bike?.name || 'Мотоциклист';
+          list.add(new Option(name+' · '+Object.keys(saved.profile.gear).length+' / 5',saved.id));
+        }
+        list.value=entry.id;
+        list.hidden=records.length<2;
+      } else {
+        character=state?.draft ? unpack(state.draft) : fresh();
+        if (state?.draft) character.showDemoBike=state.showDemoBike ?? !character.bike;
+        draftId=crypto.randomUUID();
+      }
+    }
   } catch {
-    character=fresh(); view=false;
+    character=fresh(); view=false; draftId=crypto.randomUUID();
     $('route-error').textContent='Не удалось прочитать эту ссылку. Попроси автора прислать её целиком или собери своего персонажа.';
     $('route-error').hidden=false;
   }
   renderPage();
 }
+
+$('resume-list').addEventListener('change',()=>{
+  const entry=readDrafts().find(saved=>saved.id===$('resume-list').value);
+  if (entry) { openSaved(entry); renderPage(); }
+});
+$('resume').addEventListener('click',()=>{
+  $('resume-panel').hidden=true;
+  document.querySelector('[data-slot="helmet"]').focus();
+});
+$('new-rider').addEventListener('click',()=>{
+  const profile=fresh();
+  history.pushState({draft:pack(profile),showDemoBike:true},'',location.pathname);
+  route(); $('nick').focus();
+});
 function notes(item,full) {
   const box=$('detail'); box.replaceChildren();
   if(full && pictureOf(item)){
@@ -333,6 +428,7 @@ function notes(item,full) {
 }
 function renderFitting() {
   const custom=fitting.id==='custom';
+  $('unequip').hidden = character.gear[activeSlot]?.id !== fitting.id;
   $('custom-fields').hidden=!custom;
   $('custom-name').required=custom; $('custom-name').setCustomValidity('');
   $('custom-name').placeholder={helmet:'Например, HJC i71',jacket:'Например, LS2 Apex',gloves:'Например, Held Sambia',boots:'Например, Forma Stinger Evo',pants:'Например, LS2 Douglas'}[activeSlot];
@@ -475,6 +571,7 @@ $('bike-input').addEventListener('input',()=>{
 $('bike-type').addEventListener('change',()=>{bikeFit.type=$('bike-type').value; renderScene();});
 $('bike-form').addEventListener('submit',e=>{
   e.preventDefault(); bikeFit.name=clean($('bike-input').value,72);
+  if (isTriumph(bikeFit)) bikeFit.type='road';
   character.bike={...bikeFit}; character.showDemoBike=false; updateDraft(); $('bike-dialog').close();
 });
 $('no-bike').addEventListener('click',()=>{character.bike=null; character.showDemoBike=false; updateDraft(); $('bike-dialog').close();});
@@ -506,6 +603,7 @@ $('native-share').addEventListener('click',async()=>{
   try{await navigator.share({title:'Оружейная · '+(character.nick||'Мотоциклист'),url:location.href});}
   catch(error){if(error.name!=='AbortError') $('share-status').textContent='Можно отправить ссылку через «Скопировать ссылку».';}
 });
+$('catalogue').open = window.matchMedia('(min-width:52rem)').matches;
 window.addEventListener('popstate',route);
 window.addEventListener('hashchange',route);
 route();
