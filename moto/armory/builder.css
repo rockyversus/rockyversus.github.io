@@ -139,3 +139,14 @@ legend { font-size: .88rem; font-weight: bold; padding: 0; margin-bottom: .4rem;
 .garage-body input[type=checkbox] { width: 1.1rem; min-height: 0; height: 1.1rem; vertical-align: middle; accent-color: var(--gold); }
 #card-fields label { display: inline-block; padding: .3rem .6rem .3rem 0; }
 #garage-status, #card-preview { font-size: .87rem; color: var(--muted); }
+
+.avatar-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .55rem; }
+.avatar-choice legend { margin-bottom: .28rem; color: var(--muted); font-size: .79rem; }
+.avatar-choice label {
+  position: relative; display: inline-flex; align-items: center; min-height: 44px;
+  padding: .4rem .8rem; border: 1px solid var(--line); border-radius: .45rem; cursor: pointer; font-size: .9rem;
+}
+.avatar-choice input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.avatar-choice label:has(:checked) { color: var(--gold); border-color: var(--gold); background: #30362c; }
+.avatar-choice label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 3px; }
+.starter-caption { margin: -.25rem auto 1rem; text-align: center; color: var(--muted); font-size: .86rem; line-height: 1.45; }

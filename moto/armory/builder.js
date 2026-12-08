@@ -37,7 +37,7 @@ const catalogue = {
     source:'https://www.protothebikeshop.co.uk/products/tcx-street-3-waterproof-wp-motorcycle-boots-trainer-sneaker-black', credit:'Pro to the Bike Shop' }
 };
 const bySlot = key => Object.keys(catalogue).filter(id => catalogue[id].slot === key);
-const fresh = () => ({ nick:'', bike:null, gear:{} });
+const fresh = () => ({ nick:'', bike:null, gear:{}, avatar:'man' });
 const clean = (value, max) => typeof value === 'string' ? value.trim().slice(0,max) : '';
 const isKey = (object, key) => typeof key === 'string' && Object.hasOwn(object,key);
 const labelOf = gear => catalogue[gear.id]?.label || gear.name;
@@ -116,6 +116,16 @@ const bikeMatrices = {
   white:'1 0 0  .94 .06 0  .9 0 .1', blue:'0 0 1  .24 .76 0  1 0 0',
   green:'0 .72 .28  .86 .14 0  0 0 1'
 };
+const starterColumns = {helmet:0, jacket:1, gloves:2, boots:3, pants:4, cuff:5};
+const starterCloseups = {helmet:'80 0 230 195', jacket:'15 159 354 345', gloves:'10 430 110 175', boots:'18 841 145 171', pants:'75 430 234 435'};
+
+function drawStarterLayer(slot, item) {
+  const column = starterColumns[slot];
+  const tintSlot = slot === 'cuff' ? 'gloves' : slot;
+  $('starter-'+slot).setAttribute('viewBox', (384*column)+' '+(item ? 1024 : 0)+' 384 1024');
+  $('starter-'+slot+'-paint').setAttribute('filter', item && item.color !== 'black' ? 'url(#tint-'+tintSlot+')' : 'none');
+}
+
 function renderScene() {
   const bike=bikeFit || character.bike;
   $('bike-art').setAttribute('href','./bike-'+(bike?.type || 'road')+'.webp');
@@ -123,16 +133,37 @@ function renderScene() {
   $('bike-matrix').setAttribute('values',[0,3,6].map(i=>rgb.slice(i,i+3).join(' ')+' 0 0').join(' ')+' 0 0 0 1 0');
   const portrait = bike?.type === 'road' && bike.color === 'white' &&
     /^triumph speed triple 1050\s*r$/i.test(bike.name.trim());
-  $('triumph-scene').setAttribute('visibility', portrait ? 'visible' : 'hidden');
+  const starter = character.avatar !== 'classic';
+  $('triumph-scene').setAttribute('visibility', portrait && !starter ? 'visible' : 'hidden');
+  $('starter-triumph').setAttribute('visibility', portrait && starter ? 'visible' : 'hidden');
+  if (portrait && starter) $('starter-triumph').setAttribute('href', './starter-triumph.webp');
+  $('rider-position').setAttribute('visibility', starter ? 'hidden' : 'visible');
+  $('starter-stage').setAttribute('visibility', starter ? 'visible' : 'hidden');
+  if (starter) {
+    $('starter-texture').setAttribute('href', './starter-'+character.avatar+'.webp');
+    $('starter-stage').setAttribute('transform', 'translate('+(bike ? 30 : 170)+' 1) scale(.73)');
+  }
   $('road-scene').setAttribute('visibility', bike && !portrait ? 'visible' : 'hidden');
   $('rider-position').setAttribute('transform', bike ? 'translate(0 0)' : 'translate(115 0)');
   const scene = document.querySelector('.scene');
-  scene.classList.toggle('with-portrait', Boolean(portrait));
-  scene.setAttribute('aria-label', bike ? 'Персонаж в экипе и '+(bike.name || types[bike.type]) : 'Персонаж в экипе');
-  $('rider-name').textContent=character.nick || 'Мотоциклист';
+  scene.classList.toggle('with-portrait', Boolean(portrait && !starter));
+  const name = character.avatar === 'woman' ? 'Мотоциклистка' : 'Мотоциклист';
+  scene.setAttribute('aria-label', name+(bike ? ' рядом с '+(bike.name || types[bike.type]) : ''));
+  const caption = $('starter-caption');
+  caption.hidden = !starter || Boolean(fitting) || slots.some(slot => character.gear[slot]);
+  if (!caption.hidden) {
+    caption.textContent = character.avatar === 'woman'
+      ? '«Мотолифчик», шорты с рыбками, сланцы и белые х/б перчатки.'
+      : '«Мотошорты» с рыбками, «мотосланцы» и белые х/б перчатки.';
+  }
+  $('rider-name').textContent=character.nick || name;
   $('bike-name').textContent=bike ? (bike.name || types[bike.type]) : 'Мотоцикл не выбран';
   for (const slot of slots) {
     const item = fitting && activeSlot===slot ? fitting : character.gear[slot];
+    if (starter) {
+      drawStarterLayer(slot, item);
+      if (slot === 'gloves') drawStarterLayer('cuff', item?.cuff === 'long' ? item : null);
+    }
     const tone = item?.color || 'empty';
     const gains=channels[tone] || [1,1,.98];
     $('tint-'+slot).querySelectorAll('feComponentTransfer > *').forEach((channel,i)=>{
@@ -145,6 +176,8 @@ function renderPage() {
   document.body.classList.toggle('viewing',view);
   document.title=(view ? 'Оружейная · '+(character.nick || 'Мотоциклист') : 'Конструктор Оружейной')+' — Мото RPG';
   $('nick').value=character.nick;
+  $('classic-choice').hidden = character.avatar !== 'classic';
+  for (const radio of $('avatar-choice').querySelectorAll('input')) radio.checked = radio.value === character.avatar;
   $('bike-choice').textContent=character.bike ? (character.bike.name || types[character.bike.type]) : 'Выбрать мотоцикл';
   const filled=slots.filter(slot=>character.gear[slot]);
   $('gear-count').textContent=filled.length+' / '+slots.length;
@@ -185,16 +218,21 @@ function pack(profile) {
   // Preserve the original four positions and link format when trousers are absent.
   if (!profile.gear.pants) gear.pop();
   const b=profile.bike;
-  const json=JSON.stringify([profile.nick,b?[b.name,b.type,b.color]:null,gear]);
+  const data = [profile.nick,b?[b.name,b.type,b.color]:null,gear];
+  if (profile.avatar !== 'classic') data.push(profile.avatar);
+  const json = JSON.stringify(data);
   return '#v1.'+[toBase64(new TextEncoder().encode(json)),...photos].join('.');
 }
 function unpack(hash) {
   if(hash.length>12000 || !/^#v1\.[A-Za-z0-9_-]+(?:\.[wj][A-Za-z0-9_-]+){0,5}$/.test(hash)) throw Error('link');
   const [encoded,...images]=hash.slice(4).split('.');
   const bytes=Uint8Array.from(atob(rawBase64(encoded)),c=>c.charCodeAt(0));
-  const [nick,b,gear]=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  const data = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  if (!Array.isArray(data) || ![3,4].includes(data.length)) throw Error('profile');
+  const [nick,b,gear,avatar='classic'] = data;
+  if (!['classic','man','woman'].includes(avatar)) throw Error('avatar');
   if(typeof nick!=='string' || !Array.isArray(gear) || ![4, slots.length].includes(gear.length) || images.length>gear.length) throw Error('profile');
-  const profile=fresh(); profile.nick=clean(nick,40);
+  const profile=fresh(); profile.nick=clean(nick,40); profile.avatar=avatar;
   if(b!==null){
     if(!Array.isArray(b)||!isKey(types,b[1])||!paints.includes(b[2])) throw Error('bike');
     profile.bike={name:clean(b[0],72),type:b[1],color:b[2]};
@@ -287,7 +325,9 @@ function openGear(slot) {
   $('dialog-title').textContent=parts[slot];
   $('gear-options').replaceChildren(); $('gear-options').hidden=view;
   $('fitting-row').hidden=view; $('wear').parentElement.hidden=view;
-  $('fitting-preview').setAttribute('viewBox',{helmet:'136 0 112 112',jacket:'53 90 236 220',gloves:'76 276 84 113',boots:'47 600 93 139',pants:'58 278 215 344'}[slot]);
+  const starter = character.avatar !== 'classic';
+  $('fitting-model').setAttribute('href', starter ? '#starter-doll' : '#mannequin');
+  $('fitting-preview').setAttribute('viewBox',starter ? starterCloseups[slot] : {helmet:'136 0 112 112',jacket:'53 90 236 220',gloves:'76 276 84 113',boots:'47 600 93 139',pants:'58 278 215 344'}[slot]);
   $('unequip').hidden=!current;
   if(view){
     $('custom-fields').hidden=true; $('photos').hidden=true; notes(current,true);
@@ -400,6 +440,11 @@ $('bike-form').addEventListener('submit',e=>{
 $('no-bike').addEventListener('click',()=>{character.bike=null; updateDraft(); $('bike-dialog').close();});
 $('bike-dialog').addEventListener('close',()=>{bikeFit=null; renderPage();});
 for(const button of document.querySelectorAll('.dismiss')) button.addEventListener('click',()=>button.closest('dialog').close());
+$('avatar-choice').addEventListener('change', event => {
+  character.avatar = event.target.value;
+  updateDraft();
+  renderPage();
+});
 $('nick').addEventListener('input',()=>{character.nick=clean($('nick').value,40); updateDraft(); renderScene();});
 $('finish').addEventListener('click',()=>{
   updateDraft(); history.pushState(null,'',location.pathname+pack(character)); route(); $('share-panel').scrollIntoView({block:'center'});

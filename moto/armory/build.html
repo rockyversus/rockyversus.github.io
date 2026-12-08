@@ -8,7 +8,7 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><script src="./builder.js?v=body-layout" defer></script>
+<link rel="stylesheet" href="./builder.css?v=starter-outfits"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><script src="./builder.js?v=starter-outfits" defer></script>
   <script src="./gear-layers.js" defer></script>
 </head>
 <body>
@@ -16,6 +16,12 @@
  <header><a class="brand" href="/moto/"><span aria-hidden="true">←</span> Мото RPG <span class="pipe">|</span> R&amp;D</a><a class="owner-link" href="./">Гараж rocky_versus</a></header>
  <h1 id="title">Оружейная</h1>
  <div class="identity"><label class="edit-only nick-label"><span class="sr-only">Имя персонажа</span><input id="nick" maxlength="40" autocomplete="nickname" placeholder="Имя персонажа"><span aria-hidden="true" class="pencil">✎</span></label><p class="handle" id="rider-name"></p></div>
+ <fieldset class="avatar-choice edit-only" id="avatar-choice">
+  <legend>Образ персонажа</legend>
+  <label><input type="radio" name="avatar" value="man">Мужской</label>
+  <label><input type="radio" name="avatar" value="woman">Женский</label>
+  <label id="classic-choice" hidden><input type="radio" name="avatar" value="classic">Классический</label>
+ </fieldset>
  <noscript>Для сборки и просмотра персонажа включи JavaScript в браузере.</noscript>
  <p id="route-error" class="notice" role="alert" hidden></p>
  <section class="equipment" aria-labelledby="gear-title">
@@ -36,19 +42,32 @@
                   <path d="M76 208 L87 202 96 211 105 242 101 250 92 244 Z M98 200 L110 194 121 204 135 252 132 269 121 259 110 231 Z M121 190 L136 184 148 197 161 241 157 252 145 241 136 212 Z M147 181 L158 176 171 194 181 226 178 240 169 234 160 211 Z M161 126 Q179 137 187 157 L204 179 204 192 192 190 179 171 171 157 Z"/>
                   <path d="M564 112 Q574 98 593 92 L606 91 610 100 601 126 580 141 573 140 Z M619 92 L637 95 647 104 656 134 648 140 638 133 Z"/>
                   <path d="M597 176 Q615 161 636 169 L645 183 641 202 632 216 625 238 614 247 601 243 598 230 604 212 594 203 Z M601 249 L614 247 617 259 611 282 600 287 594 277 Z M650 176 Q667 181 676 211 L673 226 664 225 655 207 Z M662 241 L674 234 681 249 679 265 671 269 665 261 Z M655 278 L668 270 670 279 659 303 640 316 636 310 Z"/>
-              </clipPath><filter id="tint-helmet" filterUnits="userSpaceOnUse" x="45" y="0" width="280" height="740" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter><filter id="tint-jacket" filterUnits="userSpaceOnUse" x="45" y="0" width="280" height="740" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter><filter id="tint-gloves" filterUnits="userSpaceOnUse" x="45" y="0" width="280" height="740" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter><filter id="tint-boots" filterUnits="userSpaceOnUse" x="45" y="0" width="280" height="740" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter>
- <filter id="tint-pants" filterUnits="userSpaceOnUse" x="45" y="0" width="280" height="740" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter>
+              </clipPath><filter id="tint-helmet" filterUnits="userSpaceOnUse" x="-4" y="-4" width="396" height="1032" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter><filter id="tint-jacket" filterUnits="userSpaceOnUse" x="-4" y="-4" width="396" height="1032" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter><filter id="tint-gloves" filterUnits="userSpaceOnUse" x="-4" y="-4" width="396" height="1032" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter><filter id="tint-boots" filterUnits="userSpaceOnUse" x="-4" y="-4" width="396" height="1032" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter>
+ <filter id="tint-pants" filterUnits="userSpaceOnUse" x="-4" y="-4" width="396" height="1032" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter>
+ <!-- Each column of the atlas is one independently equipped body part.
+      The top row is the starter outfit, the bottom row is riding gear. -->
+ <image id="starter-texture" width="2304" height="2048" preserveAspectRatio="none"/>
+ <g id="starter-doll">
+  <g id="starter-helmet-paint"><svg id="starter-helmet" width="384" height="1024" viewBox="0 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
+  <g id="starter-pants-paint"><svg id="starter-pants" width="384" height="1024" viewBox="1536 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
+  <g id="starter-jacket-paint"><svg id="starter-jacket" width="384" height="1024" viewBox="384 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
+  <g id="starter-boots-paint"><svg id="starter-boots" width="384" height="1024" viewBox="1152 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
+  <g id="starter-gloves-paint"><svg id="starter-gloves" width="384" height="1024" viewBox="768 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
+  <g id="starter-cuff-paint"><svg id="starter-cuff" width="384" height="1024" viewBox="1920 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
+ </g>
  <clipPath id="cuff-length"><path id="cuff-mask"/></clipPath>
  <filter id="bike-paint" color-interpolation-filters="sRGB"><feColorMatrix id="bike-matrix" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
  </defs>
  <g id="road-scene"><ellipse cx="295" cy="701" rx="283" ry="15" fill="#07191c"/>
  <g transform="translate(-152 248) scale(1.09)"><image id="bike-art" href="./bike-road.webp" x="160" y="125" width="533" height="307" filter="url(#bike-paint)"/></g></g>
  <image id="triumph-scene" href="./rider.webp" width="622" height="752" visibility="hidden"/>
- <g id="rider-position"><g id="mannequin" clip-path="url(#shape-person)">
+ <image id="starter-triumph" x="14" y="260" width="593" height="440" visibility="hidden"/>
+ <use id="starter-stage" href="#starter-doll"/>
+ <g id="rider-position" visibility="hidden"><g id="mannequin" clip-path="url(#shape-person)">
  <image id="base-art" href="./rider.webp" width="622" height="752"/>
  <g clip-path="url(#shape-helmet)"><use href="#base-art" filter="url(#tint-helmet)"/></g><g clip-path="url(#shape-jacket)"><use href="#base-art" filter="url(#tint-jacket)"/></g><g clip-path="url(#shape-pants)"><use href="#base-art" filter="url(#tint-pants)"/></g><g clip-path="url(#glove-panels)"><use href="#base-art" filter="url(#tint-gloves)" clip-path="url(#cuff-length)"/></g><g clip-path="url(#shape-boots)"><use href="#base-art" filter="url(#tint-boots)"/></g><g clip-path="url(#shape-visor)"><use href="#base-art"/></g>
  </g></g></svg><div id="slots" class="slots"></div></div>
- <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><span class="pencil" aria-hidden="true">✎</span></button><span id="bike-name" class="mount-name"></span></figcaption></figure>
+ <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><span class="pencil" aria-hidden="true">✎</span></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p></figure>
       <details class="gear-layers" id="gear-layers" hidden>
         <summary>Слои и аксессуары</summary>
         <p>Пока недоступны</p>
@@ -69,7 +88,7 @@
   <div id="custom-fields" hidden><label class="field">Название модели<input id="custom-name" maxlength="64" placeholder="Например, Held Sambia"></label>
    <label class="field" id="length-field">Манжета<select id="glove-length"><option value="short">Короткая</option><option value="long">Длинная</option></select></label>
   </div>
-  <div id="fitting-row"><svg id="fitting-preview" role="img" aria-label="Примерка на персонаже" width="96" height="88"><use href="#mannequin"/></svg>
+  <div id="fitting-row"><svg id="fitting-preview" role="img" aria-label="Примерка на персонаже" width="96" height="88"><use id="fitting-model" href="#mannequin"/></svg>
   <fieldset class="colors" id="gear-colors"><legend>Расцветка</legend><div id="color-options"></div></fieldset></div>
   <div id="photos" hidden><label class="field">Фото своей вещи <small>по желанию</small><input id="upload" type="file" accept="image/*"></label>
    <div class="file-feedback"><img id="local-photo" alt="Миниатюра вещи" width="48" height="48" hidden><span id="file-status" role="status"></span><button type="button" id="remove-photo" class="text-button" hidden>Убрать фото</button></div>
