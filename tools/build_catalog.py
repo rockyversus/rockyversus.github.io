@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://rockyversus.github.io/"
 MOTO_FEED = "/moto/feed.xml"
+MOTO_ARMORY = "/moto/armory/"
 MAX_PROFILE = "https://max.ru/u/f9LHodD0cOIbhEYvxvJa8rJXdcarjG2_3bxZ1BCzIOcfJnWY7x3UOKe7Xhc"
 
 
@@ -179,7 +180,8 @@ def moto_page(articles):
       <a class="back" href="/#projects">Все проекты</a>
       <h1>Мото RPG | R&amp;D</h1>
       <p class="series-lead">Я Вадим. Езжу на Triumph Speed Triple 1050R и собираю экипировку, как персонажа в RPG. Вот что выясняется за рулём.</p>
-      <nav aria-label="Подписка на мотоблог">
+      <nav aria-label="Оружейная и подписка на мотоблог">
+        <a class="action" href="{MOTO_ARMORY}">Оружейная rocky_versus</a>
         <a class="action" href="https://t.me/s/motorpg">Мой канал в Telegram</a>
         <a class="action" href="{MOTO_FEED}">Подписаться по RSS</a>
       </nav>
@@ -279,7 +281,7 @@ def main():
         (directory / "index.html").write_text(moto_article(article), encoding="utf-8")
     local = [item["url"] for item in data["projects"] + data["webtoons"] + data["moto"] if item["url"].startswith("/")]
     urls = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
-    for path in dict.fromkeys(["/", *local]):
+    for path in dict.fromkeys(["/", *local, MOTO_ARMORY]):
         ET.SubElement(ET.SubElement(urls, "url"), "loc").text = urljoin(SITE, path)
     ET.indent(urls, space="  ")
     (ROOT / "sitemap.xml").write_text(ET.tostring(urls, encoding="unicode") + "\n", encoding="utf-8")
