@@ -1,13 +1,17 @@
-"""Build the public catalog, motorcycle articles and sitemap from content/catalog.json."""
+"""Build the public catalog, motorcycle articles, RSS feed and sitemap."""
 import json
 from collections import defaultdict
+from datetime import datetime, timezone
+from email.utils import format_datetime
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://rockyversus.github.io/"
+MOTO_FEED = "/moto/feed.xml"
 MAX_PROFILE = "https://max.ru/u/f9LHodD0cOIbhEYvxvJa8rJXdcarjG2_3bxZ1BCzIOcfJnWY7x3UOKe7Xhc"
 
 
@@ -64,6 +68,9 @@ def webtoon_card(item):
 
 def page(*, title, description, path, preview, preview_alt, content, og_type="website"):
     url = urljoin(SITE, path)
+    feed_link = ""
+    if path.startswith("/moto/"):
+        feed_link = f'\n  <link rel="alternate" type="application/rss+xml" title="Мото RPG | R&amp;D" href="{urljoin(SITE, MOTO_FEED)}">'
     return f'''<!doctype html>
 <html lang="ru">
 <head>
@@ -73,7 +80,7 @@ def page(*, title, description, path, preview, preview_alt, content, og_type="we
   <title>{escape(title)}</title>
   <meta name="description" content="{escape(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="canonical" href="{url}">
+  <link rel="canonical" href="{url}">{feed_link}
   <link rel="stylesheet" href="/styles.css">
   <meta property="og:type" content="{og_type}">
   <meta property="og:locale" content="ru_RU">
@@ -168,11 +175,14 @@ def moto_page(articles):
           <a class="action" href="{a['url']}">Читать статью</a>
         </div>
       </article>''')
-    intro = '''    <div class="intro series-intro ride-intro">
+    intro = f'''    <div class="intro series-intro ride-intro">
       <a class="back" href="/#projects">Все проекты</a>
       <h1>Мото RPG | R&amp;D</h1>
       <p class="series-lead">Я Вадим. Езжу на Triumph Speed Triple 1050R и собираю экипировку, как персонажа в RPG. Вот что выясняется за рулём.</p>
-      <a class="action" href="https://t.me/s/motorpg">Мой канал в Telegram</a>
+      <nav aria-label="Подписка на мотоблог">
+        <a class="action" href="https://t.me/s/motorpg">Мой канал в Telegram</a>
+        <a class="action" href="{MOTO_FEED}">Подписаться по RSS</a>
+      </nav>
     </div>'''
     return page(
         title="Мото RPG | R&D — мотоблог Вадима Ступникова",
@@ -208,6 +218,51 @@ def moto_article(article):
     )
 
 
+class FirstParagraph(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.in_paragraph = False
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "p" and not self.parts:
+            self.in_paragraph = True
+        elif tag == "br" and self.in_paragraph:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "p":
+            self.in_paragraph = False
+
+    def handle_data(self, data):
+        if self.in_paragraph:
+            self.parts.append(data)
+
+
+def moto_feed(articles):
+    rss = ET.Element("rss", version="2.0", attrib={"xmlns:atom": "http://www.w3.org/2005/Atom"})
+    channel = ET.SubElement(rss, "channel")
+    ET.SubElement(channel, "title").text = "Мото RPG | R&D"
+    ET.SubElement(channel, "link").text = urljoin(SITE, "/moto/")
+    ET.SubElement(channel, "description").text = "Мотоблог Вадима Ступникова о поездках и экипировке."
+    ET.SubElement(channel, "language").text = "ru"
+    ET.SubElement(channel, "atom:link", href=urljoin(SITE, MOTO_FEED), rel="self", type="application/rss+xml")
+    for article in sorted(articles, key=lambda entry: entry["date"], reverse=True):
+        url = urljoin(SITE, article["url"])
+        published = datetime.strptime(article["date"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        lead = FirstParagraph()
+        lead.feed((ROOT / article["body"]).read_text(encoding="utf-8"))
+        lead.close()
+        item = ET.SubElement(channel, "item")
+        ET.SubElement(item, "title").text = article["title"]
+        ET.SubElement(item, "link").text = url
+        ET.SubElement(item, "guid", isPermaLink="true").text = url
+        ET.SubElement(item, "pubDate").text = format_datetime(published, usegmt=True)
+        ET.SubElement(item, "description").text = escape("".join(lead.parts).strip() or article["description"], quote=False)
+    ET.indent(rss, space="  ")
+    return ET.tostring(rss, encoding="utf-8", xml_declaration=True) + b"\n"
+
+
 def main():
     data = json.loads((ROOT / "content/catalog.json").read_text(encoding="utf-8"))
     (ROOT / "index.html").write_text(home_page(data["projects"]), encoding="utf-8")
@@ -217,6 +272,7 @@ def main():
     directory = ROOT / "moto"
     directory.mkdir(exist_ok=True)
     (directory / "index.html").write_text(moto_page(data["moto"]), encoding="utf-8")
+    (ROOT / MOTO_FEED.lstrip("/")).write_bytes(moto_feed(data["moto"]))
     for article in data["moto"]:
         directory = ROOT / article["url"].strip("/")
         directory.mkdir(parents=True, exist_ok=True)
