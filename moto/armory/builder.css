@@ -177,3 +177,39 @@ body[data-guide=bike] #choose-bike, body[data-guide=gear] .equipment-stage [data
   .character-layout:has(> .build-guide:not([hidden])) > aside { grid-area: satchel; }
   .build-guide { grid-area: guide; margin: 0; }
 }
+
+/* Product photography and the paper doll share the same provisional selection. */
+#gear-dialog { padding: .8rem 1rem 1rem; }
+#gear-dialog .dialog-heading { border-bottom: 1px solid var(--line); }
+#product-name { margin: .55rem 0 .45rem; color: #f3ddb7; font: bold 1.28rem/1.16 Georgia, serif; overflow-wrap: anywhere; }
+#product-photo {
+  background: #0c2024; border: 1px solid #495a55; border-radius: .22rem; overflow: hidden;
+}
+#product-photo .detail-image {
+  display: block; width: 100%; height: clamp(7rem, 19dvh, 12rem); max-height: none;
+  object-fit: contain; border-radius: 0; margin: 0;
+}
+#product-photo .detail-image.product { background: #d3d6cf; }
+.photo-empty { padding: .75rem; font-size: .86rem; line-height: 1.4; color: var(--muted); }
+#gear-dialog #fitting-row { margin: .65rem 0; align-items: center; }
+#gear-dialog #model-choices { margin: .7rem 0; }
+#gear-options { display: flex; flex-wrap: wrap; gap: .35rem; }
+#gear-options .option { width: auto; min-height: 44px; padding: .3rem .6rem; font-size: .86rem; }
+#gear-options .picture { width: 1.75rem; height: 1.75rem; }
+#item-notes { font-size: .84rem; color: var(--muted); overflow-wrap: anywhere; }
+#item-notes a { display: inline-flex; align-items: center; min-height: 44px; }
+#gear-dialog .dialog-footer { margin-top: .35rem; }
+.equipment-stage .slot-card.is-fitting { outline: 2px solid #efbc72; outline-offset: 2px; }
+@media (min-width: 72rem) {
+  .gear-inspector:has(> #gear-dialog[open]) > :not(#gear-dialog) { display: none; }
+  .gear-inspector:has(> #gear-dialog[open]) { align-self: stretch; }
+  .gear-inspector #gear-dialog[open] {
+    position: sticky; inset: .65rem auto auto; width: 100%; max-height: calc(100dvh - 1.3rem);
+    margin: 0; border: 1px solid #8e7958; border-radius: .22rem; color: var(--ink);
+    background: #10272a; box-shadow: inset 0 0 0 2px #1e3232;
+    scroll-margin-top: .65rem;
+  }
+  #product-photo .detail-image { height: clamp(9rem, 24vh, 18rem); }
+  #gear-dialog #fitting-preview { display: none; }
+  #gear-dialog .dialog-heading h2 { font: bold 1.05rem/1.16 Georgia,serif; color: #dabf8d; }
+}

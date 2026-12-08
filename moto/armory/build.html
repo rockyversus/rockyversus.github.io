@@ -8,7 +8,7 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=first-ride"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=wide-garage"><script src="./builder.js?v=first-ride" defer></script>
+<link rel="stylesheet" href="./builder.css?v=live-fitting"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=wide-garage"><script src="./builder.js?v=live-fitting" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
@@ -96,6 +96,24 @@
       <aside class="satchel" aria-label="Экипировка и аксессуары">
        <section class="inventory-list" aria-labelledby="rack-title"><h2 id="rack-title">Надето</h2><div id="item-rack"></div></section>
         <div class="gear-inspector">
+         <dialog id="gear-dialog" aria-labelledby="dialog-title"><form id="gear-form">
+           <div class="dialog-heading"><h2 id="dialog-title" tabindex="-1"></h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
+           <div id="detail">
+             <h3 id="product-name"></h3>
+             <div id="product-photo"></div>
+           </div>
+           <div id="fitting-row"><svg id="fitting-preview" role="img" aria-label="Примерка на персонаже" width="96" height="88"><use id="fitting-model" href="#mannequin"/></svg>
+           <fieldset class="colors" id="gear-colors"><legend>Расцветка</legend><div id="color-options"></div></fieldset></div>
+           <fieldset id="model-choices"><legend>Модель</legend><div id="gear-options" class="options"></div></fieldset>
+           <div id="custom-fields" hidden><label class="field">Название модели<input id="custom-name" maxlength="64" placeholder="Например, Held Sambia"></label>
+            <label class="field" id="length-field">Манжета<select id="glove-length"><option value="short">Короткая</option><option value="long">Длинная</option></select></label>
+           </div>
+           <div id="photos" hidden><label class="field">Фото своей вещи <small>по желанию</small><input id="upload" type="file" accept="image/*"></label>
+            <div class="file-feedback"><img id="local-photo" alt="Миниатюра вещи" width="48" height="48" hidden><span id="file-status" role="status"></span><button type="button" id="remove-photo" class="text-button" hidden>Убрать фото</button></div>
+           </div>
+           <div class="dialog-footer"><button type="submit" class="primary" id="wear">Надеть</button><button type="button" id="unequip" class="text-button">Снять</button></div>
+           <div id="item-notes"></div>
+          </form></dialog>
           <details class="catalogue edit-only" id="catalogue"><summary>Примерить</summary><div id="catalogue-rack"></div></details>
           <section id="share-panel" hidden>
             <label class="field">Ссылка на этого персонажа<input id="share-url" type="url" readonly></label>
@@ -113,20 +131,6 @@
       </div>
  </section>
 
- <dialog id="gear-dialog" aria-labelledby="dialog-title"><form id="gear-form">
-  <div class="dialog-heading"><h2 id="dialog-title"></h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
-  <div id="gear-options" class="options"></div>
-  <div id="custom-fields" hidden><label class="field">Название модели<input id="custom-name" maxlength="64" placeholder="Например, Held Sambia"></label>
-   <label class="field" id="length-field">Манжета<select id="glove-length"><option value="short">Короткая</option><option value="long">Длинная</option></select></label>
-  </div>
-  <div id="fitting-row"><svg id="fitting-preview" role="img" aria-label="Примерка на персонаже" width="96" height="88"><use id="fitting-model" href="#mannequin"/></svg>
-  <fieldset class="colors" id="gear-colors"><legend>Расцветка</legend><div id="color-options"></div></fieldset></div>
-  <div id="photos" hidden><label class="field">Фото своей вещи <small>по желанию</small><input id="upload" type="file" accept="image/*"></label>
-   <div class="file-feedback"><img id="local-photo" alt="Миниатюра вещи" width="48" height="48" hidden><span id="file-status" role="status"></span><button type="button" id="remove-photo" class="text-button" hidden>Убрать фото</button></div>
-  </div>
-  <div id="detail"></div>
-  <div class="dialog-footer"><button type="submit" class="primary" id="wear">Надеть</button><button type="button" id="unequip" class="text-button">Снять</button></div>
- </form></dialog>
  <dialog id="bike-dialog" aria-labelledby="bike-heading"><form id="bike-form">
   <div class="dialog-heading"><h2 id="bike-heading">Мой мотоцикл</h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
   <label class="field">Марка и модель<input id="bike-input" maxlength="72" list="bike-models" placeholder="Например, Honda CBF600SA"></label>

@@ -21,7 +21,9 @@ const colors = {
 };
 const blackRfx = 'https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&width=240';
 const catalogue = {
-  travel: { slot:'pants', label:'LS2 MP156 Travel', tones:['black'] },
+  travel: { slot:'pants', label:'LS2 MP156 Travel', tones:['black'],
+    photo:'https://static.ls2helmets.com/items/processed/65100W0107/gray/webp/65100W01071726215068_900.webp',
+    source:'https://ls2helmets.com/apparel/pants/travel', credit:'LS2' },
   quantic: { slot:'helmet', label:'Arai Quantic', tones:['black'],
     photo:'https://cdn.shopify.com/s/files/1/0622/5054/9503/files/AraiQuanticHelmetDiamondBlackAR-400592DBKLeftFront3qtr.jpg?v=1736510285&width=240',
     source:'https://triumphdirect.co.uk/products/arai-quantic-helmet-diamond-black', credit:'Triumph Direct' },
@@ -45,6 +47,7 @@ const labelOf = gear => catalogue[gear.id]?.label || gear.name;
 const availableColors = id => catalogue[id]?.tones || Object.keys(colors);
 const newGear = id => ({ id, name:'', color:availableColors(id)[0], cuff:catalogue[id]?.cuff || 'short', photo:'' });
 const colorName = (tone, slot) => {
+  if (slot==='jacket') return {black:'Чёрная',white:'Белая',red:'Красная',blue:'Синяя',green:'Зелёная',bw:'Чёрно-белая'}[tone];
   if (!['gloves','boots','pants'].includes(slot)) return colors[tone][0];
   return {black:'Чёрные',white:'Белые',red:'Красные',blue:'Синие',green:'Зелёные',bw:'Чёрно-белые'}[tone];
 };
@@ -56,10 +59,11 @@ let fitting = null;
 let bikeFit = null;
 let photoJob = 0;
 
-const pictureOf = item => {
+const pictureOf = (item, fullSize = false) => {
   if (!item) return null;
   if (item.id === 'custom') return item.photo ? { src:item.photo, style:'field' } : null;
   if (item.id === 'rfx1' && item.color === 'black') return { src:blackRfx, style:'product reverse' };
+  if (fullSize && item.id === 'rfx1') return { src:'/assets/five-rfx1.jpg', style:'field' };
   if (!catalogue[item.id].photo) return null;
   return { src:catalogue[item.id].photo, style:['stunt','rfx1'].includes(item.id) ? 'field' : 'product' };
 };
@@ -100,6 +104,7 @@ function drawColors(container, tones, selected, handler, slot) {
   container.replaceChildren();
   for (const value of tones) {
     const b=makeButton('', 'tone', ()=>handler(value));
+    b.dataset.color=value;
     b.setAttribute('aria-pressed',String(value===selected));
     const chip=node('span','dot'); chip.style.background=colors[value][1];
     b.append(chip,document.createTextNode(colorName(value,slot))); container.append(b);
@@ -299,6 +304,15 @@ $('guide-action').addEventListener('click', () => {
   }
 });
 
+function drawSlot(card, slot, item, trying = false) {
+  card.classList.toggle('is-equipped', Boolean(item));
+  card.classList.toggle('is-fitting', trying);
+  const label = item ? labelOf(item) || 'Своя модель' : (view ? 'Не указано' : 'Выбрать');
+  const line = node('span', 'lines');
+  line.append(node('b', '', parts[slot]), node('small', '', label));
+  card.replaceChildren(picture(slot, item), line);
+}
+
 function renderPage() {
   document.body.classList.toggle('viewing',view);
   document.title=(view ? 'Оружейная · '+(character.nick || 'Мотоциклист') : 'Конструктор Оружейной')+' — Мото RPG';
@@ -315,12 +329,9 @@ function renderPage() {
   for (const slot of displayOrder) {
     const item = character.gear[slot];
     const card = view && !item ? node('div', 'slot-card') : makeButton('', 'slot-card', () => openGear(slot));
-    card.classList.toggle('is-equipped', Boolean(item));
-    const label = item ? labelOf(item) : (view ? 'Не указано' : 'Выбрать');
-    const line = node('span', 'lines');
-    line.append(node('b', '', parts[slot]), node('small', '', label));
     card.dataset.slot = slot;
-    card.append(picture(slot, item), line);
+    const trying = fitting && activeSlot===slot;
+    drawSlot(card, slot, trying ? fitting : item, Boolean(trying));
     $('slots').append(card);
   }
   renderRack();
@@ -495,16 +506,37 @@ $('new-rider').addEventListener('click',()=>{
   history.pushState({draft:pack(profile),showDemoBike:true},'',location.pathname);
   route(); $('nick').focus();
 });
-function notes(item,full) {
-  const box=$('detail'); box.replaceChildren();
-  if(full && pictureOf(item)){
-    const source=pictureOf(item), img=node('img','detail-image '+source.style);
-    img.src=source.src; img.alt=labelOf(item); img.referrerPolicy='no-referrer';
-    img.addEventListener('error',()=>img.remove(),{once:true}); box.append(img);
+function showProductPhoto(item) {
+  const box = $('product-photo');
+  const source = pictureOf(item, true);
+  const old = box.querySelector('img');
+  const name = labelOf(item) || 'Своя модель';
+  $('product-name').textContent = name;
+  if (!source) {
+    box.replaceChildren(node('p', 'photo-empty', view ? 'Фото не добавлено' : 'Можно добавить фото своей вещи ниже.'));
+    return;
   }
-  if(full){
-    box.append(node('p','',labelOf(item)+' · '+colorName(item.color,activeSlot)));
+  if (old?.getAttribute('src') === source.src) return;
+  const img = node('img', 'detail-image '+source.style);
+  img.alt = item.id === 'custom' ? 'Фото владельца' : name+' · '+colorName(item.color,activeSlot);
+  img.referrerPolicy = 'no-referrer';
+  img.addEventListener('error', () => {
+    img.replaceWith(node('p', 'photo-empty', 'Фото не загрузилось.'));
+  }, {once:true});
+  img.src = source.src;
+  box.replaceChildren(img);
+}
+
+function notes(item,full) {
+  showProductPhoto(item);
+  drawSlot(document.querySelector('[data-slot="'+activeSlot+'"]'), activeSlot, item, true);
+  const box=$('item-notes'); box.replaceChildren();
+  if (full) {
+    box.append(node('p','',colorName(item.color,activeSlot)));
     if(activeSlot==='gloves') box.append(node('p','',item.cuff==='long'?'Длинная манжета':'Короткая манжета'));
+  }
+  if (!full && item.id==='custom' && item.photo) {
+    box.append(node('p','','Цвет меняется на персонаже. На фото — исходная расцветка.'));
   }
   const info=catalogue[item.id];
   if(!info?.source) return;
@@ -526,11 +558,14 @@ function renderFitting() {
   $('photos').hidden=!custom; $('upload').value='';
   setFileFeedback();
   for(const b of $('gear-options').children) b.setAttribute('aria-pressed',String(b.dataset.id===fitting.id));
-  const chooseTone=value=>{
-    fitting.color=value; drawColors($('color-options'),availableColors(fitting.id),value,chooseTone,activeSlot);
-    notes(fitting,false); renderScene();
-  };
-  drawColors($('color-options'),availableColors(fitting.id),fitting.color,chooseTone,activeSlot);
+  drawColors($('color-options'),availableColors(fitting.id),fitting.color,value=>{
+    fitting.color=value;
+    for (const button of $('color-options').children) {
+      button.setAttribute('aria-pressed',String(button.dataset.color===value));
+    }
+    notes(fitting,false);
+    renderScene();
+  },activeSlot);
   notes(fitting,false); renderScene();
 }
 function setFileFeedback(message) {
@@ -539,13 +574,37 @@ function setFileFeedback(message) {
   if(url) $('local-photo').src=url; else $('local-photo').removeAttribute('src');
   $('file-status').textContent=message ?? (url?'Миниатюра войдёт в ссылку.':'В ссылке сохранится небольшая миниатюра.');
 }
+const wideFitting = window.matchMedia('(min-width:72rem)');
+const gearDialog = $('gear-dialog');
+function presentFitting() {
+  if (wideFitting.matches) gearDialog.show();
+  else gearDialog.showModal();
+}
+wideFitting.addEventListener('change', () => {
+  if (!gearDialog.open) return;
+  gearDialog.close();
+  presentFitting();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && wideFitting.matches && gearDialog.open && !document.querySelector('dialog:modal')) {
+    event.preventDefault();
+    gearDialog.close();
+  }
+});
+
 let rackOpener = null;
 function openGear(slot, itemId = null, rackKey = null) {
+  if (gearDialog.open && slot===activeSlot && (!itemId || itemId===fitting?.id)) return;
+  if (gearDialog.open && activeSlot !== slot) {
+    drawSlot(document.querySelector('[data-slot="'+activeSlot+'"]'), activeSlot, character.gear[activeSlot]);
+  }
+  ++photoJob;
+  $('wear').disabled=false;
   activeSlot=slot;
   rackOpener=rackKey;
   const current=character.gear[slot];
   $('dialog-title').textContent=parts[slot];
-  $('gear-options').replaceChildren(); $('gear-options').hidden=view;
+  $('gear-options').replaceChildren(); $('model-choices').hidden=view;
   $('fitting-row').hidden=view; $('wear').parentElement.hidden=view;
   const starter = character.avatar !== 'classic';
   $('fitting-model').setAttribute('href', starter ? '#starter-doll' : '#mannequin');
@@ -563,7 +622,7 @@ function openGear(slot, itemId = null, rackKey = null) {
         if(fitting.id===id) return;
         if(fitting.id==='custom') customDraft={...fitting};
         photoJob++; $('wear').disabled=false;
-        fitting=custom?{...customDraft}:newGear(id);
+        fitting=custom?{...customDraft}:(current?.id===id?{...current}:newGear(id));
         renderFitting();
         if(custom) $('custom-name').focus();
       });
@@ -574,7 +633,13 @@ function openGear(slot, itemId = null, rackKey = null) {
     }
     renderFitting();
   }
-  $('gear-dialog').showModal();
+  if (!gearDialog.open) presentFitting();
+  if (wideFitting.matches) {
+    gearDialog.scrollTop=0;
+    $('dialog-title').focus({preventScroll:true});
+    const top=gearDialog.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * .65) gearDialog.scrollIntoView({block:'start'});
+  }
 }
 $('gear-form').addEventListener('submit',event=>{
   event.preventDefault(); if(view || !fitting || $('wear').disabled) return;
@@ -584,14 +649,23 @@ $('gear-form').addEventListener('submit',event=>{
   }
   character.gear[activeSlot]={...fitting}; updateDraft(); advanceGuide('gear'); $('gear-dialog').close();
 });
-$('custom-name').addEventListener('input',()=>{ $('custom-name').setCustomValidity(''); if(fitting) fitting.name=$('custom-name').value; });
+$('custom-name').addEventListener('input',()=>{
+  const input=$('custom-name');
+  input.setCustomValidity('');
+  if (!fitting) return;
+  fitting.name=input.value;
+  const label=fitting.name.trim() || 'Своя модель';
+  $('product-name').textContent=label;
+  document.querySelector('[data-slot="'+activeSlot+'"] .lines small').textContent=label;
+});
 $('glove-length').addEventListener('change',()=>{ fitting.cuff=$('glove-length').value; renderScene(); });
 $('unequip').addEventListener('click',()=>{ delete character.gear[activeSlot]; updateDraft(); $('gear-dialog').close(); });
-$('gear-dialog').addEventListener('close',()=>{
+gearDialog.addEventListener('close',()=>{
+  if (gearDialog.open) return;
   const closedSlot=activeSlot; photoJob++; fitting=null; activeSlot=null; $('wear').disabled=false; $('custom-name').setCustomValidity(''); renderPage();
   const opener = rackOpener ? document.querySelector('[data-item="'+rackOpener+'"]') : null;
   rackOpener = null;
-  if(closedSlot) (opener || document.querySelector('[data-slot="'+closedSlot+'"]'))?.focus({preventScroll:true});
+  if(closedSlot && !$('bike-dialog').open) (opener || document.querySelector('[data-slot="'+closedSlot+'"]'))?.focus({preventScroll:true});
   returnToGuide('gear');
 });
 
@@ -636,17 +710,18 @@ $('upload').addEventListener('change',async()=>{
   const job=++photoJob; $('wear').disabled=true; setFileFeedback('Уменьшаем фото…');
   try{
     const mini=await thumbnail(file);
-    if(job===photoJob){ fitting.photo=mini; setFileFeedback(); }
+    if(job===photoJob){ fitting.photo=mini; setFileFeedback(); notes(fitting,false); }
   } catch {
     if(job===photoJob) setFileFeedback('Не удалось открыть фото. Попробуй JPG, PNG или WebP.');
   } finally { if(job===photoJob) $('wear').disabled=false; }
 });
-$('remove-photo').addEventListener('click',()=>{ ++photoJob; $('wear').disabled=false; fitting.photo=''; $('upload').value=''; setFileFeedback(); });
+$('remove-photo').addEventListener('click',()=>{ ++photoJob; $('wear').disabled=false; fitting.photo=''; $('upload').value=''; setFileFeedback(); notes(fitting,false); });
 
 function bikeColors() {
   drawColors($('bike-colors'),paints,bikeFit.color,value=>{bikeFit.color=value; bikeColors(); renderScene();});
 }
 $('choose-bike').addEventListener('click',()=>{
+  if (gearDialog.open) gearDialog.close();
   bikeFit={...(character.bike || (character.showDemoBike ? demoBike : {name:'',type:'road',color:'red'}))};
   $('bike-input').value=bikeFit.name; $('bike-type').value=bikeFit.type; $('no-bike').hidden=!character.bike && !character.showDemoBike;
   bikeColors(); renderScene(); $('bike-dialog').showModal();
