@@ -123,6 +123,9 @@ const starterColumns = {helmet:0, jacket:1, gloves:2, boots:3, pants:4, cuff:5};
 const starterCloseups = {helmet:'80 0 230 195', jacket:'15 159 354 345', gloves:'10 430 110 175', boots:'18 841 145 171', pants:'75 430 234 435'};
 
 function drawStarterLayer(slot, item) {
+  if (slot === 'boots') {
+    $('starter-pants-paint').setAttribute('clip-path', item ? 'url(#boot-shaft)' : 'none');
+  }
   const column = starterColumns[slot];
   const tintSlot = slot === 'cuff' ? 'gloves' : slot;
   $('starter-'+slot).setAttribute('viewBox', (384*column)+' '+(item ? 1024 : 0)+' 384 1024');
@@ -151,7 +154,7 @@ function renderScene() {
   $('rider-position').setAttribute('visibility', starter ? 'hidden' : 'visible');
   $('starter-stage').setAttribute('visibility', starter ? 'visible' : 'hidden');
   if (starter) {
-    $('starter-texture').setAttribute('href', './rider-'+character.avatar+'.webp');
+    $('starter-texture').setAttribute('href', './rider-'+character.avatar+'.webp?v=city-kit');
     $('starter-stage').setAttribute('transform', 'translate('+(bike ? 30 : 170)+' 9) scale(.72)');
   }
   $('road-scene').setAttribute('visibility', bike && !portrait ? 'visible' : 'hidden');
@@ -161,11 +164,11 @@ function renderScene() {
   const name = character.avatar === 'woman' ? 'Мотоциклистка' : 'Мотоциклист';
   scene.setAttribute('aria-label', name+(bike ? ' рядом с '+(bike.name || types[bike.type])+(demo && !bikeFit ? ' (для примера)' : '') : ''));
   const caption = $('starter-caption');
-  caption.hidden = !starter || Boolean(fitting) || slots.some(slot => character.gear[slot]);
+  caption.hidden = !starter || Boolean(fitting) || Boolean(character.gear.helmet);
   if (!caption.hidden) {
-    caption.textContent = character.avatar === 'woman'
-      ? '«Мотолифчик», шорты с рыбками, сланцы и белые х/б перчатки.'
-      : '«Мотошорты» с рыбками, «мотосланцы» и белые х/б перчатки.';
+    caption.textContent = view
+      ? 'На персонаже базовый шлем. Владелец пока не указал модель.'
+      : 'На персонаже базовый шлем. Выбери свой в ячейке «Шлем».';
   }
   $('rider-name').textContent=character.nick || name;
   const model = bike?.name || (bike && types[bike.type]);
