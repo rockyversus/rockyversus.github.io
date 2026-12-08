@@ -1,0 +1,409 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const node = (tag, className, text) => {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+
+const parts = { helmet: 'Шлем', jacket: 'Куртка', gloves: 'Перчатки', boots: 'Ботинки' };
+const slots = Object.keys(parts);
+const types = { road: 'Дорожный', adventure: 'Турэндуро', sport: 'Спортивный' };
+const paints = ['black', 'white', 'red', 'blue', 'green'];
+const colors = {
+  black: ['Чёрный', '#181d20'], white: ['Белый', '#e8e7dd'], red: ['Красный', '#c63837'],
+  blue: ['Синий', '#3b74b6'], green: ['Зелёный', '#648748'],
+  bw: ['Чёрно-белый', 'linear-gradient(135deg, #eaeae2 50%, #1b2225 50%)']
+};
+const blackRfx = 'https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&width=240';
+const catalogue = {
+  quantic: { slot:'helmet', label:'Arai Quantic', tones:['black'],
+    photo:'https://cdn.shopify.com/s/files/1/0622/5054/9503/files/AraiQuanticHelmetDiamondBlackAR-400592DBKLeftFront3qtr.jpg?v=1736510285&width=240',
+    source:'https://triumphdirect.co.uk/products/arai-quantic-helmet-diamond-black', credit:'Triumph Direct' },
+  eclipse: { slot:'jacket', label:'REV’IT! Eclipse 2', tones:['black'],
+    photo:'https://cdn.shopify.com/s/files/1/0664/7912/8749/files/091224093554_83598068083073533.jpg?v=1770645837&width=240',
+    source:'https://revitsport.com/en-us/products/en-motorcycle-jacket-eclipse-2-black', credit:'REV’IT!' },
+  rfx1: { slot:'gloves', label:'FIVE RFX1', tones:['bw','black'], cuff:'long', photo:'./gloves.webp',
+    source:'/moto/five-rfx1/', credit:'Первые две поездки в FIVE RFX1' },
+  stunt: { slot:'gloves', label:'FIVE Stunt Evo 2', tones:['red'], cuff:'short',
+    photo:'/assets/five-stunt-evo-2.jpg', source:'/moto/five-stunt-evo-2/', credit:'Что показала поездка в Stunt Evo 2' },
+  street: { slot:'boots', label:'TCX Street 3 WP', tones:['black'],
+    photo:'https://cdn.shopify.com/s/files/1/0977/8777/3274/files/s-l1600_-_2026-07-09T165810.797.webp?v=1783612729&width=240',
+    source:'https://www.protothebikeshop.co.uk/products/tcx-street-3-waterproof-wp-motorcycle-boots-trainer-sneaker-black', credit:'Pro to the Bike Shop' }
+};
+const bySlot = key => Object.keys(catalogue).filter(id => catalogue[id].slot === key);
+const fresh = () => ({ nick:'', bike:null, gear:{} });
+const clean = (value, max) => typeof value === 'string' ? value.trim().slice(0,max) : '';
+const isKey = (object, key) => typeof key === 'string' && Object.hasOwn(object,key);
+const labelOf = gear => catalogue[gear.id]?.label || gear.name;
+const availableColors = id => catalogue[id]?.tones || Object.keys(colors);
+const newGear = id => ({ id, name:'', color:availableColors(id)[0], cuff:catalogue[id]?.cuff || 'short', photo:'' });
+const colorName = (tone, slot) => {
+  if (slot !== 'gloves' && slot !== 'boots') return colors[tone][0];
+  return {black:'Чёрные',white:'Белые',red:'Красные',blue:'Синие',green:'Зелёные',bw:'Чёрно-белые'}[tone];
+};
+
+let character = fresh();
+let view = false;
+let activeSlot = null;
+let fitting = null;
+let bikeFit = null;
+let photoJob = 0;
+
+const pictureOf = item => {
+  if (!item) return null;
+  if (item.id === 'custom') return item.photo ? { src:item.photo, style:'field' } : null;
+  if (item.id === 'rfx1' && item.color === 'black') return { src:blackRfx, style:'product reverse' };
+  return { src:catalogue[item.id].photo, style:['stunt','rfx1'].includes(item.id) ? 'field' : 'product' };
+};
+const iconPaths = {
+  helmet:'M3 14v-3a9 9 0 0 1 18 0l-1 7-5 3-5-2-6-1z M4 10h13l-2 5-10-2',
+  jacket:'m8 3 4 2 4-2 4 3 3 11-4 1-2-6v9H7v-9l-2 6-4-1L4 6z M12 5v15',
+  gloves:'m6 13-3-4c-1-2 1-3 2-2l3 3-2-7c0-2 2-2 3 0l2 6-1-7c0-2 3-2 3 0l1 7V3c0-2 3-2 3 0l1 7 1-4c1-2 3-1 3 1l-2 9-3 5H9z',
+  boots:'M5 3h9l-1 8 3 4 5 1 1 4H3l1-8z M4 17l5 1h12'
+};
+function icon(slot) {
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
+  svg.setAttribute('class','icon'); svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true');
+  path.setAttribute('d',iconPaths[slot]); path.setAttribute('fill','none'); path.setAttribute('stroke','currentColor');
+  path.setAttribute('stroke-width','1.5'); path.setAttribute('stroke-linejoin','round'); path.setAttribute('stroke-linecap','round'); svg.append(path);
+  return svg;
+}
+function picture(slot, item) {
+  const wrap=node('span','picture');
+  const source=pictureOf(item);
+  wrap.append(icon(slot));
+  if (source) {
+    const img=node('img',source.style); img.alt=''; img.referrerPolicy='no-referrer';
+    img.addEventListener('load',()=>img.classList.add('loaded'),{once:true});
+    img.addEventListener('error',()=>img.remove(),{once:true});
+    img.src=source.src; wrap.append(img);
+  }
+  return wrap;
+}
+function makeButton(text, cls, click) {
+  const b=node('button',cls,text); b.type='button'; b.addEventListener('click',click); return b;
+}
+function makeLink(label, url) {
+  const a=node('a','',label); a.href=url; return a;
+}
+function drawColors(container, tones, selected, handler, slot) {
+  container.replaceChildren();
+  for (const value of tones) {
+    const b=makeButton('', 'tone', ()=>handler(value));
+    b.setAttribute('aria-pressed',String(value===selected));
+    const chip=node('span','dot'); chip.style.background=colors[value][1];
+    b.append(chip,document.createTextNode(colorName(value,slot))); container.append(b);
+  }
+}
+
+// Filter the painted panels of the existing rider illustration, preserving its shadows and seams.
+const tints = {
+  empty:[.09,.31,.46,.61,.77], black:[0,.19,.40,.66,.95], white:[.04,.78,.89,.95,1],
+  bw:[.02,.78,.88,.94,1], red:[.02,.73,.84,.94,1], blue:[.02,.70,.83,.93,1], green:[.02,.66,.81,.92,1]
+};
+const channels = { red:[1,.28,.23], blue:[.30,.65,1], green:[.49,.80,.36] };
+const bikeMatrices = {
+  red:'1 0 0  0 1 0  0 0 1', black:'0 .75 .25  0 .8 .2  0 .8 .2',
+  white:'1 0 0  .94 .06 0  .9 0 .1', blue:'0 0 1  .24 .76 0  1 0 0',
+  green:'0 .72 .28  .86 .14 0  0 0 1'
+};
+function renderScene() {
+  const bike=bikeFit || character.bike;
+  $('bike-art').setAttribute('href','./bike-'+(bike?.type || 'road')+'.webp');
+  const rgb=bikeMatrices[bike?.color || 'black'].split(/\s+/);
+  $('bike-matrix').setAttribute('values',[0,3,6].map(i=>rgb.slice(i,i+3).join(' ')+' 0 0').join(' ')+' 0 0 0 1 0');
+  document.querySelector('.scene').classList.toggle('no-bike',!bike);
+  $('rider-name').textContent=character.nick || 'Мотоциклист';
+  $('bike-name').textContent=bike ? (bike.name || types[bike.type]) : 'Мотоцикл не выбран';
+  for (const slot of slots) {
+    const item = fitting && activeSlot===slot ? fitting : character.gear[slot];
+    const tone = item?.color || 'empty';
+    const gains=channels[tone] || [1,1,.98];
+    $('tint-'+slot).querySelectorAll('feComponentTransfer > *').forEach((channel,i)=>{
+      channel.setAttribute('tableValues',tints[tone].map(v=>(v*gains[i]).toFixed(3)).join(' '));
+    });
+    if (slot==='gloves') $('cuff-mask').setAttribute('d',item?.cuff==='short' ? 'M75 315l82-18v105H75z M250 341l60-12v76h-60z' : 'M0 0h622v752H0z');
+  }
+}
+function renderPage() {
+  document.body.classList.toggle('viewing',view);
+  $('mode-label').textContent=view ? 'Мото RPG · Персонаж' : 'Конструктор';
+  $('title').textContent=view ? 'Оружейная' : 'Своя Оружейная';
+  document.title=(view ? 'Оружейная · '+(character.nick || 'Мотоциклист') : 'Конструктор Оружейной')+' — Мото RPG';
+  $('nick').value=character.nick;
+  $('bike-choice').textContent=character.bike ? (character.bike.name || types[character.bike.type])+' ›' : 'Выбрать ＋';
+  const filled=slots.filter(slot=>character.gear[slot]);
+  $('gear-count').textContent=filled.length+' / '+slots.length;
+  $('slots').replaceChildren();
+  for (const slot of (view ? filled : slots)) {
+    const item=character.gear[slot], b=makeButton('','slot-card'+(item?' is-equipped':''),()=>openGear(slot));
+    const line=node('span','lines'); line.append(node('b','',parts[slot]),node('small','',item ? labelOf(item) : '＋ Выбрать'));
+    b.dataset.slot=slot; b.append(picture(slot,item),line); $('slots').append(b);
+  }
+  if(view && !filled.length) $('slots').append(node('p','empty-note','Вещи пока не добавлены.'));
+  $('share-panel').hidden=!view;
+  $('share-url').value=view ? location.href : '';
+  $('native-share').hidden=typeof navigator.share!=='function';
+  $('share-status').textContent='';
+  renderScene();
+}
+
+// The fragment is self-contained. Thumbnails travel separately to avoid double base64 encoding.
+function toBase64(bytes) { return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,''); }
+function rawBase64(value) { return value.replaceAll('-','+').replaceAll('_','/'); }
+function pack(profile) {
+  const photos=[];
+  const gear=slots.map(slot=>{
+    const g=profile.gear[slot]; if(!g) return null;
+    if(g.id!=='custom') return [g.id,g.color];
+    const row=['custom',g.color,g.name,g.cuff];
+    if(g.photo) {
+      const [mime,data]=g.photo.split(',');
+      row.push(photos.length); photos.push((mime.includes('webp')?'w':'j')+data.replaceAll('+','-').replaceAll('/','_').replace(/=+$/,''));
+    }
+    return row;
+  });
+  const b=profile.bike;
+  const json=JSON.stringify([profile.nick,b?[b.name,b.type,b.color]:null,gear]);
+  return '#v1.'+[toBase64(new TextEncoder().encode(json)),...photos].join('.');
+}
+function unpack(hash) {
+  if(hash.length>12000 || !/^#v1\.[A-Za-z0-9_-]+(?:\.[wj][A-Za-z0-9_-]+){0,4}$/.test(hash)) throw Error('link');
+  const [encoded,...images]=hash.slice(4).split('.');
+  const bytes=Uint8Array.from(atob(rawBase64(encoded)),c=>c.charCodeAt(0));
+  const [nick,b,gear]=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  if(typeof nick!=='string' || !Array.isArray(gear) || gear.length!==slots.length) throw Error('profile');
+  const profile=fresh(); profile.nick=clean(nick,40);
+  if(b!==null){
+    if(!Array.isArray(b)||!isKey(types,b[1])||!paints.includes(b[2])) throw Error('bike');
+    profile.bike={name:clean(b[0],72),type:b[1],color:b[2]};
+  }
+  gear.forEach((row,i)=>{
+    if(row===null) return;
+    const slot=slots[i];
+    if(!Array.isArray(row) || !(row[0]==='custom' || bySlot(slot).includes(row[0])) || !availableColors(row[0]).includes(row[1])) throw Error('gear');
+    const g=newGear(row[0]); g.color=row[1];
+    if(g.id==='custom'){
+      g.name=clean(row[2],64); if(!g.name) throw Error('name');
+      g.cuff=row[3]==='long'?'long':'short';
+      if(row.length>4){
+        if(!Number.isInteger(row[4])) throw Error('photo');
+        const s=images[row[4]];
+        if(!s || s.length>(s[0]==='w'?801:1501)) throw Error('photo');
+        const raw=atob(rawBase64(s.slice(1)));
+        if(s[0]==='w' ? !(raw.startsWith('RIFF')&&raw.slice(8,12)==='WEBP') : !raw.startsWith('\xff\xd8\xff')) throw Error('photo');
+        g.photo='data:image/'+(s[0]==='w'?'webp':'jpeg')+';base64,'+btoa(raw);
+      }
+    }
+    profile.gear[slot]=g;
+  });
+  return profile;
+}
+function updateDraft() {
+  if (!view) history.replaceState({draft:pack(character)},'');
+}
+function route() {
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  fitting=null; bikeFit=null; activeSlot=null;
+  const hash=location.hash;
+  view=Boolean(hash);
+  $('route-error').hidden=true;
+  try {
+    character=hash ? unpack(hash) : (history.state?.draft ? unpack(history.state.draft) : fresh());
+  } catch {
+    character=fresh(); view=false;
+    $('route-error').textContent='Не удалось прочитать эту ссылку. Попроси автора прислать её целиком или собери своего персонажа.';
+    $('route-error').hidden=false;
+  }
+  renderPage();
+}
+function notes(item,full) {
+  const box=$('detail'); box.replaceChildren();
+  if(full && pictureOf(item)){
+    const source=pictureOf(item), img=node('img','detail-image '+source.style);
+    img.src=source.src; img.alt=labelOf(item); img.referrerPolicy='no-referrer';
+    img.addEventListener('error',()=>img.remove(),{once:true}); box.append(img);
+  }
+  if(full){
+    box.append(node('p','',labelOf(item)+' · '+colorName(item.color,activeSlot)));
+    if(activeSlot==='gloves') box.append(node('p','',item.cuff==='long'?'Длинная манжета':'Короткая манжета'));
+  }
+  if(item.id==='custom') return;
+  const info=catalogue[item.id];
+  if(item.id==='rfx1' && item.color==='black') {
+    box.append(makeLink('Фото · TripleClamp Moto','https://tripleclampmoto.eu/products/five-rfx1-leather-gloves'));
+    box.append(document.createElement('br'));
+  }
+  box.append(makeLink(['rfx1','stunt'].includes(item.id) ? info.credit : 'Фото · '+info.credit,info.source));
+}
+function renderFitting() {
+  const custom=fitting.id==='custom';
+  $('custom-fields').hidden=!custom;
+  $('custom-name').required=custom; $('custom-name').setCustomValidity('');
+  $('custom-name').placeholder={helmet:'Например, HJC i71',jacket:'Например, LS2 Apex',gloves:'Например, Held Sambia',boots:'Например, Forma Stinger Evo'}[activeSlot];
+  $('custom-name').value=fitting.name;
+  $('length-field').hidden=activeSlot!=='gloves';
+  $('glove-length').value=fitting.cuff;
+  $('photos').hidden=!custom; $('upload').value='';
+  setFileFeedback();
+  for(const b of $('gear-options').children) b.setAttribute('aria-pressed',String(b.dataset.id===fitting.id));
+  const chooseTone=value=>{
+    fitting.color=value; drawColors($('color-options'),availableColors(fitting.id),value,chooseTone,activeSlot);
+    notes(fitting,false); renderScene();
+  };
+  drawColors($('color-options'),availableColors(fitting.id),fitting.color,chooseTone,activeSlot);
+  notes(fitting,false); renderScene();
+}
+function setFileFeedback(message) {
+  const url=fitting?.photo;
+  $('local-photo').hidden=!url; $('remove-photo').hidden=!url;
+  if(url) $('local-photo').src=url; else $('local-photo').removeAttribute('src');
+  $('file-status').textContent=message ?? (url?'Миниатюра войдёт в ссылку.':'В ссылке сохранится небольшая миниатюра.');
+}
+function openGear(slot) {
+  activeSlot=slot;
+  const current=character.gear[slot];
+  $('dialog-title').textContent=parts[slot];
+  $('gear-options').replaceChildren(); $('gear-options').hidden=view;
+  $('fitting-row').hidden=view; $('wear').parentElement.hidden=view;
+  $('fitting-preview').setAttribute('viewBox',{helmet:'136 0 112 112',jacket:'53 90 236 220',gloves:'76 276 84 113',boots:'47 600 93 139'}[slot]);
+  $('unequip').hidden=!current;
+  if(view){
+    $('custom-fields').hidden=true; $('photos').hidden=true; notes(current,true);
+  } else {
+    const ids=bySlot(slot);
+    fitting={...(current || newGear(ids[0]))};
+    let customDraft=current?.id==='custom'?{...current}:newGear('custom');
+    for(const id of [...ids,'custom']){
+      const custom=id==='custom';
+      const b=makeButton('','option',()=>{
+        if(fitting.id===id) return;
+        if(fitting.id==='custom') customDraft={...fitting};
+        photoJob++; $('wear').disabled=false;
+        fitting=custom?{...customDraft}:newGear(id);
+        renderFitting();
+        if(custom) $('custom-name').focus();
+      });
+      b.dataset.id=id;
+      if(!custom) b.append(picture(slot,newGear(id)));
+      b.append(document.createTextNode(custom?'Моей модели нет':catalogue[id].label));
+      $('gear-options').append(b);
+    }
+    renderFitting();
+  }
+  $('gear-dialog').showModal();
+}
+$('gear-form').addEventListener('submit',event=>{
+  event.preventDefault(); if(view || !fitting || $('wear').disabled) return;
+  if(fitting.id==='custom'){
+    fitting.name=clean($('custom-name').value,64);
+    if(!fitting.name){ $('custom-name').setCustomValidity('Введи название модели.'); $('custom-name').reportValidity(); return; }
+  }
+  character.gear[activeSlot]={...fitting}; updateDraft(); $('gear-dialog').close();
+});
+$('custom-name').addEventListener('input',()=>{ $('custom-name').setCustomValidity(''); if(fitting) fitting.name=$('custom-name').value; });
+$('glove-length').addEventListener('change',()=>{ fitting.cuff=$('glove-length').value; renderScene(); });
+$('unequip').addEventListener('click',()=>{ delete character.gear[activeSlot]; updateDraft(); $('gear-dialog').close(); });
+$('gear-dialog').addEventListener('close',()=>{
+  const closedSlot=activeSlot; photoJob++; fitting=null; activeSlot=null; $('wear').disabled=false; $('custom-name').setCustomValidity(''); renderPage();
+  if(closedSlot) document.querySelector('[data-slot="'+closedSlot+'"]')?.focus({preventScroll:true});
+});
+
+// Fit even a camera photo into a shareable URL. Drawing it on a canvas also strips camera metadata.
+function compactWebp(url) {
+  // Opaque canvas output only needs the VP8 chunk. Some browsers add a sizable ICC profile.
+  const data=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
+  const view=new DataView(data.buffer);
+  for(let i=12;i+8<=data.length;){
+    const size=view.getUint32(i+4,true);
+    const end=i+8+size+(size%2);
+    if(end>data.length) break;
+    if(String.fromCharCode(...data.slice(i,i+4))==='VP8 '){
+      const out=new Uint8Array(12+end-i);
+      out.set(data.slice(0,12)); out.set(data.slice(i,end),12);
+      new DataView(out.buffer).setUint32(4,out.length-8,true);
+      return 'data:image/webp;base64,'+btoa(String.fromCharCode(...out));
+    }
+    i=end;
+  }
+  return url;
+}
+async function thumbnail(file) {
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image(); img.src=url; await img.decode();
+    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+    for(const size of [76,64,52,44,36,28,20]){
+      const scale=Math.min(1,size/Math.max(img.naturalWidth,img.naturalHeight));
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale)); canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      ctx.fillStyle='#eff0e9'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      let result=canvas.toDataURL('image/webp',.55);
+      const webp=result.startsWith('data:image/webp;');
+      result=webp?compactWebp(result):canvas.toDataURL('image/jpeg',.4);
+      if(result.split(',')[1].length<=(webp?800:1500)) return result;
+    }
+    throw Error('size');
+  } finally { URL.revokeObjectURL(url); }
+}
+$('upload').addEventListener('change',async()=>{
+  const file=$('upload').files[0]; if(!file) return;
+  const job=++photoJob; $('wear').disabled=true; setFileFeedback('Уменьшаем фото…');
+  try{
+    const mini=await thumbnail(file);
+    if(job===photoJob){ fitting.photo=mini; setFileFeedback(); }
+  } catch {
+    if(job===photoJob) setFileFeedback('Не удалось открыть фото. Попробуй JPG, PNG или WebP.');
+  } finally { if(job===photoJob) $('wear').disabled=false; }
+});
+$('remove-photo').addEventListener('click',()=>{ ++photoJob; $('wear').disabled=false; fitting.photo=''; $('upload').value=''; setFileFeedback(); });
+
+function bikeColors() {
+  drawColors($('bike-colors'),paints,bikeFit.color,value=>{bikeFit.color=value; bikeColors(); renderScene();});
+}
+$('choose-bike').addEventListener('click',()=>{
+  bikeFit={...(character.bike || {name:'',type:'road',color:'red'})};
+  $('bike-input').value=bikeFit.name; $('bike-type').value=bikeFit.type; $('no-bike').hidden=!character.bike;
+  bikeColors(); renderScene(); $('bike-dialog').showModal();
+});
+$('bike-input').addEventListener('input',()=>{
+  bikeFit.name=$('bike-input').value;
+  const suggested={'Honda CBF600SA':'road','Triumph Speed Triple 1050 R':'road','Yamaha Ténéré 700':'adventure','Kawasaki Ninja 650':'sport'};
+  if(isKey(suggested,bikeFit.name)) $('bike-type').value=bikeFit.type=suggested[bikeFit.name];
+  renderScene();
+});
+$('bike-type').addEventListener('change',()=>{bikeFit.type=$('bike-type').value; renderScene();});
+$('bike-form').addEventListener('submit',e=>{
+  e.preventDefault(); bikeFit.name=clean($('bike-input').value,72);
+  character.bike={...bikeFit}; updateDraft(); $('bike-dialog').close();
+});
+$('no-bike').addEventListener('click',()=>{character.bike=null; updateDraft(); $('bike-dialog').close();});
+$('bike-dialog').addEventListener('close',()=>{bikeFit=null; renderPage();});
+for(const button of document.querySelectorAll('.dismiss')) button.addEventListener('click',()=>button.closest('dialog').close());
+$('nick').addEventListener('input',()=>{character.nick=clean($('nick').value,40); updateDraft(); renderScene();});
+$('finish').addEventListener('click',()=>{
+  updateDraft(); history.pushState(null,'',location.pathname+pack(character)); route(); $('share-panel').scrollIntoView({block:'center'});
+});
+$('edit-copy').addEventListener('click',()=>{
+  history.pushState({draft:pack(character)},'',location.pathname); route(); window.scrollTo(0,0);
+});
+$('copy').addEventListener('click',async()=>{
+  const input=$('share-url');
+  try {
+    await navigator.clipboard.writeText(input.value); $('share-status').textContent='Ссылка скопирована.';
+  } catch {
+    input.focus(); input.select(); input.setSelectionRange(0,input.value.length);
+    let copied=false; try{copied=document.execCommand('copy');}catch{}
+    $('share-status').textContent=copied?'Ссылка скопирована.':'Ссылка выделена. Нажми «Копировать» в меню телефона.';
+  }
+});
+$('native-share').addEventListener('click',async()=>{
+  try{await navigator.share({title:'Оружейная · '+(character.nick||'Мотоциклист'),url:location.href});}
+  catch(error){if(error.name!=='AbortError') $('share-status').textContent='Можно отправить ссылку через «Скопировать ссылку».';}
+});
+window.addEventListener('popstate',route);
+window.addEventListener('hashchange',route);
+route();

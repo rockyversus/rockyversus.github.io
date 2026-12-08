@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10252a">
+<title>Конструктор Оружейной — Мото RPG</title>
+<meta name="description" content="Собери персонажа со своим мотоциклом и экипом и поделись ссылкой.">
+<meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
+<meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
+<meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
+<link rel="stylesheet" href="./builder.css"><script src="./builder.js" defer></script>
+</head>
+<body>
+<main>
+ <header><a class="back" href="./">← Оружейная rocky_versus</a><span class="wordmark">Мото RPG</span></header>
+ <p class="eyebrow" id="mode-label">Конструктор</p>
+ <h1 id="title">Своя Оружейная</h1>
+ <noscript>Для сборки и просмотра персонажа включи JavaScript в браузере.</noscript>
+ <p id="route-error" class="notice" role="alert" hidden></p>
+ <figure class="poster"><svg class="scene" viewBox="0 0 720 476" role="img" aria-label="Персонаж в выбранном экипе рядом с силуэтом мотоцикла">
+ <defs><clipPath id="shape-person"><path d="M175 8 Q198 1 218 15 Q239 29 235 58 L229 79 215 100 210 106 211 115 Q234 121 243 135 L254 164 262 213 267 232 274 247 280 272 288 301 293 311 299 337 304 356 302 380 291 393 276 396 263 390 262 380 264 359 259 352 259 376 254 418 263 443 260 469 248 517 240 551 246 568 239 583 247 603 244 618 247 641 254 657 272 670 297 679 305 685 306 698 Q293 710 255 707 L187 704 183 700 184 683 190 646 188 624 181 600 182 561 180 539 184 518 190 487 190 467 189 453 185 438 181 416 173 434 165 466 161 490 152 525 147 550 143 574 137 588 126 605 120 631 116 661 115 681 118 703 116 721 109 728 Q74 735 57 726 L55 715 61 682 61 664 67 642 67 620 63 609 69 598 68 579 74 555 77 534 81 507 89 484 96 458 99 444 106 433 104 425 109 405 112 391 112 380 104 368 94 350 90 337 91 322 86 311 84 296 76 285 74 266 66 257 60 243 59 233 65 218 68 204 76 187 79 169 82 152 87 133 94 119 108 111 132 104 146 100 152 89 149 81 145 69 144 49 146 34 154 20 Z"/></clipPath>
+<clipPath id="shape-helmet"><path d="M146 48 Q148 20 171 11 Q202 -1 221 18 L232 34 235 53 230 78 215 99 209 105 187 99 167 90 148 79 Z"/></clipPath>
+<clipPath id="shape-jacket"><path d="M152 91 L174 99 204 108 212 113 227 123 242 136 251 154 262 219 268 239 277 257 286 301 267 313 260 304 251 277 251 292 238 287 217 280 165 281 128 286 121 272 119 288 87 298 75 282 72 264 65 252 60 237 65 217 72 196 82 163 85 143 93 126 106 114 140 104 Z"/></clipPath>
+<clipPath id="shape-boots"><path d="M73 608 Q95 611 120 607 L115 679 118 706 114 722 Q85 732 58 724 L57 718 62 682 62 661 68 640 Z M187 614 Q211 618 240 608 L244 644 254 659 269 670 298 679 305 688 303 699 Q283 710 254 705 L186 702 185 691 190 652 Z"/></clipPath>
+<clipPath id="shape-visor"><path d="M151 37 Q170 24 194 32 L229 39 229 59 224 72 214 85 196 78 174 71 156 61 Z"/></clipPath>
+<clipPath id="glove-panels" transform="translate(74 277) scale(.333333)">
+                <!-- Both hands share the portrait's coordinate system. Separating the panels keeps the seams visible. -->
+                  <path d="M36 49 Q42 30 71 22 L80 26 67 43 Q52 55 52 74 L47 85 41 77 Z M91 22 L106 19 125 28 138 59 130 72 117 64 111 41 Z"/>
+                  <path d="M62 126 Q78 109 109 103 L132 101 Q151 106 154 122 L151 152 Q135 166 101 173 L68 183 Q55 170 58 152 Z M71 188 Q107 173 148 164 L159 168 160 185 Q124 193 83 212 L70 210 Z"/>
+                  <path d="M76 208 L87 202 96 211 105 242 101 250 92 244 Z M98 200 L110 194 121 204 135 252 132 269 121 259 110 231 Z M121 190 L136 184 148 197 161 241 157 252 145 241 136 212 Z M147 181 L158 176 171 194 181 226 178 240 169 234 160 211 Z M161 126 Q179 137 187 157 L204 179 204 192 192 190 179 171 171 157 Z"/>
+                  <path d="M564 112 Q574 98 593 92 L606 91 610 100 601 126 580 141 573 140 Z M619 92 L637 95 647 104 656 134 648 140 638 133 Z"/>
+                  <path d="M597 176 Q615 161 636 169 L645 183 641 202 632 216 625 238 614 247 601 243 598 230 604 212 594 203 Z M601 249 L614 247 617 259 611 282 600 287 594 277 Z M650 176 Q667 181 676 211 L673 226 664 225 655 207 Z M662 241 L674 234 681 249 679 265 671 269 665 261 Z M655 278 L668 270 670 279 659 303 640 316 636 310 Z"/>
+              </clipPath><filter id="tint-helmet" filterUnits="userSpaceOnUse" x="45" y="0" width="280" height="740" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter><filter id="tint-jacket" filterUnits="userSpaceOnUse" x="45" y="0" width="280" height="740" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter><filter id="tint-gloves" filterUnits="userSpaceOnUse" x="45" y="0" width="280" height="740" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter><filter id="tint-boots" filterUnits="userSpaceOnUse" x="45" y="0" width="280" height="740" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.2"/><feComponentTransfer><feFuncR type="table" tableValues="0 .4 .6 .75 1"/><feFuncG type="table" tableValues="0 .4 .6 .75 1"/><feFuncB type="table" tableValues="0 .4 .6 .75 1"/></feComponentTransfer></filter>
+ <clipPath id="cuff-length"><path id="cuff-mask"/></clipPath>
+ <filter id="bike-paint" color-interpolation-filters="sRGB"><feColorMatrix id="bike-matrix" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
+ </defs>
+ <ellipse cx="127" cy="443" rx="85" ry="6" fill="#081c20" opacity=".7"/>
+ <ellipse cx="395" cy="429" rx="286" ry="11" fill="#031316" opacity=".6"/>
+ <image id="bike-art" href="./bike-road.webp" x="160" y="125" width="533" height="307" filter="url(#bike-paint)"/>
+ <g transform="translate(20 12) scale(.60)"><g id="mannequin" clip-path="url(#shape-person)">
+ <image id="base-art" href="./rider.webp" width="622" height="752"/>
+ <g clip-path="url(#shape-helmet)"><use href="#base-art" filter="url(#tint-helmet)"/></g><g clip-path="url(#shape-jacket)"><use href="#base-art" filter="url(#tint-jacket)"/></g><g clip-path="url(#glove-panels)"><use href="#base-art" filter="url(#tint-gloves)" clip-path="url(#cuff-length)"/></g><g clip-path="url(#shape-boots)"><use href="#base-art" filter="url(#tint-boots)"/></g><g clip-path="url(#shape-visor)"><use href="#base-art"/></g>
+ </g></g></svg><figcaption><strong id="rider-name">Мотоциклист</strong><span id="bike-name">Мотоцикл не выбран</span></figcaption></figure>
+ <div class="edit-fields edit-only">
+  <label class="field">Ник персонажа<input id="nick" maxlength="40" autocomplete="nickname" placeholder="Как тебя подписать?"></label>
+  <button type="button" class="bike-control" id="choose-bike"><span>Мотоцикл</span><strong id="bike-choice">Выбрать <i>＋</i></strong></button>
+ </div>
+ <div class="section-head"><h2>Экип</h2><span id="gear-count">0 / 4</span></div>
+ <div id="slots" class="slots"></div>
+ <div class="edit-only finish"><button type="button" class="primary" id="finish">Получить ссылку на персонажа <span aria-hidden="true">›</span></button></div>
+ <section id="share-panel" hidden>
+  <label class="field">Ссылка на этого персонажа<input id="share-url" type="url" readonly></label>
+  <div class="action-row"><button id="copy" class="primary">Скопировать ссылку</button><button id="native-share" class="secondary" hidden>Поделиться</button></div>
+  <p id="share-status" role="status"></p>
+  <div class="other-actions"><a href="./build.html">Хочу свою Оружейную</a><button id="edit-copy" class="text-button">Изменить копию</button></div>
+ </section>
+ <dialog id="gear-dialog" aria-labelledby="dialog-title"><form id="gear-form">
+  <div class="dialog-heading"><h2 id="dialog-title"></h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
+  <div id="gear-options" class="options"></div>
+  <div id="custom-fields" hidden><label class="field">Название модели<input id="custom-name" maxlength="64" placeholder="Например, Held Sambia"></label>
+   <label class="field" id="length-field">Манжета<select id="glove-length"><option value="short">Короткая</option><option value="long">Длинная</option></select></label>
+  </div>
+  <div id="fitting-row"><svg id="fitting-preview" role="img" aria-label="Примерка на персонаже" width="96" height="88"><use href="#mannequin"/></svg>
+  <fieldset class="colors" id="gear-colors"><legend>Расцветка</legend><div id="color-options"></div></fieldset></div>
+  <div id="photos" hidden><label class="field">Фото своей вещи <small>по желанию</small><input id="upload" type="file" accept="image/*"></label>
+   <div class="file-feedback"><img id="local-photo" alt="Миниатюра вещи" width="48" height="48" hidden><span id="file-status" role="status"></span><button type="button" id="remove-photo" class="text-button" hidden>Убрать фото</button></div>
+  </div>
+  <div id="detail"></div>
+  <div class="dialog-footer"><button type="submit" class="primary" id="wear">Надеть</button><button type="button" id="unequip" class="text-button">Снять</button></div>
+ </form></dialog>
+ <dialog id="bike-dialog" aria-labelledby="bike-heading"><form id="bike-form">
+  <div class="dialog-heading"><h2 id="bike-heading">Мой мотоцикл</h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
+  <label class="field">Марка и модель<input id="bike-input" maxlength="72" list="bike-models" placeholder="Например, Honda CBF600SA"></label>
+  <datalist id="bike-models"><option value="Triumph Speed Triple 1050 R"><option value="Honda CBF600SA"><option value="Yamaha Ténéré 700"><option value="Kawasaki Ninja 650"></datalist>
+  <label class="field">Силуэт на рисунке<select id="bike-type"><option value="road">Дорожный</option><option value="adventure">Турэндуро</option><option value="sport">Спортивный</option></select></label>
+  <svg class="bike-preview" viewBox="156 125 540 312" role="img" aria-label="Выбранный силуэт и цвет мотоцикла"><use href="#bike-art"/></svg>
+  <fieldset class="colors"><legend>Цвет мотоцикла</legend><div id="bike-colors"></div></fieldset>
+  <div class="dialog-footer"><button class="primary" type="submit">Поставить в гараж</button><button type="button" id="no-bike" class="text-button">Убрать мотоцикл</button></div>
+ </form></dialog>
+</main></body></html>
