@@ -170,3 +170,89 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
   .equipment-stage { --slot-width: clamp(3.95rem,17.1vw,5rem); height: clamp(17.5rem,87vw,32rem); }
   .equipment-stage > svg { width: calc(100% - var(--slot-width) * .58); }
 }
+
+/* On a monitor, keep the rider between the loadout and the fitting bench. */
+@media (min-width: 72rem) {
+  :root {
+    --garage-width: 128rem;
+    --garage-gutter: clamp(1.25rem, 2.4vw, 3rem);
+    --bench-width: clamp(17rem, 21vw, 24rem);
+    --frame-padding: clamp(1rem, 1.25vw, 1.5rem);
+  }
+  .sheet:has(.character-layout) {
+    width: min(100%, var(--garage-width));
+    padding-inline: var(--garage-gutter);
+  }
+  .rider-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .65rem 1.5rem;
+    align-items: baseline;
+    margin-bottom: 1rem;
+  }
+  .rider-header .mast { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+  .rider-header h1 { padding: 0; border: 0; font-size: clamp(2.8rem, 3.5vw, 3.6rem); }
+  .rider-header .identity, .rider-header .handle { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+  .character-window {
+    padding: var(--frame-padding);
+    display: grid;
+    grid-template-columns: clamp(14rem, 17vw, 20rem) minmax(0, 1fr) var(--bench-width);
+    grid-template-areas:
+      "heading heading heading"
+      "setup   rider   bench"
+      "guide   rider   bench"
+      "worn    rider   bench"
+      ".       rider   bench";
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: clamp(.85rem, 1.35vw, 1.75rem);
+    align-items: start;
+  }
+  .character-window > .section-head { grid-area: heading; margin: 0 0 .85rem; }
+  .character-window > .character-layout, .character-layout > .satchel { display: contents; }
+  .character-window .avatar-choice, .character-window .color-picker {
+    grid-area: setup; min-width: 0; margin: 0 0 1rem;
+  }
+  .character-window .build-guide { grid-area: guide; margin-bottom: .85rem; }
+  .character-window .inventory-list { grid-area: worn; margin: 0; }
+  .character-window figure { grid-area: rider; min-width: 0; }
+  .gear-inspector { grid-area: bench; min-width: 0; display: flex; flex-direction: column; gap: .75rem; }
+  .gear-inspector > * { margin: 0; align-self: stretch; }
+  .equipment-stage {
+    --slot-width: clamp(4.6rem, 5.3vw, 6.25rem);
+    height: clamp(24rem, calc(100dvh - 17.5rem), 48rem);
+    background: linear-gradient(90deg, #06151985, transparent 26% 74%, #06151985), url('./paddock.webp') center / 100% 100%;
+  }
+  .equipment-stage > svg {
+    width: auto; height: 100%; max-width: calc(100% - var(--slot-width) * 1.1);
+    aspect-ratio: 622 / 752;
+  }
+  #gear-dialog {
+    width: var(--bench-width);
+    margin-inline: auto calc(max(0px, (100% - var(--garage-width)) / 2) + var(--garage-gutter) + var(--frame-padding) + 1px);
+  }
+  .gear-inspector #share-panel {
+    margin: 0; padding: .8rem; border: 1px solid #52605a; border-radius: .22rem; background: #102327;
+  }
+  .gear-inspector .item {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    border-radius: .22rem; background: #102327;
+  }
+  .gear-inspector .item:target { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .gear-inspector .field-photo {
+    height: auto; min-height: 0; max-height: 40vh; aspect-ratio: 3 / 4; object-fit: contain;
+  }
+  .gear-inspector .item-copy { padding: .8rem 1rem .5rem; }
+  .gear-inspector .item h2 { font: bold 1.5rem/1.2 Georgia, serif; }
+  .gear-inspector .item .close { display: none; }
+}
+
+@media (min-width: 82rem) {
+  body:not(.viewing) .character-sheet {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .85rem; align-items: center;
+  }
+  .character-sheet > .equipment-stage, .character-sheet > .draft-note { grid-column: 1 / -1; }
+  body:not(.viewing) .character-sheet figcaption { grid-area: 2 / 1; margin: .45rem 0 0; }
+  .character-sheet #choose-bike { max-width: 100%; }
+  .character-sheet .finish { grid-area: 2 / 2; margin: .45rem 0 0; }
+  .character-sheet .starter-caption { grid-column: 1 / -1; margin-bottom: 0; }
+}

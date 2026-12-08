@@ -8,7 +8,7 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=first-ride"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=garage-2"><script src="./builder.js?v=first-ride" defer></script>
+<link rel="stylesheet" href="./builder.css?v=first-ride"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=wide-garage"><script src="./builder.js?v=first-ride" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
@@ -95,22 +95,24 @@
  <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p><div class="join" id="guest-start" hidden><a class="join-link" href="./build.html">Хочу свою Оружейную</a></div><div class="edit-only finish"><button type="button" class="primary" id="finish">Получить ссылку на персонажа <span aria-hidden="true">›</span></button></div><p class="draft-note edit-only" id="draft-note" role="status"></p></figure>
       <aside class="satchel" aria-label="Экипировка и аксессуары">
        <section class="inventory-list" aria-labelledby="rack-title"><h2 id="rack-title">Надето</h2><div id="item-rack"></div></section>
-       <details class="catalogue edit-only" id="catalogue"><summary>Примерить</summary><div id="catalogue-rack"></div></details>
-      <details class="gear-layers" id="gear-layers" hidden>
-        <summary>Слои и аксессуары</summary>
-        <p>Пока недоступны</p>
-        <div class="layer-groups"></div>
-      </details>
+        <div class="gear-inspector">
+          <details class="catalogue edit-only" id="catalogue"><summary>Примерить</summary><div id="catalogue-rack"></div></details>
+          <section id="share-panel" hidden>
+            <label class="field">Ссылка на этого персонажа<input id="share-url" type="url" readonly></label>
+            <div class="action-row"><button id="copy" class="primary">Скопировать ссылку</button><button id="native-share" class="secondary" hidden>Поделиться</button></div>
+            <p id="share-status" role="status"></p>
+            <div class="other-actions"><button id="edit-copy" class="text-button">Изменить копию</button></div>
+          </section>
+          <details class="gear-layers" id="gear-layers" hidden>
+            <summary>Слои и аксессуары</summary>
+            <p>Пока недоступны</p>
+            <div class="layer-groups"></div>
+          </details>
+        </div>
       </aside>
       </div>
  </section>
 
- <section id="share-panel" hidden>
-  <label class="field">Ссылка на этого персонажа<input id="share-url" type="url" readonly></label>
-  <div class="action-row"><button id="copy" class="primary">Скопировать ссылку</button><button id="native-share" class="secondary" hidden>Поделиться</button></div>
-  <p id="share-status" role="status"></p>
-  <div class="other-actions"><button id="edit-copy" class="text-button">Изменить копию</button></div>
- </section>
  <dialog id="gear-dialog" aria-labelledby="dialog-title"><form id="gear-form">
   <div class="dialog-heading"><h2 id="dialog-title"></h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
   <div id="gear-options" class="options"></div>
