@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+  <channel>
+    <title>Мото RPG | R&amp;D</title>
+    <link>https://rockyversus.github.io/moto/</link>
+    <description>Мотоблог Вадима Ступникова о поездках и экипировке.</description>
+    <language>ru</language>
+    <atom:link href="https://rockyversus.github.io/moto/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>FIVE RFX1 в городе — первые две поездки</title>
+      <link>https://rockyversus.github.io/moto/five-rfx1/</link>
+      <guid isPermaLink="true">https://rockyversus.github.io/moto/five-rfx1/</guid>
+      <pubDate>Mon, 07 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Поехал за багом сайта :) В каталоге MrMoto нашёл гоночные FIVE RFX1 за 7 500 рублей вместо 22 000. Первая мысль — ошибка. Но съездить стоило хотя бы ради примерки. А если ничего не выйдет — хоть прокачусь. В магазине действительно нашлась последняя пара, про которую там уже и сами забыли. Теперь она моя. Вот с какой находки всё началось.</description>
+    </item>
+    <item>
+      <title>FIVE Stunt Evo 2 — почему в магазине я выбрал XXL, а через час на руле пожалел</title>
+      <link>https://rockyversus.github.io/moto/five-stunt-evo-2/</link>
+      <guid isPermaLink="true">https://rockyversus.github.io/moto/five-stunt-evo-2/</guid>
+      <pubDate>Mon, 07 Dec 2026 00:00:00 GMT</pubDate>
+      <description>На фото — мои, пожалуй, самые красивые перчатки. FIVE Stunt Evo 2. Французы молодцы, могут, когда хотят :) Короткие, летние, с защитой костяшек и ладони. Газ в них чувствуется отлично. Теперь буду продавать. И, честно, жалко. Всё дело в одной складке, которую я обнаружил примерно через час езды.</description>
+    </item>
+  </channel>
+</rss>
