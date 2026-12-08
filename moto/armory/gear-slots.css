@@ -1,0 +1,37 @@
+/* One set of equipment positions for the owner's sheet, the builder and shared cards. */
+.equipment-stage {
+  --slot-width: clamp(4rem, 18vw, 6.9rem);
+  position: relative; isolation: isolate; display: grid; align-items: center;
+  grid-template-columns: var(--slot-width) minmax(0, 1fr) var(--slot-width);
+  grid-template-rows: repeat(3, minmax(min-content, 1fr));
+  row-gap: clamp(.3rem, 1vw, .65rem);
+}
+.equipment-stage > svg {
+  grid-area: 1 / 2 / span 3; justify-self: center; display: block;
+  width: 110%; max-width: 27rem; height: auto; margin: 0; pointer-events: none;
+}
+.equipment-stage .slots { display: contents; }
+.equipment-stage [data-slot=helmet] { grid-area: 1 / 1; --sprite-x: 0%; }
+.equipment-stage [data-slot=jacket] { grid-area: 2 / 1; --sprite-x: 25%; }
+.equipment-stage [data-slot=gloves] { grid-area: 3 / 1; --sprite-x: 50%; }
+.equipment-stage [data-slot=pants] { grid-area: 2 / 3; --sprite-x: 100%; }
+.equipment-stage [data-slot=boots] { grid-area: 3 / 3; --sprite-x: 75%; }
+.equipment-stage .slot-card {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: .22rem;
+  width: 100%; min-width: 0; padding: .23rem .22rem .45rem; text-decoration: none; text-align: center;
+  border: 1px solid #87938a; border-radius: .63rem; background: #0b2025; color: inherit;
+  box-shadow: 0 3px 8px #06151866; overflow-wrap: anywhere;
+}
+.equipment-stage .is-equipped, .equipment-stage button.slot-card:hover, .equipment-stage .slot-card:focus-visible {
+  border-color: #efac4c; box-shadow: 0 0 0 1px #efac4c, 0 0 15px #e8a13538;
+}
+.equipment-stage .slot-card .picture {
+  position: relative; display: block; overflow: hidden; width: 94%; height: auto;
+  aspect-ratio: 184 / 170; border-radius: .32rem;
+  background: url('./gear-slots.webp') var(--sprite-x) center / 500% 100% no-repeat;
+}
+.equipment-stage .picture .icon { display: none; }
+.equipment-stage .lines { display: grid; gap: .12rem; min-width: 0; }
+.equipment-stage .lines b { font-size: clamp(.75rem, 2.8vw, .98rem); }
+.equipment-stage .lines small { font-size: clamp(.63rem, 2.2vw, .75rem); line-height: 1.25; color: var(--muted); }
+.equipment-stage .is-equipped .lines small { color: var(--gold); }

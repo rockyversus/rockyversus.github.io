@@ -14,7 +14,8 @@
   <meta property="og:url" content="https://rockyversus.github.io/moto/armory/">
   <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
   <meta property="og:image:alt" content="Иллюстрация мотоциклиста рядом с белым Triumph.">
-  <link rel="stylesheet" href="./armory.css?v=rfx1-colors">
+  <link rel="stylesheet" href="./armory.css?v=five-slots">
+  <link rel="stylesheet" href="./gear-slots.css">
 </head>
 <body>
   <main class="sheet">
@@ -32,7 +33,7 @@
         <label><input type="radio" name="rfx1-color" value="black" id="rfx1-black"><span class="swatch" aria-hidden="true"></span>Чёрные</label>
       </fieldset>
       <figure>
-        <div class="stage">
+        <div class="stage equipment-stage">
           <svg class="rider" viewBox="0 0 622 752" width="622" height="752" role="img" aria-labelledby="rider-title">
             <title id="rider-title">Мотоциклист в перчатках выбранной расцветки рядом с белым Triumph Speed Triple 1050 R</title>
             <defs>
@@ -58,14 +59,29 @@
               <use href="#rider-base" filter="url(#white-leather)"/>
             </g>
           </svg>
-          <a class="slot" href="#five-rfx1" aria-label="Перчатки FIVE RFX1 — открыть карточку">
-            <span class="slot-photo">
+          <div class="slot-card" data-slot="helmet">
+            <span class="picture" aria-hidden="true"></span>
+            <span class="lines"><b>Шлем</b><small>Не указано</small></span>
+          </div>
+          <div class="slot-card" data-slot="jacket">
+            <span class="picture" aria-hidden="true"></span>
+            <span class="lines"><b>Куртка</b><small>Не указано</small></span>
+          </div>
+          <a class="slot-card is-equipped" data-slot="gloves" href="#five-rfx1" aria-label="Перчатки FIVE RFX1 — открыть карточку">
+            <span class="picture">
               <img class="gear-white" src="./gloves.webp" width="306" height="296" alt="">
               <img class="gear-black catalog-thumb" src="https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&amp;width=240&amp;format=webp" width="240" height="570" alt="">
             </span>
-            <span class="slot-name">Перчатки <span aria-hidden="true">›</span></span>
-            <span class="model">FIVE RFX1</span>
+            <span class="lines"><b>Перчатки</b><small>FIVE RFX1</small></span>
           </a>
+          <div class="slot-card" data-slot="pants">
+            <span class="picture" aria-hidden="true"></span>
+            <span class="lines"><b>Штаны</b><small>Не указано</small></span>
+          </div>
+          <div class="slot-card" data-slot="boots">
+            <span class="picture" aria-hidden="true"></span>
+            <span class="lines"><b>Ботинки</b><small>Не указано</small></span>
+          </div>
         </div>
         <figcaption><span>Triumph Speed Triple 1050 R <span class="year">· 2016</span></span></figcaption>
       </figure>

@@ -8,7 +8,7 @@ const node = (tag, className, text) => {
   return el;
 };
 
-const parts = { helmet: 'Шлем', jacket: 'Куртка', gloves: 'Перчатки', boots: 'Ботинки' };
+const parts = { helmet: 'Шлем', jacket: 'Куртка', gloves: 'Перчатки', boots: 'Ботинки', pants: 'Штаны' };
 const slots = Object.keys(parts);
 const types = { road: 'Дорожный', adventure: 'Турэндуро', sport: 'Спортивный' };
 const paints = ['black', 'white', 'red', 'blue', 'green'];
@@ -19,6 +19,7 @@ const colors = {
 };
 const blackRfx = 'https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&width=240';
 const catalogue = {
+  travel: { slot:'pants', label:'LS2 MP156 Travel', tones:['black'] },
   quantic: { slot:'helmet', label:'Arai Quantic', tones:['black'],
     photo:'https://cdn.shopify.com/s/files/1/0622/5054/9503/files/AraiQuanticHelmetDiamondBlackAR-400592DBKLeftFront3qtr.jpg?v=1736510285&width=240',
     source:'https://triumphdirect.co.uk/products/arai-quantic-helmet-diamond-black', credit:'Triumph Direct' },
@@ -41,7 +42,7 @@ const labelOf = gear => catalogue[gear.id]?.label || gear.name;
 const availableColors = id => catalogue[id]?.tones || Object.keys(colors);
 const newGear = id => ({ id, name:'', color:availableColors(id)[0], cuff:catalogue[id]?.cuff || 'short', photo:'' });
 const colorName = (tone, slot) => {
-  if (slot !== 'gloves' && slot !== 'boots') return colors[tone][0];
+  if (!['gloves','boots','pants'].includes(slot)) return colors[tone][0];
   return {black:'Чёрные',white:'Белые',red:'Красные',blue:'Синие',green:'Зелёные',bw:'Чёрно-белые'}[tone];
 };
 
@@ -56,12 +57,14 @@ const pictureOf = item => {
   if (!item) return null;
   if (item.id === 'custom') return item.photo ? { src:item.photo, style:'field' } : null;
   if (item.id === 'rfx1' && item.color === 'black') return { src:blackRfx, style:'product reverse' };
+  if (!catalogue[item.id].photo) return null;
   return { src:catalogue[item.id].photo, style:['stunt','rfx1'].includes(item.id) ? 'field' : 'product' };
 };
 const iconPaths = {
   helmet:'M3 14v-3a9 9 0 0 1 18 0l-1 7-5 3-5-2-6-1z M4 10h13l-2 5-10-2',
   jacket:'m8 3 4 2 4-2 4 3 3 11-4 1-2-6v9H7v-9l-2 6-4-1L4 6z M12 5v15',
   gloves:'m6 13-3-4c-1-2 1-3 2-2l3 3-2-7c0-2 2-2 3 0l2 6-1-7c0-2 3-2 3 0l1 7V3c0-2 3-2 3 0l1 7 1-4c1-2 3-1 3 1l-2 9-3 5H9z',
+  pants:'M5 3h14l2 18h-6l-3-11-3 11H3z M6 6h12 M12 4v4',
   boots:'M5 3h9l-1 8 3 4 5 1 1 4H3l1-8z M4 17l5 1h12'
 };
 function icon(slot) {
@@ -144,12 +147,17 @@ function renderPage() {
   const filled=slots.filter(slot=>character.gear[slot]);
   $('gear-count').textContent=filled.length+' / '+slots.length;
   $('slots').replaceChildren();
-  for (const slot of (view ? filled : slots)) {
-    const item=character.gear[slot], b=makeButton('','slot-card'+(item?' is-equipped':''),()=>openGear(slot));
-    const line=node('span','lines'); line.append(node('b','',parts[slot]),node('small','',item ? labelOf(item) : '＋ Выбрать'));
-    b.dataset.slot=slot; b.append(picture(slot,item),line); $('slots').append(b);
+  for (const slot of slots) {
+    const item = character.gear[slot];
+    const card = view && !item ? node('div', 'slot-card') : makeButton('', 'slot-card', () => openGear(slot));
+    card.classList.toggle('is-equipped', Boolean(item));
+    const label = item ? labelOf(item) : (view ? 'Не указано' : '＋ Выбрать');
+    const line = node('span', 'lines');
+    line.append(node('b', '', parts[slot]), node('small', '', label));
+    card.dataset.slot = slot;
+    card.append(picture(slot, item), line);
+    $('slots').append(card);
   }
-  if(view && !filled.length) $('slots').append(node('p','empty-note','Вещи пока не добавлены.'));
   $('share-panel').hidden=!view;
   $('share-url').value=view ? location.href : '';
   $('native-share').hidden=typeof navigator.share!=='function';
@@ -172,16 +180,18 @@ function pack(profile) {
     }
     return row;
   });
+  // Preserve the original four positions and link format when trousers are absent.
+  if (!profile.gear.pants) gear.pop();
   const b=profile.bike;
   const json=JSON.stringify([profile.nick,b?[b.name,b.type,b.color]:null,gear]);
   return '#v1.'+[toBase64(new TextEncoder().encode(json)),...photos].join('.');
 }
 function unpack(hash) {
-  if(hash.length>12000 || !/^#v1\.[A-Za-z0-9_-]+(?:\.[wj][A-Za-z0-9_-]+){0,4}$/.test(hash)) throw Error('link');
+  if(hash.length>12000 || !/^#v1\.[A-Za-z0-9_-]+(?:\.[wj][A-Za-z0-9_-]+){0,5}$/.test(hash)) throw Error('link');
   const [encoded,...images]=hash.slice(4).split('.');
   const bytes=Uint8Array.from(atob(rawBase64(encoded)),c=>c.charCodeAt(0));
   const [nick,b,gear]=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-  if(typeof nick!=='string' || !Array.isArray(gear) || gear.length!==slots.length) throw Error('profile');
+  if(typeof nick!=='string' || !Array.isArray(gear) || ![4, slots.length].includes(gear.length) || images.length>gear.length) throw Error('profile');
   const profile=fresh(); profile.nick=clean(nick,40);
   if(b!==null){
     if(!Array.isArray(b)||!isKey(types,b[1])||!paints.includes(b[2])) throw Error('bike');
@@ -237,8 +247,8 @@ function notes(item,full) {
     box.append(node('p','',labelOf(item)+' · '+colorName(item.color,activeSlot)));
     if(activeSlot==='gloves') box.append(node('p','',item.cuff==='long'?'Длинная манжета':'Короткая манжета'));
   }
-  if(item.id==='custom') return;
   const info=catalogue[item.id];
+  if(!info?.source) return;
   if(item.id==='rfx1' && item.color==='black') {
     box.append(makeLink('Фото · TripleClamp Moto','https://tripleclampmoto.eu/products/five-rfx1-leather-gloves'));
     box.append(document.createElement('br'));
@@ -249,7 +259,7 @@ function renderFitting() {
   const custom=fitting.id==='custom';
   $('custom-fields').hidden=!custom;
   $('custom-name').required=custom; $('custom-name').setCustomValidity('');
-  $('custom-name').placeholder={helmet:'Например, HJC i71',jacket:'Например, LS2 Apex',gloves:'Например, Held Sambia',boots:'Например, Forma Stinger Evo'}[activeSlot];
+  $('custom-name').placeholder={helmet:'Например, HJC i71',jacket:'Например, LS2 Apex',gloves:'Например, Held Sambia',boots:'Например, Forma Stinger Evo',pants:'Например, LS2 Douglas'}[activeSlot];
   $('custom-name').value=fitting.name;
   $('length-field').hidden=activeSlot!=='gloves';
   $('glove-length').value=fitting.cuff;
@@ -275,7 +285,7 @@ function openGear(slot) {
   $('dialog-title').textContent=parts[slot];
   $('gear-options').replaceChildren(); $('gear-options').hidden=view;
   $('fitting-row').hidden=view; $('wear').parentElement.hidden=view;
-  $('fitting-preview').setAttribute('viewBox',{helmet:'136 0 112 112',jacket:'53 90 236 220',gloves:'76 276 84 113',boots:'47 600 93 139'}[slot]);
+  $('fitting-preview').setAttribute('viewBox',{helmet:'136 0 112 112',jacket:'53 90 236 220',gloves:'76 276 84 113',boots:'47 600 93 139',pants:'58 278 215 344'}[slot]);
   $('unequip').hidden=!current;
   if(view){
     $('custom-fields').hidden=true; $('photos').hidden=true; notes(current,true);
