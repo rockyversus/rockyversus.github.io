@@ -154,7 +154,7 @@ function renderScene() {
   $('rider-position').setAttribute('visibility', starter ? 'hidden' : 'visible');
   $('starter-stage').setAttribute('visibility', starter ? 'visible' : 'hidden');
   if (starter) {
-    $('starter-texture').setAttribute('href', './rider-'+character.avatar+'.webp?v=city-kit');
+    $('starter-texture').setAttribute('href', './rider-'+character.avatar+'.webp?v=street-shorts');
     $('starter-stage').setAttribute('transform', 'translate('+(bike ? 30 : 170)+' 9) scale(.72)');
   }
   $('road-scene').setAttribute('visibility', bike && !portrait ? 'visible' : 'hidden');
