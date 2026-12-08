@@ -8,16 +8,19 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css"><script src="./builder.js" defer></script>
+<link rel="stylesheet" href="./builder.css?v=armory-sheet"><script src="./builder.js?v=armory-sheet" defer></script>
 </head>
 <body>
 <main>
- <header><a class="back" href="./">← Оружейная rocky_versus</a><span class="wordmark">Мото RPG</span></header>
- <p class="eyebrow" id="mode-label">Конструктор</p>
- <h1 id="title">Своя Оружейная</h1>
+ <header><a class="brand" href="/moto/"><span aria-hidden="true">←</span> Мото RPG <span class="pipe">|</span> R&amp;D</a><a class="owner-link" href="./">Гараж rocky_versus</a></header>
+ <h1 id="title">Оружейная</h1>
+ <div class="identity"><label class="edit-only nick-label"><span class="sr-only">Имя персонажа</span><input id="nick" maxlength="40" autocomplete="nickname" placeholder="Имя персонажа"><span aria-hidden="true" class="pencil">✎</span></label><p class="handle" id="rider-name"></p></div>
  <noscript>Для сборки и просмотра персонажа включи JavaScript в браузере.</noscript>
  <p id="route-error" class="notice" role="alert" hidden></p>
- <figure class="poster"><svg class="scene" viewBox="0 0 720 476" role="img" aria-label="Персонаж в выбранном экипе рядом с силуэтом мотоцикла">
+ <section class="equipment" aria-labelledby="gear-title">
+ <div class="section-head"><h2 id="gear-title">Экип</h2><span id="gear-count"></span></div>
+ <figure><div class="inventory-stage">
+ <svg class="scene" viewBox="0 0 622 752" role="img" aria-label="Персонаж в выбранном экипе">
  <defs><clipPath id="shape-person"><path d="M175 8 Q198 1 218 15 Q239 29 235 58 L229 79 215 100 210 106 211 115 Q234 121 243 135 L254 164 262 213 267 232 274 247 280 272 288 301 293 311 299 337 304 356 302 380 291 393 276 396 263 390 262 380 264 359 259 352 259 376 254 418 263 443 260 469 248 517 240 551 246 568 239 583 247 603 244 618 247 641 254 657 272 670 297 679 305 685 306 698 Q293 710 255 707 L187 704 183 700 184 683 190 646 188 624 181 600 182 561 180 539 184 518 190 487 190 467 189 453 185 438 181 416 173 434 165 466 161 490 152 525 147 550 143 574 137 588 126 605 120 631 116 661 115 681 118 703 116 721 109 728 Q74 735 57 726 L55 715 61 682 61 664 67 642 67 620 63 609 69 598 68 579 74 555 77 534 81 507 89 484 96 458 99 444 106 433 104 425 109 405 112 391 112 380 104 368 94 350 90 337 91 322 86 311 84 296 76 285 74 266 66 257 60 243 59 233 65 218 68 204 76 187 79 169 82 152 87 133 94 119 108 111 132 104 146 100 152 89 149 81 145 69 144 49 146 34 154 20 Z"/></clipPath>
 <clipPath id="shape-helmet"><path d="M146 48 Q148 20 171 11 Q202 -1 221 18 L232 34 235 53 230 78 215 99 209 105 187 99 167 90 148 79 Z"/></clipPath>
 <clipPath id="shape-jacket"><path d="M152 91 L174 99 204 108 212 113 227 123 242 136 251 154 262 219 268 239 277 257 286 301 267 313 260 304 251 277 251 292 238 287 217 280 165 281 128 286 121 272 119 288 87 298 75 282 72 264 65 252 60 237 65 217 72 196 82 163 85 143 93 126 106 114 140 104 Z"/></clipPath>
@@ -34,19 +37,15 @@
  <clipPath id="cuff-length"><path id="cuff-mask"/></clipPath>
  <filter id="bike-paint" color-interpolation-filters="sRGB"><feColorMatrix id="bike-matrix" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
  </defs>
- <ellipse cx="127" cy="443" rx="85" ry="6" fill="#081c20" opacity=".7"/>
- <ellipse cx="395" cy="429" rx="286" ry="11" fill="#031316" opacity=".6"/>
- <image id="bike-art" href="./bike-road.webp" x="160" y="125" width="533" height="307" filter="url(#bike-paint)"/>
- <g transform="translate(20 12) scale(.60)"><g id="mannequin" clip-path="url(#shape-person)">
+ <g id="road-scene"><ellipse cx="295" cy="701" rx="283" ry="15" fill="#07191c"/>
+ <g transform="translate(-152 248) scale(1.09)"><image id="bike-art" href="./bike-road.webp" x="160" y="125" width="533" height="307" filter="url(#bike-paint)"/></g></g>
+ <image id="triumph-scene" href="./rider.webp" width="622" height="752" visibility="hidden"/>
+ <g id="rider-position"><g id="mannequin" clip-path="url(#shape-person)">
  <image id="base-art" href="./rider.webp" width="622" height="752"/>
  <g clip-path="url(#shape-helmet)"><use href="#base-art" filter="url(#tint-helmet)"/></g><g clip-path="url(#shape-jacket)"><use href="#base-art" filter="url(#tint-jacket)"/></g><g clip-path="url(#glove-panels)"><use href="#base-art" filter="url(#tint-gloves)" clip-path="url(#cuff-length)"/></g><g clip-path="url(#shape-boots)"><use href="#base-art" filter="url(#tint-boots)"/></g><g clip-path="url(#shape-visor)"><use href="#base-art"/></g>
- </g></g></svg><figcaption><strong id="rider-name">Мотоциклист</strong><span id="bike-name">Мотоцикл не выбран</span></figcaption></figure>
- <div class="edit-fields edit-only">
-  <label class="field">Ник персонажа<input id="nick" maxlength="40" autocomplete="nickname" placeholder="Как тебя подписать?"></label>
-  <button type="button" class="bike-control" id="choose-bike"><span>Мотоцикл</span><strong id="bike-choice">Выбрать <i>＋</i></strong></button>
- </div>
- <div class="section-head"><h2>Экип</h2><span id="gear-count">0 / 4</span></div>
- <div id="slots" class="slots"></div>
+ </g></g></svg><div id="slots" class="slots"></div></div>
+ <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><span class="pencil" aria-hidden="true">✎</span></button><span id="bike-name" class="mount-name"></span></figcaption></figure>
+ </section>
  <div class="edit-only finish"><button type="button" class="primary" id="finish">Получить ссылку на персонажа <span aria-hidden="true">›</span></button></div>
  <section id="share-panel" hidden>
   <label class="field">Ссылка на этого персонажа<input id="share-url" type="url" readonly></label>

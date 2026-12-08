@@ -116,7 +116,14 @@ function renderScene() {
   $('bike-art').setAttribute('href','./bike-'+(bike?.type || 'road')+'.webp');
   const rgb=bikeMatrices[bike?.color || 'black'].split(/\s+/);
   $('bike-matrix').setAttribute('values',[0,3,6].map(i=>rgb.slice(i,i+3).join(' ')+' 0 0').join(' ')+' 0 0 0 1 0');
-  document.querySelector('.scene').classList.toggle('no-bike',!bike);
+  const portrait = bike?.type === 'road' && bike.color === 'white' &&
+    /^triumph speed triple 1050\s*r$/i.test(bike.name.trim());
+  $('triumph-scene').setAttribute('visibility', portrait ? 'visible' : 'hidden');
+  $('road-scene').setAttribute('visibility', bike && !portrait ? 'visible' : 'hidden');
+  $('rider-position').setAttribute('transform', bike ? 'translate(0 0)' : 'translate(115 0)');
+  const scene = document.querySelector('.scene');
+  scene.classList.toggle('with-portrait', Boolean(portrait));
+  scene.setAttribute('aria-label', bike ? 'Персонаж в экипе и '+(bike.name || types[bike.type]) : 'Персонаж в экипе');
   $('rider-name').textContent=character.nick || 'Мотоциклист';
   $('bike-name').textContent=bike ? (bike.name || types[bike.type]) : 'Мотоцикл не выбран';
   for (const slot of slots) {
@@ -131,11 +138,9 @@ function renderScene() {
 }
 function renderPage() {
   document.body.classList.toggle('viewing',view);
-  $('mode-label').textContent=view ? 'Мото RPG · Персонаж' : 'Конструктор';
-  $('title').textContent=view ? 'Оружейная' : 'Своя Оружейная';
   document.title=(view ? 'Оружейная · '+(character.nick || 'Мотоциклист') : 'Конструктор Оружейной')+' — Мото RPG';
   $('nick').value=character.nick;
-  $('bike-choice').textContent=character.bike ? (character.bike.name || types[character.bike.type])+' ›' : 'Выбрать ＋';
+  $('bike-choice').textContent=character.bike ? (character.bike.name || types[character.bike.type]) : 'Выбрать мотоцикл';
   const filled=slots.filter(slot=>character.gear[slot]);
   $('gear-count').textContent=filled.length+' / '+slots.length;
   $('slots').replaceChildren();
