@@ -2,32 +2,27 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10252a">
+<meta name="theme-color" content="#191810">
 <title>Конструктор Оружейной — Мото RPG</title>
 <meta name="description" content="Собери персонажа со своим мотоциклом и экипом и поделись ссылкой.">
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=starter-outfits"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><script src="./builder.js?v=starter-outfits" defer></script>
+<link rel="stylesheet" href="./builder.css?v=starter-outfits"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./workshop.css?v=1"><script src="./builder.js?v=workshop" defer></script>
   <script src="./gear-layers.js" defer></script>
 </head>
 <body>
 <main>
  <header><a class="brand" href="/moto/"><span aria-hidden="true">←</span> Мото RPG <span class="pipe">|</span> R&amp;D</a><a class="owner-link" href="./">Гараж rocky_versus</a></header>
- <h1 id="title">Оружейная</h1>
- <div class="identity"><label class="edit-only nick-label"><span class="sr-only">Имя персонажа</span><input id="nick" maxlength="40" autocomplete="nickname" placeholder="Имя персонажа"><span aria-hidden="true" class="pencil">✎</span></label><p class="handle" id="rider-name"></p></div>
- <fieldset class="avatar-choice edit-only" id="avatar-choice">
-  <legend>Образ персонажа</legend>
-  <label><input type="radio" name="avatar" value="man">Мужской</label>
-  <label><input type="radio" name="avatar" value="woman">Женский</label>
-  <label id="classic-choice" hidden><input type="radio" name="avatar" value="classic">Классический</label>
- </fieldset>
+ <div class="armory-window">
+ <div class="window-title"><h1 id="title">Оружейная</h1></div>
  <noscript>Для сборки и просмотра персонажа включи JavaScript в браузере.</noscript>
  <p id="route-error" class="notice" role="alert" hidden></p>
  <section class="equipment" aria-labelledby="gear-title">
- <div class="section-head"><h2 id="gear-title">Экип</h2><span id="gear-count"></span></div>
  <div class="character-layout">
-      <figure><div class="inventory-stage equipment-stage">
+      <figure class="character-sheet">
+       <div class="section-head"><h2 id="gear-title">Экипировка</h2><span id="gear-count" aria-label="Заполнено ячеек"></span></div>
+       <div class="inventory-stage equipment-stage">
  <svg class="scene" viewBox="0 0 622 752" role="img" aria-label="Персонаж в выбранном экипе">
  <defs><clipPath id="shape-person"><path d="M175 8 Q198 1 218 15 Q239 29 235 58 L229 79 215 100 210 106 211 115 Q234 121 243 135 L254 164 262 213 267 232 274 247 280 272 288 301 293 311 299 337 304 356 302 380 291 393 276 396 263 390 262 380 264 359 259 352 259 376 254 418 263 443 260 469 248 517 240 551 246 568 239 583 247 603 244 618 247 641 254 657 272 670 297 679 305 685 306 698 Q293 710 255 707 L187 704 183 700 184 683 190 646 188 624 181 600 182 561 180 539 184 518 190 487 190 467 189 453 185 438 181 416 173 434 165 466 161 490 152 525 147 550 143 574 137 588 126 605 120 631 116 661 115 681 118 703 116 721 109 728 Q74 735 57 726 L55 715 61 682 61 664 67 642 67 620 63 609 69 598 68 579 74 555 77 534 81 507 89 484 96 458 99 444 106 433 104 425 109 405 112 391 112 380 104 368 94 350 90 337 91 322 86 311 84 296 76 285 74 266 66 257 60 243 59 233 65 218 68 204 76 187 79 169 82 152 87 133 94 119 108 111 132 104 146 100 152 89 149 81 145 69 144 49 146 34 154 20 Z"/></clipPath>
 <clipPath id="shape-helmet"><path d="M146 48 Q148 20 171 11 Q202 -1 221 18 L232 34 235 53 230 78 215 99 209 105 187 99 167 90 148 79 Z"/></clipPath>
@@ -67,12 +62,24 @@
  <image id="base-art" href="./rider.webp" width="622" height="752"/>
  <g clip-path="url(#shape-helmet)"><use href="#base-art" filter="url(#tint-helmet)"/></g><g clip-path="url(#shape-jacket)"><use href="#base-art" filter="url(#tint-jacket)"/></g><g clip-path="url(#shape-pants)"><use href="#base-art" filter="url(#tint-pants)"/></g><g clip-path="url(#glove-panels)"><use href="#base-art" filter="url(#tint-gloves)" clip-path="url(#cuff-length)"/></g><g clip-path="url(#shape-boots)"><use href="#base-art" filter="url(#tint-boots)"/></g><g clip-path="url(#shape-visor)"><use href="#base-art"/></g>
  </g></g></svg><div id="slots" class="slots"></div></div>
+ <div class="character-strip">
+ <div class="identity"><label class="edit-only nick-label"><span class="sr-only">Имя персонажа</span><input id="nick" maxlength="40" autocomplete="nickname" placeholder="Имя персонажа"><span aria-hidden="true" class="pencil">✎</span></label><p class="handle" id="rider-name"></p></div>
+ <fieldset class="avatar-choice edit-only" id="avatar-choice">
+  <legend>Образ персонажа</legend>
+  <label><input type="radio" name="avatar" value="man">Мужской</label>
+  <label><input type="radio" name="avatar" value="woman">Женский</label>
+  <label id="classic-choice" hidden><input type="radio" name="avatar" value="classic">Классический</label>
+ </fieldset>
+ </div>
  <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><span class="pencil" aria-hidden="true">✎</span></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p></figure>
+      <aside class="satchel" aria-label="Инвентарь и аксессуары">
+       <section aria-labelledby="rack-title"><h2 id="rack-title">Инвентарь</h2><div id="item-rack"></div></section>
       <details class="gear-layers" id="gear-layers" hidden>
         <summary>Слои и аксессуары</summary>
         <p>Пока недоступны</p>
         <div class="layer-groups"></div>
       </details>
+      </aside>
       </div>
  </section>
  <div class="edit-only finish"><button type="button" class="primary" id="finish">Получить ссылку на персонажа <span aria-hidden="true">›</span></button></div>
@@ -82,6 +89,7 @@
   <p id="share-status" role="status"></p>
   <div class="other-actions"><a href="./build.html">Хочу свою Оружейную</a><button id="edit-copy" class="text-button">Изменить копию</button></div>
  </section>
+ </div>
  <dialog id="gear-dialog" aria-labelledby="dialog-title"><form id="gear-form">
   <div class="dialog-heading"><h2 id="dialog-title"></h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
   <div id="gear-options" class="options"></div>

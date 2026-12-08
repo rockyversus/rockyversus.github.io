@@ -172,6 +172,33 @@ function renderScene() {
     if (slot==='gloves') $('cuff-mask').setAttribute('d',item?.cuff==='short' ? 'M75 315l82-18v105H75z M250 341l60-12v76h-60z' : 'M0 0h622v752H0z');
   }
 }
+// The rack and the body slots open the same fitting room and share its catalogue.
+function renderRack() {
+  const rack = $('item-rack');
+  rack.replaceChildren();
+  $('rack-title').textContent = view ? 'Надето' : 'Инвентарь';
+  for (const slot of displayOrder) {
+    const worn = character.gear[slot];
+    const ids = view ? (worn ? [worn.id] : []) : bySlot(slot);
+    for (const id of ids) {
+      const equipped = worn?.id === id;
+      const item = equipped ? worn : newGear(id);
+      const key = slot+'-'+id;
+      const button = makeButton('', 'rack-item', () => openGear(slot, id, key));
+      button.dataset.item = key;
+      button.dataset.category = slot;
+      button.classList.toggle('is-equipped', equipped);
+      const art = node('span', 'rack-icon');
+      art.setAttribute('aria-hidden', 'true');
+      const lines = node('span', 'rack-lines');
+      lines.append(node('b', '', labelOf(item)), node('small', '', parts[slot] + (equipped && !view ? ' · Надето' : '')));
+      button.append(art, lines);
+      rack.append(button);
+    }
+  }
+  if (!rack.children.length) rack.append(node('p', 'rack-empty', 'Персонаж пока без экипа.'));
+}
+
 function renderPage() {
   document.body.classList.toggle('viewing',view);
   document.title=(view ? 'Оружейная · '+(character.nick || 'Мотоциклист') : 'Конструктор Оружейной')+' — Мото RPG';
@@ -193,6 +220,7 @@ function renderPage() {
     card.append(picture(slot, item), line);
     $('slots').append(card);
   }
+  renderRack();
   $('share-panel').hidden=!view;
   $('share-url').value=view ? location.href : '';
   $('native-share').hidden=typeof navigator.share!=='function';
@@ -319,8 +347,10 @@ function setFileFeedback(message) {
   if(url) $('local-photo').src=url; else $('local-photo').removeAttribute('src');
   $('file-status').textContent=message ?? (url?'Миниатюра войдёт в ссылку.':'В ссылке сохранится небольшая миниатюра.');
 }
-function openGear(slot) {
+let rackOpener = null;
+function openGear(slot, itemId = null, rackKey = null) {
   activeSlot=slot;
+  rackOpener=rackKey;
   const current=character.gear[slot];
   $('dialog-title').textContent=parts[slot];
   $('gear-options').replaceChildren(); $('gear-options').hidden=view;
@@ -333,7 +363,7 @@ function openGear(slot) {
     $('custom-fields').hidden=true; $('photos').hidden=true; notes(current,true);
   } else {
     const ids=bySlot(slot);
-    fitting={...(current || newGear(ids[0]))};
+    fitting={...(itemId && current?.id !== itemId ? newGear(itemId) : (current || newGear(ids[0])))};
     let customDraft=current?.id==='custom'?{...current}:newGear('custom');
     for(const id of [...ids,'custom']){
       const custom=id==='custom';
@@ -367,7 +397,9 @@ $('glove-length').addEventListener('change',()=>{ fitting.cuff=$('glove-length')
 $('unequip').addEventListener('click',()=>{ delete character.gear[activeSlot]; updateDraft(); $('gear-dialog').close(); });
 $('gear-dialog').addEventListener('close',()=>{
   const closedSlot=activeSlot; photoJob++; fitting=null; activeSlot=null; $('wear').disabled=false; $('custom-name').setCustomValidity(''); renderPage();
-  if(closedSlot) document.querySelector('[data-slot="'+closedSlot+'"]')?.focus({preventScroll:true});
+  const opener = rackOpener ? document.querySelector('[data-item="'+rackOpener+'"]') : null;
+  rackOpener = null;
+  if(closedSlot) (opener || document.querySelector('[data-slot="'+closedSlot+'"]'))?.focus({preventScroll:true});
 });
 
 // Fit even a camera photo into a shareable URL. Drawing it on a canvas also strips camera metadata.
