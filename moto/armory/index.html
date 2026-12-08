@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://rockyversus.github.io/moto/armory/">
   <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
   <meta property="og:image:alt" content="Иллюстрация мотоциклиста рядом с белым Triumph.">
-  <link rel="stylesheet" href="./armory.css">
+  <link rel="stylesheet" href="./armory.css?v=rfx1-colors">
 </head>
 <body>
   <main class="sheet">
@@ -26,11 +26,43 @@
 
     <section id="equip" aria-labelledby="gear-heading">
       <h2 class="section-title" id="gear-heading">Экип</h2>
+      <fieldset class="color-picker">
+        <legend>Расцветка FIVE RFX1</legend>
+        <label><input type="radio" name="rfx1-color" value="black-white" checked><span class="swatch two-tone" aria-hidden="true"></span>Чёрно-белые</label>
+        <label><input type="radio" name="rfx1-color" value="black" id="rfx1-black"><span class="swatch" aria-hidden="true"></span>Чёрные</label>
+      </fieldset>
       <figure>
         <div class="stage">
-          <img class="rider" src="./rider.webp" width="622" height="752" alt="Персонаж в закрытом шлеме и тёмном экипе рядом с белым Triumph Speed Triple 1050 R.">
+          <svg class="rider" viewBox="0 0 622 752" width="622" height="752" role="img" aria-labelledby="rider-title">
+            <title id="rider-title">Мотоциклист в перчатках выбранной расцветки рядом с белым Triumph Speed Triple 1050 R</title>
+            <defs>
+              <filter id="white-leather" filterUnits="userSpaceOnUse" x="80" y="276" width="230" height="130" color-interpolation-filters="sRGB">
+                <feColorMatrix type="saturate" values="0"/>
+                <feComponentTransfer>
+                  <feFuncR type="gamma" amplitude="1.32" exponent=".32" offset="-.045"/>
+                  <feFuncG type="gamma" amplitude="1.30" exponent=".32" offset="-.045"/>
+                  <feFuncB type="gamma" amplitude="1.24" exponent=".32" offset="-.045"/>
+                </feComponentTransfer>
+              </filter>
+              <clipPath id="glove-panels" transform="translate(74 277) scale(.333333)">
+                <!-- Both hands share the portrait's coordinate system. Separating the panels keeps the seams visible. -->
+                  <path d="M36 49 Q42 30 71 22 L80 26 67 43 Q52 55 52 74 L47 85 41 77 Z M91 22 L106 19 125 28 138 59 130 72 117 64 111 41 Z"/>
+                  <path d="M62 126 Q78 109 109 103 L132 101 Q151 106 154 122 L151 152 Q135 166 101 173 L68 183 Q55 170 58 152 Z M71 188 Q107 173 148 164 L159 168 160 185 Q124 193 83 212 L70 210 Z"/>
+                  <path d="M76 208 L87 202 96 211 105 242 101 250 92 244 Z M98 200 L110 194 121 204 135 252 132 269 121 259 110 231 Z M121 190 L136 184 148 197 161 241 157 252 145 241 136 212 Z M147 181 L158 176 171 194 181 226 178 240 169 234 160 211 Z M161 126 Q179 137 187 157 L204 179 204 192 192 190 179 171 171 157 Z"/>
+                  <path d="M564 112 Q574 98 593 92 L606 91 610 100 601 126 580 141 573 140 Z M619 92 L637 95 647 104 656 134 648 140 638 133 Z"/>
+                  <path d="M597 176 Q615 161 636 169 L645 183 641 202 632 216 625 238 614 247 601 243 598 230 604 212 594 203 Z M601 249 L614 247 617 259 611 282 600 287 594 277 Z M650 176 Q667 181 676 211 L673 226 664 225 655 207 Z M662 241 L674 234 681 249 679 265 671 269 665 261 Z M655 278 L668 270 670 279 659 303 640 316 636 310 Z"/>
+              </clipPath>
+            </defs>
+            <image id="rider-base" href="./rider.webp" width="622" height="752"/>
+            <g class="gear-white" clip-path="url(#glove-panels)" aria-hidden="true">
+              <use href="#rider-base" filter="url(#white-leather)"/>
+            </g>
+          </svg>
           <a class="slot" href="#five-rfx1" aria-label="Перчатки FIVE RFX1 — открыть карточку">
-            <img src="./gloves.webp" width="153" height="148" alt="">
+            <span class="slot-photo">
+              <img class="gear-white" src="./gloves.webp" width="306" height="296" alt="">
+              <img class="gear-black catalog-thumb" src="https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&amp;width=240&amp;format=webp" width="240" height="570" alt="">
+            </span>
             <span class="slot-name">Перчатки <span aria-hidden="true">›</span></span>
             <span class="model">FIVE RFX1</span>
           </a>
@@ -45,11 +77,13 @@
     </div>
 
     <section id="five-rfx1" class="item" tabindex="-1" aria-labelledby="glove-title">
-      <img class="field-photo" src="/assets/five-rfx1.jpg" width="600" height="800" alt="Перчатка Вадима на руке. Видны чёрно-белая кожа, защита костяшек и длинная манжета.">
+      <img class="field-photo gear-white" src="/assets/five-rfx1.jpg" width="600" height="800" alt="Чёрно-белая FIVE RFX1 на руке Вадима.">
+      <img class="field-photo gear-black catalog-full" src="https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&amp;width=240&amp;format=webp" width="240" height="570" alt="Чёрная FIVE RFX1 с белыми надписями на длинной манжете. Вид с тыльной стороны.">
       <div class="item-copy">
         <p class="item-type">Перчатки</p>
         <h2 id="glove-title">FIVE RFX1</h2>
-        <p class="size">Мой размер — L/10</p>
+        <p class="size gear-white">Моя пара · L/10</p>
+        <p class="size gear-black">Чёрные · <a href="https://tripleclampmoto.eu/products/five-rfx1-leather-gloves">Фото из каталога TripleClamp Moto</a></p>
         <a class="story" href="/moto/five-rfx1/">Первые две поездки <span aria-hidden="true">→</span></a>
       </div>
       <a class="close" href="#equip" aria-label="Закрыть карточку перчаток">×</a>
