@@ -1,0 +1,98 @@
+/* The public profile, the builder and shared characters use the same character sheet. */
+.sheet:has(.character-layout) {
+  width: min(100%, 68rem);
+  margin: 0 auto;
+  padding: 0 clamp(.65rem, 3vw, 2rem) 2rem;
+}
+.rider-header { display: block; min-height: 0; border: 0; }
+.mast { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 3rem; }
+.mast .brand { margin: 0; }
+.rider-header h1 { margin: 0; }
+.identity { margin: .3rem 0 0; }
+.nick-label input#nick {
+  font: inherit; font-size: clamp(1.15rem,4.5vw,1.6rem); width: 15ch;
+  min-height: 1.65rem; padding: 0; border: 0; border-radius: 0; background: transparent;
+}
+.nick-label input#nick::placeholder { color: #d3d4c7; }
+.rider-header .handle { min-height: 1.65rem; }
+.section-head { display: flex; align-items: center; gap: .65rem; margin: .95rem 0 .35rem; }
+.section-head .section-title { flex: 1; margin: 0; color: var(--gold); font-size: .9rem; letter-spacing: .06em; }
+.section-head::after { display: none; }
+.gear-count { color: var(--muted); font: .78rem Arial,sans-serif; font-variant-numeric: tabular-nums; }
+.color-picker, .avatar-choice { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0 .5rem; }
+.color-picker legend, .avatar-choice legend { margin-bottom: .35rem; color: var(--muted); font: .85rem Arial,sans-serif; }
+.avatar-choice label, .color-picker label { min-height: 2.75rem; padding: .4rem .8rem; border-radius: .4rem; }
+.character-layout { align-items: start; margin: .5rem 0 0; }
+.equipment-stage {
+  --slot-width: clamp(3.9rem, 16.8vw, 5.3rem);
+  height: clamp(19rem, 89vw, 32rem);
+  row-gap: 0; padding: .3rem 0;
+  background: radial-gradient(ellipse at 50% 76%, #25444775, transparent 70%);
+}
+.equipment-stage::before { display: none; }
+.equipment-stage > svg {
+  grid-area: 1 / 1 / -1 / -1;
+  align-self: stretch; justify-self: center;
+  width: calc(100% - var(--slot-width) * .85); max-width: none; height: 100%; margin: 0;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 95%, transparent), linear-gradient(transparent, #000 4%, #000 94%, transparent);
+  mask-composite: intersect;
+}
+.equipment-stage .slot-card {
+  z-index: 1; align-self: center; gap: .12rem; padding: .2rem .2rem .28rem;
+  background: linear-gradient(145deg,#334446,#11272c 18%,#091d21 76%);
+  border: 1px solid #889489; border-radius: .34rem;
+  box-shadow: inset 0 0 0 2px #12282a, 0 2px 6px #030e11a6;
+}
+.equipment-stage .slot-card .picture { aspect-ratio: 1.36; border-radius: .16rem; }
+.equipment-stage .lines b { font-size: clamp(.74rem,2.4vw,.92rem); line-height: 1.1; }
+.equipment-stage .lines small { font-size: clamp(.62rem,2vw,.72rem); }
+.equipment-stage .is-equipped { border-color: #efb665; }
+.satchel { min-width: 0; }
+.inventory-list {
+  margin-bottom: .6rem; padding: .7rem .75rem .4rem;
+  border: 1px solid #43595a; border-radius: .4rem; background: #0c2025;
+}
+.inventory-list h2 { margin: 0 0 .4rem; color: var(--ink,var(--paper)); font: bold .98rem/1.2 Arial,sans-serif; letter-spacing: 0; }
+.rack-item {
+  display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 2.95rem;
+  border: 0; border-top: 1px solid #344d4e; padding: .3rem .1rem;
+  background: transparent; color: inherit; text-decoration: none; text-align: left;
+}
+.rack-item:hover, .rack-item:focus-visible { background: #213638; color: var(--gold); }
+.rack-icon {
+  display: block; flex: none; width: 2.25rem; height: 2.25rem; border: 1px solid #637572; border-radius: .2rem;
+  background: #15292b url('./gear-slots.webp') var(--sprite-x) center / 500% 100% no-repeat;
+}
+[data-category=helmet] { --sprite-x: 0%; } [data-category=jacket] { --sprite-x: 25%; }
+[data-category=gloves] { --sprite-x: 50%; } [data-category=pants] { --sprite-x: 100%; }
+[data-category=boots] { --sprite-x: 75%; }
+.rack-lines { display: grid; gap: .1rem; overflow-wrap: anywhere; }
+.rack-lines b { font-size: .91rem; }
+.rack-lines small, .rack-empty { font-size: .73rem; color: var(--muted); }
+.rack-item.is-equipped .rack-icon { border-color: var(--gold); }
+figcaption { margin: .35rem 0 .45rem; justify-content: center; }
+.mount, .mount-name { max-width: 82%; padding: 0; color: var(--paper); }
+#choose-bike { padding: .25rem .4rem; }
+#bike-action { display: block; padding: .15rem 0; font: .78rem Arial,sans-serif; color: var(--gold); text-decoration: underline; text-underline-offset: .15em; }
+#bike-action:empty { display: none; }
+.starter-caption { margin: .15rem .5rem .85rem; }
+.finish, .join { margin: 1rem 0; text-align: center; }
+.finish .primary { display: inline-flex; width: auto; }
+@media (min-width: 52rem) {
+  .character-layout { display: grid; grid-template-columns: minmax(0,1fr) clamp(13.5rem,24vw,17rem); gap: clamp(1rem,3vw,2.2rem); }
+  .equipment-stage { height: clamp(24rem,54vh,33rem); }
+  .satchel .gear-layers { margin-top: 0; }
+}
+@media (min-width: 60rem) {
+  #gear-dialog { width: clamp(20rem,31vw,25rem); margin: auto max(1.4rem,calc((100vw - 69rem)/2 + 1.65rem)) auto auto; }
+  #gear-dialog::backdrop { background: linear-gradient(90deg,#06131711 43%,#061317aa); }
+}
+@media (max-width: 51.99rem) {
+  .character-layout { display: block; }
+  #item-rack { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 .55rem; }
+  .satchel { margin-top: .8rem; }
+}
+@media (max-width: 25rem) {
+  .rider-header h1 { font-size: 2.8rem; }
+  .equipment-stage .slot-card .picture { aspect-ratio: 1.5; }
+}

@@ -37,7 +37,8 @@ const catalogue = {
     source:'https://www.protothebikeshop.co.uk/products/tcx-street-3-waterproof-wp-motorcycle-boots-trainer-sneaker-black', credit:'Pro to the Bike Shop' }
 };
 const bySlot = key => Object.keys(catalogue).filter(id => catalogue[id].slot === key);
-const fresh = () => ({ nick:'', bike:null, gear:{}, avatar:'man' });
+const demoBike = Object.freeze({name:'Triumph Speed Triple 1050 R', type:'road', color:'white'});
+const fresh = () => ({ nick:'', bike:null, gear:{}, avatar:'man', showDemoBike:true });
 const clean = (value, max) => typeof value === 'string' ? value.trim().slice(0,max) : '';
 const isKey = (object, key) => typeof key === 'string' && Object.hasOwn(object,key);
 const labelOf = gear => catalogue[gear.id]?.label || gear.name;
@@ -127,7 +128,8 @@ function drawStarterLayer(slot, item) {
 }
 
 function renderScene() {
-  const bike=bikeFit || character.bike;
+  const demo = !view && !character.bike && character.showDemoBike;
+  const bike = bikeFit || character.bike || (demo ? demoBike : null);
   $('bike-art').setAttribute('href','./bike-'+(bike?.type || 'road')+'.webp');
   const rgb=bikeMatrices[bike?.color || 'black'].split(/\s+/);
   $('bike-matrix').setAttribute('values',[0,3,6].map(i=>rgb.slice(i,i+3).join(' ')+' 0 0').join(' ')+' 0 0 0 1 0');
@@ -136,19 +138,22 @@ function renderScene() {
   const starter = character.avatar !== 'classic';
   $('triumph-scene').setAttribute('visibility', portrait && !starter ? 'visible' : 'hidden');
   $('starter-triumph').setAttribute('visibility', portrait && starter ? 'visible' : 'hidden');
-  if (portrait && starter) $('starter-triumph').setAttribute('href', './starter-triumph.webp');
+  if (bikeFit) {
+    $('bike-fitting-art').setAttribute('href', portrait ? '#triumph-art' : '#bike-art');
+    document.querySelector('.bike-preview').setAttribute('viewBox', portrait ? '0 211 622 483' : '156 125 540 312');
+  }
   $('rider-position').setAttribute('visibility', starter ? 'hidden' : 'visible');
   $('starter-stage').setAttribute('visibility', starter ? 'visible' : 'hidden');
   if (starter) {
-    $('starter-texture').setAttribute('href', './starter-'+character.avatar+'.webp');
-    $('starter-stage').setAttribute('transform', 'translate('+(bike ? 30 : 170)+' 1) scale(.73)');
+    $('starter-texture').setAttribute('href', './rider-'+character.avatar+'.webp');
+    $('starter-stage').setAttribute('transform', 'translate('+(bike ? 30 : 170)+' 9) scale(.72)');
   }
   $('road-scene').setAttribute('visibility', bike && !portrait ? 'visible' : 'hidden');
   $('rider-position').setAttribute('transform', bike ? 'translate(0 0)' : 'translate(115 0)');
   const scene = document.querySelector('.scene');
   scene.classList.toggle('with-portrait', Boolean(portrait && !starter));
   const name = character.avatar === 'woman' ? 'Мотоциклистка' : 'Мотоциклист';
-  scene.setAttribute('aria-label', name+(bike ? ' рядом с '+(bike.name || types[bike.type]) : ''));
+  scene.setAttribute('aria-label', name+(bike ? ' рядом с '+(bike.name || types[bike.type])+(demo && !bikeFit ? ' (для примера)' : '') : ''));
   const caption = $('starter-caption');
   caption.hidden = !starter || Boolean(fitting) || slots.some(slot => character.gear[slot]);
   if (!caption.hidden) {
@@ -205,7 +210,9 @@ function renderPage() {
   $('nick').value=character.nick;
   $('classic-choice').hidden = character.avatar !== 'classic';
   for (const radio of $('avatar-choice').querySelectorAll('input')) radio.checked = radio.value === character.avatar;
-  $('bike-choice').textContent=character.bike ? (character.bike.name || types[character.bike.type]) : 'Выбрать мотоцикл';
+  const showDemo = !view && !character.bike && character.showDemoBike;
+  $('bike-choice').textContent = character.bike ? (character.bike.name || types[character.bike.type]) : (showDemo ? demoBike.name+' · пример' : 'Выбрать мотоцикл');
+  $('bike-action').textContent = showDemo ? 'Выбрать свой мотоцикл' : (character.bike ? 'Сменить мотоцикл' : '');
   const filled=slots.filter(slot=>character.gear[slot]);
   $('gear-count').textContent=filled.length+' / '+slots.length;
   $('slots').replaceChildren();
@@ -260,7 +267,7 @@ function unpack(hash) {
   const [nick,b,gear,avatar='classic'] = data;
   if (!['classic','man','woman'].includes(avatar)) throw Error('avatar');
   if(typeof nick!=='string' || !Array.isArray(gear) || ![4, slots.length].includes(gear.length) || images.length>gear.length) throw Error('profile');
-  const profile=fresh(); profile.nick=clean(nick,40); profile.avatar=avatar;
+  const profile=fresh(); profile.showDemoBike=false; profile.nick=clean(nick,40); profile.avatar=avatar;
   if(b!==null){
     if(!Array.isArray(b)||!isKey(types,b[1])||!paints.includes(b[2])) throw Error('bike');
     profile.bike={name:clean(b[0],72),type:b[1],color:b[2]};
@@ -287,7 +294,7 @@ function unpack(hash) {
   return profile;
 }
 function updateDraft() {
-  if (!view) history.replaceState({draft:pack(character)},'');
+  if (!view) history.replaceState({draft:pack(character),showDemoBike:character.showDemoBike},'');
 }
 function route() {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
@@ -297,6 +304,7 @@ function route() {
   $('route-error').hidden=true;
   try {
     character=hash ? unpack(hash) : (history.state?.draft ? unpack(history.state.draft) : fresh());
+    if (!hash && history.state?.draft) character.showDemoBike = history.state.showDemoBike ?? !character.bike;
   } catch {
     character=fresh(); view=false;
     $('route-error').textContent='Не удалось прочитать эту ссылку. Попроси автора прислать её целиком или собери своего персонажа.';
@@ -454,8 +462,8 @@ function bikeColors() {
   drawColors($('bike-colors'),paints,bikeFit.color,value=>{bikeFit.color=value; bikeColors(); renderScene();});
 }
 $('choose-bike').addEventListener('click',()=>{
-  bikeFit={...(character.bike || {name:'',type:'road',color:'red'})};
-  $('bike-input').value=bikeFit.name; $('bike-type').value=bikeFit.type; $('no-bike').hidden=!character.bike;
+  bikeFit={...(character.bike || (character.showDemoBike ? demoBike : {name:'',type:'road',color:'red'}))};
+  $('bike-input').value=bikeFit.name; $('bike-type').value=bikeFit.type; $('no-bike').hidden=!character.bike && !character.showDemoBike;
   bikeColors(); renderScene(); $('bike-dialog').showModal();
 });
 $('bike-input').addEventListener('input',()=>{
@@ -467,9 +475,9 @@ $('bike-input').addEventListener('input',()=>{
 $('bike-type').addEventListener('change',()=>{bikeFit.type=$('bike-type').value; renderScene();});
 $('bike-form').addEventListener('submit',e=>{
   e.preventDefault(); bikeFit.name=clean($('bike-input').value,72);
-  character.bike={...bikeFit}; updateDraft(); $('bike-dialog').close();
+  character.bike={...bikeFit}; character.showDemoBike=false; updateDraft(); $('bike-dialog').close();
 });
-$('no-bike').addEventListener('click',()=>{character.bike=null; updateDraft(); $('bike-dialog').close();});
+$('no-bike').addEventListener('click',()=>{character.bike=null; character.showDemoBike=false; updateDraft(); $('bike-dialog').close();});
 $('bike-dialog').addEventListener('close',()=>{bikeFit=null; renderPage();});
 for(const button of document.querySelectorAll('.dismiss')) button.addEventListener('click',()=>button.closest('dialog').close());
 $('avatar-choice').addEventListener('change', event => {
@@ -482,7 +490,7 @@ $('finish').addEventListener('click',()=>{
   updateDraft(); history.pushState(null,'',location.pathname+pack(character)); route(); $('share-panel').scrollIntoView({block:'center'});
 });
 $('edit-copy').addEventListener('click',()=>{
-  history.pushState({draft:pack(character)},'',location.pathname); route(); window.scrollTo(0,0);
+  history.pushState({draft:pack(character),showDemoBike:false},'',location.pathname); route(); window.scrollTo(0,0);
 });
 $('copy').addEventListener('click',async()=>{
   const input=$('share-url');
