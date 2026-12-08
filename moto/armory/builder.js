@@ -218,6 +218,87 @@ function renderRack() {
   if (!wornRack.children.length) wornRack.append(node('p', 'rack-empty', view ? 'Экип пока не указан.' : 'Выбери ячейку у персонажа, чтобы надеть первую вещь.'));
 }
 
+const guideKey = 'moto.armory.guide.v1';
+let guideStep = null;
+let guideDialog = null;
+let guideDismissed = false;
+try { guideDismissed = localStorage.getItem(guideKey) === 'done'; } catch { /* Optional preference. */ }
+
+function guideContent() {
+  switch (guideStep) {
+    case 'bike':
+      return [1, 'Твой мотоцикл', !character.bike && character.showDemoBike
+        ? 'Triumph здесь для примера. Под рисунком можно выбрать свой мотоцикл и его цвет.'
+        : 'Модель и цвет можно поменять под рисунком мотоцикла.', 'Выбрать мотоцикл'];
+    case 'gear':
+      return [2, 'Примерь экип', 'Нажми на ячейку рядом с райдером. Если твоей модели нет, впиши её название.', 'Примерить перчатки'];
+    case 'share':
+      return [3, 'Покажи сборку другу', 'По ссылке друг увидит твой мотоцикл и надетый экип. Открыть карточку можно без аккаунта.', 'Получить ссылку'];
+  }
+}
+
+function renderGuide() {
+  const panel = $('guide-panel');
+  panel.hidden = view || !guideStep;
+  $('guide-open').hidden = view || Boolean(guideStep);
+  document.body.dataset.guide = panel.hidden ? '' : guideStep;
+  if (panel.hidden) return;
+  const [number, title, copy, action] = guideContent();
+  $('guide-count').textContent = 'Шаг '+number+' из 3';
+  $('guide-title').textContent = title;
+  $('guide-copy').textContent = copy;
+  $('guide-action').textContent = action;
+  $('guide-next').hidden = guideStep === 'share';
+}
+
+function closeGuide() {
+  guideStep = null;
+  guideDialog = null;
+  guideDismissed = true;
+  try { localStorage.setItem(guideKey, 'done'); } catch { /* Keep this choice for the current page. */ }
+  renderGuide();
+}
+
+function advanceGuide(step) {
+  if (guideStep !== step) return;
+  guideStep = step === 'bike' && !Object.keys(character.gear).length ? 'gear' : 'share';
+  renderGuide();
+}
+
+function returnToGuide(dialog) {
+  if (guideDialog !== dialog) return;
+  guideDialog = null;
+  if (guideStep && !view) $('guide-title').focus();
+}
+
+$('guide-open').addEventListener('click', () => {
+  guideStep = 'bike';
+  renderGuide();
+  $('guide-title').focus();
+});
+$('guide-hide').addEventListener('click', () => {
+  closeGuide();
+  $('guide-open').focus();
+});
+$('guide-next').addEventListener('click', () => {
+  guideStep = guideStep === 'bike' ? 'gear' : 'share';
+  renderGuide();
+  $('guide-title').focus();
+});
+$('guide-action').addEventListener('click', () => {
+  if (guideStep === 'bike') {
+    guideDialog = 'bike';
+    $('choose-bike').click();
+    $('bike-input').focus();
+    $('bike-input').select();
+  } else if (guideStep === 'gear') {
+    guideDialog = 'gear';
+    openGear('gloves');
+  } else if (guideStep === 'share') {
+    $('finish').click();
+  }
+});
+
 function renderPage() {
   document.body.classList.toggle('viewing',view);
   document.title=(view ? 'Оружейная · '+(character.nick || 'Мотоциклист') : 'Конструктор Оружейной')+' — Мото RPG';
@@ -243,6 +324,8 @@ function renderPage() {
     $('slots').append(card);
   }
   renderRack();
+  renderGuide();
+  $('guest-start').hidden=!view;
   $('share-panel').hidden=!view;
   $('share-url').value=view ? location.href : '';
   $('native-share').hidden=typeof navigator.share!=='function';
@@ -357,6 +440,7 @@ function openSaved(entry) {
 function route() {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   fitting=null; bikeFit=null; activeSlot=null;
+  guideStep=null; guideDialog=null;
   const hash=location.hash, state=history.state;
   view=Boolean(hash);
   $('route-error').hidden=true;
@@ -369,6 +453,7 @@ function route() {
       character=unpack(hash);
     } else {
       const records=readDrafts();
+      if (!guideDismissed && !state?.draft && !records.length) guideStep='bike';
       const entry=state?.draft ? records.find(saved=>saved.id===state.draftId) : records[0];
       if (entry) {
         openSaved(entry);
@@ -497,7 +582,7 @@ $('gear-form').addEventListener('submit',event=>{
     fitting.name=clean($('custom-name').value,64);
     if(!fitting.name){ $('custom-name').setCustomValidity('Введи название модели.'); $('custom-name').reportValidity(); return; }
   }
-  character.gear[activeSlot]={...fitting}; updateDraft(); $('gear-dialog').close();
+  character.gear[activeSlot]={...fitting}; updateDraft(); advanceGuide('gear'); $('gear-dialog').close();
 });
 $('custom-name').addEventListener('input',()=>{ $('custom-name').setCustomValidity(''); if(fitting) fitting.name=$('custom-name').value; });
 $('glove-length').addEventListener('change',()=>{ fitting.cuff=$('glove-length').value; renderScene(); });
@@ -507,6 +592,7 @@ $('gear-dialog').addEventListener('close',()=>{
   const opener = rackOpener ? document.querySelector('[data-item="'+rackOpener+'"]') : null;
   rackOpener = null;
   if(closedSlot) (opener || document.querySelector('[data-slot="'+closedSlot+'"]'))?.focus({preventScroll:true});
+  returnToGuide('gear');
 });
 
 // Fit even a camera photo into a shareable URL. Drawing it on a canvas also strips camera metadata.
@@ -575,10 +661,10 @@ $('bike-type').addEventListener('change',()=>{bikeFit.type=$('bike-type').value;
 $('bike-form').addEventListener('submit',e=>{
   e.preventDefault(); bikeFit.name=clean($('bike-input').value,72);
   if (isTriumph(bikeFit)) bikeFit.type='road';
-  character.bike={...bikeFit}; character.showDemoBike=false; updateDraft(); $('bike-dialog').close();
+  character.bike={...bikeFit}; character.showDemoBike=false; updateDraft(); advanceGuide('bike'); $('bike-dialog').close();
 });
-$('no-bike').addEventListener('click',()=>{character.bike=null; character.showDemoBike=false; updateDraft(); $('bike-dialog').close();});
-$('bike-dialog').addEventListener('close',()=>{bikeFit=null; renderPage();});
+$('no-bike').addEventListener('click',()=>{character.bike=null; character.showDemoBike=false; updateDraft(); advanceGuide('bike'); $('bike-dialog').close();});
+$('bike-dialog').addEventListener('close',()=>{bikeFit=null; renderPage(); returnToGuide('bike');});
 for(const button of document.querySelectorAll('.dismiss')) button.addEventListener('click',()=>button.closest('dialog').close());
 $('avatar-choice').addEventListener('change', event => {
   character.avatar = event.target.value;
@@ -587,7 +673,9 @@ $('avatar-choice').addEventListener('change', event => {
 });
 $('nick').addEventListener('input',()=>{character.nick=clean($('nick').value,40); updateDraft(); renderScene();});
 $('finish').addEventListener('click',()=>{
-  updateDraft(); history.pushState(null,'',location.pathname+pack(character)); route(); $('share-panel').scrollIntoView({block:'center'});
+  if (guideStep) closeGuide();
+  updateDraft(); history.pushState(null,'',location.pathname+pack(character)); route();
+  $('share-panel').scrollIntoView({block:'center'}); $('copy').focus({preventScroll:true});
 });
 $('edit-copy').addEventListener('click',()=>{
   history.pushState({draft:pack(character),showDemoBike:false},'',location.pathname); route(); window.scrollTo(0,0);

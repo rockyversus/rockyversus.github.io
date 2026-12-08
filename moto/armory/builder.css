@@ -150,3 +150,30 @@ legend { font-size: .88rem; font-weight: bold; padding: 0; margin-bottom: .4rem;
 .avatar-choice label:has(:checked) { color: var(--gold); border-color: var(--gold); background: #30362c; }
 .avatar-choice label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 3px; }
 .starter-caption { margin: -.25rem auto 1rem; text-align: center; color: var(--muted); font-size: .86rem; line-height: 1.45; }
+
+body:not(.viewing) .identity { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+#guide-open { color: var(--gold); white-space: nowrap; }
+.build-guide {
+  padding: .5rem .85rem .65rem; margin-bottom: .6rem;
+  background: #192f30; color: var(--ink); border: 1px solid #736849; border-left: 3px solid #d5a862;
+}
+.guide-bar, .guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; }
+.guide-bar { justify-content: space-between; }
+#guide-count { color: #dec79e; font: bold .76rem/1.3 Arial,sans-serif; }
+#guide-hide { font-size: .79rem; }
+#guide-title { margin: 0 0 .25rem; font: 700 1.17rem/1.16 Georgia,serif; color: #f5dfb7; }
+#guide-copy { font-size: .88rem; line-height: 1.4; }
+.guide-actions { margin-top: .5rem; }
+#guide-action { min-height: 44px; padding: .45rem .8rem; color: #ffe2ac; background: #263634; border: 1px solid #a68b57; border-radius: .24rem; }
+#guide-hide, #guide-next { min-height: 44px; }
+body[data-guide=bike] #choose-bike, body[data-guide=gear] .equipment-stage [data-slot=gloves], body[data-guide=share] #finish {
+  outline: 2px solid #dcaf70; outline-offset: 2px;
+}
+@media(min-width:52rem) {
+  .character-layout:has(> .build-guide:not([hidden])) {
+    grid-template-areas: "rider guide" "rider satchel"; grid-template-rows: auto 1fr;
+  }
+  .character-layout:has(> .build-guide:not([hidden])) > figure { grid-area: rider; }
+  .character-layout:has(> .build-guide:not([hidden])) > aside { grid-area: satchel; }
+  .build-guide { grid-area: guide; margin: 0; }
+}
