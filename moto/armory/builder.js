@@ -43,7 +43,7 @@ const catalogue = {
     source:'/moto/five-rfx1/', credit:'Первые две поездки в FIVE RFX1' },
   sambia: { slot:'gloves', label:'Held Sambia', tones:['black'], cuff:'short',
     note:'С кожаной RS Taichi у Вадима манжета вошла под рукав только с расстёгнутой молнией.',
-    source:'./#held-sambia', credit:'Как Sambia сели с кожаной RS Taichi' },
+    source:'./#held-sambia', credit:'Открыть карточку Held Sambia' },
   stunt: { slot:'gloves', label:'FIVE Stunt Evo 2', tones:['red'], cuff:'short',
     note:'Через мягкую кожу хорошо чувствуешь ручку газа.',
     photo:'/assets/five-stunt-evo-2.jpg', source:'/moto/five-stunt-evo-2/', credit:'Что показала поездка в Stunt Evo 2' },
@@ -626,6 +626,8 @@ function showProductPhoto(item) {
   const old = box.querySelector('img');
   const name = labelOf(item) || 'Своя модель';
   $('product-name').textContent = name;
+  box.hidden = item.id === 'sambia';
+  if (box.hidden) return;
   if (!source) {
     box.replaceChildren(node('p', 'photo-empty', view || item.id !== 'custom' ? 'Фото не добавлено' : 'Можно добавить фото своей вещи ниже.'));
     return;
@@ -641,11 +643,41 @@ function showProductPhoto(item) {
   box.replaceChildren(img);
 }
 
+// Reuse the published reports so the fitting room and direct card show the same text.
+let sambiaReports;
+async function showSambiaReports(box) {
+  const section = node('div');
+  const invite = makeLink('У меня другая куртка', wristReportUrl({gloves:catalogue.sambia.label}));
+  invite.className = 'join-link';
+  invite.target = '_blank';
+  invite.rel = 'noreferrer';
+  invite.id = 'gear-wrist-report';
+  section.append(invite);
+  box.append(makeLink(catalogue.sambia.credit, catalogue.sambia.source), section);
+  try {
+    sambiaReports ??= fetch('./index.html?v=sambia-jackets').then(async response => {
+      if (!response.ok) throw Error('Card unavailable');
+      const template = document.createElement('template');
+      template.innerHTML = await response.text();
+      const reports = template.content.querySelector('#held-sambia .sambia-jackets');
+      if (!reports) throw Error('Reports unavailable');
+      return reports;
+    });
+    const reports = await sambiaReports;
+    if (!section.isConnected) return;
+    const copy = reports.cloneNode(true);
+    copy.querySelector('.join-link').id = 'gear-wrist-report';
+    section.replaceChildren(copy);
+  } catch {
+    sambiaReports = null; // Keep the direct links and retry when the card opens again.
+  }
+}
+
 function notes(item,full) {
   showProductPhoto(item);
   drawSlot(document.querySelector('[data-slot="'+activeSlot+'"]'), activeSlot, item, true);
   const info = catalogue[item.id];
-  $('product-note').textContent = info?.note || '';
+  $('product-note').textContent = item.id === 'sambia' ? '' : info?.note || '';
   const box=$('item-notes'); box.replaceChildren();
   if (full) {
     box.append(node('p','',colorName(item.color,activeSlot)));
@@ -653,6 +685,10 @@ function notes(item,full) {
   }
   if (!full && item.id==='custom' && item.photo) {
     box.append(node('p','','Цвет меняется на персонаже. На фото — исходная расцветка.'));
+  }
+  if (item.id === 'sambia') {
+    showSambiaReports(box);
+    return;
   }
   if (activeSlot === 'gloves' || activeSlot === 'jacket') {
     const link = makeLink('Рассказать о посадке на запястье', wristReportUrl());
@@ -670,7 +706,7 @@ function notes(item,full) {
     box.append(makeLink('Фото · TripleClamp Moto','https://tripleclampmoto.eu/products/five-rfx1-leather-gloves'));
     box.append(document.createElement('br'));
   }
-  box.append(makeLink(['rfx1','stunt','sambia'].includes(item.id) ? info.credit : (info.review ? 'Фото · ' : 'Описание и фото · ')+info.credit,info.source));
+  box.append(makeLink(['rfx1','stunt'].includes(item.id) ? info.credit : (info.review ? 'Фото · ' : 'Описание и фото · ')+info.credit,info.source));
 }
 function fittedGear() {
   const gear = {...character.gear, [activeSlot]:fitting};
