@@ -8,7 +8,7 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=share-in-place"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=outer-notes"><script src="./builder.js?v=same-rfx1" defer></script>
+<link rel="stylesheet" href="./builder.css?v=share-in-place"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=cuff-fit"><script src="./builder.js?v=cuff-fit" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
@@ -71,6 +71,7 @@
   <use id="triumph-overlay" href="#triumph-base" clip-path="url(#triumph-panels)" filter="url(#triumph-paint)" visibility="hidden"/>
  </svg>
  <clipPath id="boot-shaft"><rect width="384" height="855"/></clipPath>
+ <clipPath id="sleeve-ends"><path d="M0 431h98v58H0z M285 431h99v58h-99z"/></clipPath>
  <g id="starter-doll">
   <g id="starter-helmet-paint"><svg id="starter-helmet" width="384" height="1024" viewBox="0 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
   <g id="starter-pants-paint"><svg id="starter-pants" width="384" height="1024" viewBox="1536 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
@@ -78,7 +79,9 @@
   <g id="starter-boots-paint"><svg id="starter-boots" width="384" height="1024" viewBox="1152 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
   <g id="starter-gloves-paint"><svg id="starter-gloves" width="384" height="1024" viewBox="768 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
   <g id="starter-cuff-paint"><svg id="starter-cuff" width="384" height="1024" viewBox="1920 0 384 1024" overflow="hidden"><use href="#starter-texture"/></svg></g>
+  <g id="sleeves-down" visibility="hidden" transform="translate(0 -128) scale(1 1.30)"><g clip-path="url(#sleeve-ends)"><use href="#starter-jacket-paint"/></g></g>
  </g>
+ <clipPath id="classic-sleeve-ends"><path d="m72 266 47-7 3 31-36 10z m184 8 25-8 9 35-24 10z"/></clipPath>
  <clipPath id="cuff-length"><path id="cuff-mask"/></clipPath>
  <filter id="bike-paint" color-interpolation-filters="sRGB"><feColorMatrix id="bike-matrix" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
  </defs>
@@ -91,8 +94,9 @@
  <g id="rider-position" visibility="hidden"><g id="mannequin" clip-path="url(#shape-person)">
  <image id="base-art" href="./rider.webp" width="622" height="752"/>
  <g clip-path="url(#shape-helmet)"><use href="#base-art" filter="url(#tint-helmet)"/></g><g clip-path="url(#shape-jacket)"><use href="#base-art" filter="url(#tint-jacket)"/></g><g clip-path="url(#shape-pants)"><use href="#base-art" filter="url(#tint-pants)"/></g><g clip-path="url(#glove-panels)"><use href="#base-art" filter="url(#tint-gloves)" clip-path="url(#cuff-length)"/></g><g clip-path="url(#shape-boots)"><use href="#base-art" filter="url(#tint-boots)"/></g><g clip-path="url(#shape-visor)"><use href="#base-art"/></g>
+ <g id="classic-sleeves-down" visibility="hidden" transform="translate(3 18)"><use href="#base-art" clip-path="url(#classic-sleeve-ends)"/></g>
  </g></g></svg><div id="slots" class="slots"></div></div>
- <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p><div class="join" id="guest-start" hidden><a class="join-link" href="./build.html">Хочу свою Оружейную</a></div><div class="edit-only finish"><button type="button" class="primary" id="finish" aria-controls="share-panel">Поделиться персонажем <span aria-hidden="true">›</span></button></div><p class="draft-note edit-only" id="draft-note" role="status"></p></figure>
+ <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p><div class="join" id="guest-start" hidden><a id="guest-entry" class="join-link" href="./build.html">Хочу свою Оружейную</a></div><div class="edit-only finish"><button type="button" class="primary" id="finish" aria-controls="share-panel">Поделиться персонажем <span aria-hidden="true">›</span></button></div><p class="draft-note edit-only" id="draft-note" role="status"></p></figure>
       <aside class="satchel" aria-label="Экипировка и аксессуары">
        <section class="inventory-list" aria-labelledby="rack-title"><h2 id="rack-title">Надето</h2><div id="item-rack"></div></section>
         <div class="gear-inspector">
@@ -133,6 +137,49 @@
       </div>
  </section>
 
+ <dialog id="pair-dialog" aria-labelledby="pair-title">
+  <div class="dialog-heading"><h2 id="pair-title">Примерка на запястье</h2><button type="button" class="dismiss" aria-label="Закрыть примерку">×</button></div>
+  <p class="pair-models">FIVE RFX1 <span>×</span> LS2 Apex</p>
+  <figure class="pair-figure">
+   <svg id="pair-art" viewBox="0 0 440 170" role="img" aria-labelledby="pair-art-title">
+    <title id="pair-art-title">Схема положения манжеты</title>
+    <defs>
+     <pattern id="sleeve-weave" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#353e40"/><path d="M-1 1l2-2m-1 6 5-5m-1 6 2-2" stroke="#566163" stroke-width=".8"/></pattern>
+     <pattern id="cuff-carbon" width="7" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)"><rect width="7" height="6" fill="#20282a"/><path d="M0 2h4m0 3h3" stroke="#566063" stroke-width="2"/></pattern>
+     <linearGradient id="glove-leather" x2=".3" y2="1"><stop stop-color="#565e60"/><stop offset=".4" stop-color="#252d31"/><stop offset="1" stop-color="#101518"/></linearGradient>
+     <g id="apex-sleeve">
+      <path d="M-20 21Q60 22 118 38L185 53 219 65Q228 89 218 110L163 119 72 131-20 146Z" fill="url(#sleeve-weave)" stroke="#101719" stroke-width="3"/>
+      <path d="M-10 42Q72 42 131 60L207 74M-4 122Q95 117 142 103" fill="none" stroke="#78827e" stroke-width="2"/>
+      <path d="m27 112 105-16 47-14 8 4-55 18-101 15z" fill="#1d2526" stroke="#929a90"/>
+      <path d="m134 99 15-2-2 4-15 2z" fill="#c4c3b5"/>
+      <path d="m196 59 20 5q13 23 3 48l-19 3q9-30-4-56z" fill="#30383a" stroke="#77817d" stroke-width="2"/>
+      <path d="m207 65q11 24 3 44" fill="none" stroke="#a29d88" stroke-dasharray="2 3"/>
+     </g>
+     <g id="rfx-glove">
+      <path d="M146 43q45 3 73 14l43 6 44-4q15-2 29 0l63 12q10 3 7 11-2 5-11 4l-37-5 49 14q10 4 6 11-3 5-11 3l-48-12 49 17q9 4 4 11-3 4-10 2l-50-16 38 16q8 4 4 10-3 5-12 1l-42-15-38-8 21 19q8 9 2 15-5 5-14-2l-33-21-45-16-37-1-43 3q-13-30-1-69Z" fill="url(#glove-leather)" stroke="#101719" stroke-linejoin="round" stroke-width="3"/>
+      <path d="M147 42q38 2 77 15l5 47-82 10q-13-33 0-72z" fill="var(--pair-panel, #d5d8cf)" stroke="#101517" stroke-width="3"/>
+      <path d="m154 55 45 8 12 20-11 12-46 6q-9-23 0-46z" fill="url(#cuff-carbon)" stroke="#7a8280" stroke-width="2"/>
+      <path d="m222 60 13 1 12 45-15 2z" fill="#171c1e" stroke="#8a9088"/>
+      <path d="m248 68 40-3 20 2-5 15-17 7-31-3z" fill="var(--pair-panel, #d5d8cf)" stroke="#141a1c" stroke-width="2"/>
+      <path d="M293 68q9-12 18-6l6 14-6 10-14-3z M314 66q8-9 15-3l6 13-5 8-12-4z M333 68q6-6 12 1l5 9-6 5-8-5z" fill="url(#cuff-carbon)" stroke="#858f8c" stroke-width="1.5"/>
+      <path d="m355 73 27 5m-28 11 32 8m-34 6 30 10m-41 4 28 11m-66-28q17 2 35 9" stroke="#939692" stroke-width="2" fill="none"/>
+      <path d="m151 48 65 14m-64 45 59-6" stroke="#898882" fill="none" stroke-dasharray="2 3"/>
+     </g>
+    </defs>
+    <g transform="rotate(-6 220 85)"><use href="#apex-sleeve"/><use href="#rfx-glove"/><use class="sleeve-on-top" href="#apex-sleeve"/></g>
+   </svg>
+   <figcaption id="pair-description" aria-live="polite"></figcaption>
+  </figure>
+  <fieldset id="pair-switch"><legend>Положение манжеты</legend>
+   <label><input type="radio" name="cuff-side" value="over">Поверх рукава</label>
+   <label><input type="radio" name="cuff-side" value="under">Под рукав</label>
+  </fieldset>
+  <p class="pair-account">У Вадима длинная манжета RFX1 размера L/10 налезла поверх рукава его LS2 Apex. <a href="/moto/five-rfx1/">Первые две поездки</a></p>
+  <div class="pair-actions">
+   <button type="button" class="primary" id="pair-wear">Надеть пару</button><a class="primary" id="pair-remix" hidden>Примерить эту пару</a>
+   <button type="button" class="text-button" id="pair-custom">Указать свою куртку</button>
+  </div>
+ </dialog>
  <dialog id="bike-dialog" aria-labelledby="bike-heading"><form id="bike-form">
   <div class="dialog-heading"><h2 id="bike-heading">Мой мотоцикл</h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
   <label class="field">Марка и модель<input id="bike-input" maxlength="72" list="bike-models" placeholder="Например, Honda CBF600SA"></label>

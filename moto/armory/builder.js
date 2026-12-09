@@ -34,6 +34,10 @@ const catalogue = {
     note:'Сетка на груди и спине ловит встречный ветер.',
     photo:'https://cdn.shopify.com/s/files/1/0664/7912/8749/files/091224093554_83598068083073533.jpg?v=1770645837&width=240',
     source:'https://revitsport.com/en-us/products/en-motorcycle-jacket-eclipse-2-black', credit:'REV’IT!' },
+  apex: { slot:'jacket', label:'LS2 Apex', tones:['black'],
+    note:'Рукава скроены с изгибом под посадку за рулём.',
+    photo:'https://static.ls2helmets.com/items/processed/64270W0107/gray/webp/64270W01071726149787_900.webp',
+    source:'https://ls2helmets.com/apparel/jackets/apex', credit:'LS2' },
   rfx1: { slot:'gloves', label:'FIVE RFX1', tones:['bw','black'], cuff:'long', photo:'./gloves.webp',
     note:'Козья кожа на ладони, карбон на манжете.',
     source:'/moto/five-rfx1/', credit:'Первые две поездки в FIVE RFX1' },
@@ -65,6 +69,11 @@ let view = false;
 let activeSlot = null;
 let fitting = null;
 let bikeFit = null;
+let pairFit = null;
+let companionGloves = null;
+const isApexPair = gear => gear.gloves?.id === 'rfx1' && gear.jacket?.id === 'apex';
+const cuffSide = jacket => jacket?.cuffSide === 'under' ? 'under' : 'over';
+const pairLink = gear => './build.html?try=apex&rfx1='+gear.gloves.color+'&cuff='+cuffSide(gear.jacket);
 let photoJob = 0;
 
 const pictureOf = (item, fullSize = false) => {
@@ -193,8 +202,12 @@ function renderScene() {
   const generic = bike && !portrait ? ' · типовой силуэт' : '';
   $('bike-name').textContent = bike ? model + generic + (demo && !bikeFit ? ' · пример' : '') : 'Мотоцикл не выбран';
   if (!bikeFit && character.bike) $('bike-choice').textContent = model + generic;
+  const gear = pairFit ? {...character.gear, ...pairFit.gear} : fitting ? fittedGear() : character.gear;
+  const sleevesDown = isApexPair(gear) && cuffSide(gear.jacket) === 'under';
+  $('sleeves-down').setAttribute('visibility', sleevesDown ? 'visible' : 'hidden');
+  $('classic-sleeves-down').setAttribute('visibility', sleevesDown ? 'visible' : 'hidden');
   for (const slot of slots) {
-    const item = fitting && activeSlot===slot ? fitting : character.gear[slot];
+    const item = gear[slot];
     if (starter) {
       drawStarterLayer(slot, item);
       if (slot === 'gloves') drawStarterLayer('cuff', item?.cuff === 'long' ? item : null);
@@ -332,6 +345,17 @@ function drawSlot(card, slot, item, trying = false) {
   card.replaceChildren(picture(slot, item), line);
   const callout = card.nextElementSibling;
   callout.textContent = catalogue[item?.id]?.note || '';
+  if (slot === 'gloves' && item?.id === 'rfx1' && !trying) {
+    const paired = isApexPair(character.gear);
+    const prompt = paired ? (cuffSide(character.gear.jacket) === 'under' ? 'Манжета под рукавом LS2 Apex.' : 'Манжета поверх рукава LS2 Apex.')
+      : 'Манжету поверх рукава или под него?';
+    const content = node('span', '', prompt);
+    const action = makeButton(paired ? 'Рассмотреть манжету' : 'Примерить с курткой', 'pair-invite',
+      () => openPair(item.color, cuffSide(character.gear.jacket)));
+    action.setAttribute('aria-haspopup','dialog');
+    content.append(action);
+    callout.replaceChildren(content);
+  }
   if (callout.textContent) card.setAttribute('aria-describedby', callout.id);
   else card.removeAttribute('aria-describedby');
 }
@@ -366,6 +390,11 @@ function renderPage() {
   renderRack();
   renderGuide();
   $('guest-start').hidden=!view;
+  if (view) {
+    const pair = isApexPair(character.gear);
+    $('guest-entry').href = pair ? pairLink(character.gear) : './build.html';
+    $('guest-entry').textContent = pair ? 'Примерить эту пару' : 'Хочу свою Оружейную';
+  }
   hideShare();
   const sharePanel=$('share-panel');
   sharePanel.classList.toggle('share-flyout', !view);
@@ -386,6 +415,7 @@ function pack(profile) {
   const photos=[];
   const gear=slots.map(slot=>{
     const g=profile.gear[slot]; if(!g) return null;
+    if(g.id==='apex' && cuffSide(g)==='under') return [g.id,g.color,'under'];
     if(g.id!=='custom') return [g.id,g.color];
     const row=['custom',g.color,g.name,g.cuff];
     if(g.photo) {
@@ -427,6 +457,7 @@ function unpack(hash) {
     const slot=slots[i];
     if(!Array.isArray(row) || !(row[0]==='custom' || bySlot(slot).includes(row[0])) || !availableColors(row[0]).includes(row[1])) throw Error('gear');
     const g=newGear(row[0]); g.color=row[1];
+    if(g.id==='apex' && row[2]==='under') g.cuffSide='under';
     if(g.id==='custom'){
       g.name=clean(row[2],64); if(!g.name) throw Error('name');
       g.cuff=row[3]==='long'?'long':'short';
@@ -494,6 +525,13 @@ function equipMatchingRfx1() {
   const color = url.searchParams.get('rfx1');
   if (!catalogue.rfx1.tones.includes(color)) return;
 
+  if (url.searchParams.get('try') === 'apex') {
+    const side = url.searchParams.get('cuff') === 'under' ? 'under' : 'over';
+    for (const key of ['try','cuff','rfx1']) url.searchParams.delete(key);
+    history.replaceState(history.state, '', url);
+    guideStep = null;
+    return {color, side};
+  }
   // Consume the entry link once so reloading won't undo a later glove change.
   url.searchParams.delete('rfx1');
   history.replaceState(history.state, '', url);
@@ -510,7 +548,8 @@ function equipMatchingRfx1() {
 
 function route() {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
-  fitting=null; bikeFit=null; activeSlot=null;
+  fitting=null; bikeFit=null; activeSlot=null; pairFit=null; companionGloves=null;
+  let requestedPair;
   guideStep=null; guideDialog=null;
   const hash=location.hash, state=history.state;
   view=Boolean(hash);
@@ -546,7 +585,7 @@ function route() {
         if (state?.draft) character.showDemoBike=state.showDemoBike ?? !character.bike;
         draftId=crypto.randomUUID();
       }
-      equipMatchingRfx1();
+      requestedPair = equipMatchingRfx1();
     }
   } catch {
     character=fresh(); view=false; draftId=crypto.randomUUID();
@@ -554,6 +593,7 @@ function route() {
     $('route-error').hidden=false;
   }
   renderPage();
+  if (requestedPair) openPair(requestedPair.color, requestedPair.side, true);
 }
 
 $('resume-list').addEventListener('change',()=>{
@@ -613,7 +653,13 @@ function notes(item,full) {
   }
   box.append(makeLink(['rfx1','stunt'].includes(item.id) ? info.credit : (info.review ? 'Фото · ' : 'Описание и фото · ')+info.credit,info.source));
 }
+function fittedGear() {
+  const gear = {...character.gear, [activeSlot]:fitting};
+  if (companionGloves && activeSlot === 'jacket') gear.gloves = companionGloves.gloves;
+  return gear;
+}
 function renderFitting() {
+  $('wear').textContent = companionGloves && activeSlot === 'jacket' ? 'Надеть куртку и RFX1' : 'Надеть';
   const custom=fitting.id==='custom';
   $('unequip').hidden = character.gear[activeSlot]?.id !== fitting.id;
   $('custom-fields').hidden=!custom;
@@ -676,6 +722,7 @@ function openGear(slot, itemId = null, rackKey = null) {
   }
   ++photoJob;
   $('wear').disabled=false;
+  if (slot !== 'jacket') companionGloves = null;
   activeSlot=slot;
   rackOpener=rackKey;
   const current=character.gear[slot];
@@ -723,7 +770,9 @@ $('gear-form').addEventListener('submit',event=>{
     fitting.name=clean($('custom-name').value,64);
     if(!fitting.name){ $('custom-name').setCustomValidity('Введи название модели.'); $('custom-name').reportValidity(); return; }
   }
-  character.gear[activeSlot]={...fitting}; updateDraft(); advanceGuide('gear'); $('gear-dialog').close();
+  if (companionGloves?.fromLink) preserveOutfitBeforePair(companionGloves.gloves, fitting);
+  character.gear = fittedGear();
+  updateDraft(); advanceGuide('gear'); $('gear-dialog').close();
 });
 $('custom-name').addEventListener('input',()=>{
   const input=$('custom-name');
@@ -739,7 +788,7 @@ $('glove-length').addEventListener('change',()=>{ fitting.cuff=$('glove-length')
 $('unequip').addEventListener('click',()=>{ delete character.gear[activeSlot]; updateDraft(); $('gear-dialog').close(); });
 gearDialog.addEventListener('close',()=>{
   if (gearDialog.open) return;
-  const closedSlot=activeSlot; photoJob++; fitting=null; activeSlot=null; $('wear').disabled=false; $('custom-name').setCustomValidity(''); renderPage();
+  const closedSlot=activeSlot; photoJob++; companionGloves=null; fitting=null; activeSlot=null; $('wear').disabled=false; $('custom-name').setCustomValidity(''); renderPage();
   const opener = rackOpener ? document.querySelector('[data-item="'+rackOpener+'"]') : null;
   rackOpener = null;
   if(closedSlot && !$('bike-dialog').open) (opener || document.querySelector('[data-slot="'+closedSlot+'"]'))?.focus({preventScroll:true});
@@ -794,6 +843,68 @@ $('upload').addEventListener('change',async()=>{
 });
 $('remove-photo').addEventListener('click',()=>{ ++photoJob; $('wear').disabled=false; fitting.photo=''; $('upload').value=''; setFileFeedback(); notes(fitting,false); });
 
+function openPair(color, side, fromLink = false) {
+  if (gearDialog.open) gearDialog.close();
+  pairFit = {fromLink, gear:{
+    gloves:{...newGear('rfx1'), color},
+    jacket:{...newGear('apex'), cuffSide:side}
+  }};
+  $('pair-wear').hidden = view;
+  $('pair-remix').hidden = !view;
+  $('pair-custom').hidden = view;
+  renderPair();
+  $('pair-dialog').showModal();
+}
+
+function renderPair() {
+  const {gloves, jacket} = pairFit.gear;
+  const side = cuffSide(jacket);
+  $('pair-art').dataset.color = gloves.color;
+  $('pair-art').dataset.side = side;
+  $('pair-art-title').textContent = 'Схема: '+(side === 'over' ? 'край перчатки поверх рукава' : 'рукав закрывает манжету перчатки');
+  $('pair-description').textContent = side === 'over' ? 'Схема · край перчатки закрывает рукав.'
+    : 'Схема · край рукава закрывает манжету. Посадку стоит проверить на своей куртке.';
+  for (const radio of $('pair-switch').querySelectorAll('input')) radio.checked = radio.value === side;
+  $('pair-remix').href = pairLink(pairFit.gear);
+  renderScene();
+}
+
+$('pair-switch').addEventListener('change', event => {
+  if (!pairFit) return;
+  pairFit.gear.jacket.cuffSide = event.target.value;
+  renderPair();
+});
+function preserveOutfitBeforePair(nextGloves, nextJacket) {
+  const {gloves, jacket} = character.gear;
+  if ((gloves && (gloves.id !== nextGloves.id || gloves.color !== nextGloves.color)) ||
+      (jacket && (jacket.id !== nextJacket.id || cuffSide(jacket) !== cuffSide(nextJacket) || jacket.name !== nextJacket.name))) {
+    draftId = crypto.randomUUID();
+    lastStored = null;
+  }
+}
+$('pair-wear').addEventListener('click', () => {
+  if (view || !pairFit) return;
+  if (pairFit.fromLink) preserveOutfitBeforePair(pairFit.gear.gloves, pairFit.gear.jacket);
+  Object.assign(character.gear, pairFit.gear);
+  updateDraft();
+  advanceGuide('gear');
+  $('pair-dialog').close();
+});
+$('pair-custom').addEventListener('click', () => {
+  if (view || !pairFit) return;
+  $('pair-dialog').close('custom');
+});
+$('pair-dialog').addEventListener('close', () => {
+  if ($('pair-dialog').open || !pairFit) return;
+  const custom = $('pair-dialog').returnValue === 'custom';
+  $('pair-dialog').returnValue = '';
+  if (custom && !view) companionGloves = {gloves:pairFit.gear.gloves, fromLink:pairFit.fromLink};
+  pairFit = null;
+  renderPage();
+  if (custom && !view) openGear('jacket','custom');
+  else (document.querySelector('.pair-invite') || document.querySelector('[data-slot="gloves"]'))?.focus({preventScroll:true});
+});
+
 function bikeColors() {
   drawColors($('bike-colors'),paints,bikeFit.color,value=>{bikeFit.color=value; bikeColors(); renderScene();});
 }
@@ -843,7 +954,7 @@ function sharedProfile() {
     return null;
   }
   // Snapshot the visible fitting without equipping it in the local draft.
-  return {...character, gear:{...character.gear,[activeSlot]:fitting}};
+  return {...character, gear:fittedGear()};
 }
 
 async function copyShareLink(manual) {
