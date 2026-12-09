@@ -9,8 +9,10 @@
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
 <link rel="stylesheet" href="./builder.css?v=model-thumbnails"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=sambia-cuff">
-<script src="./gear-catalogue.js?v=sambia-photo" defer></script>
-<script src="./gear-names.js?v=model-search" defer></script><script src="./builder.js?v=sambia-photo" defer></script>
+<link rel="stylesheet" href="./rider-stats.css?v=1">
+<script src="./gear-catalogue.js?v=rider-stats" defer></script>
+<script src="./rider-stats.js?v=1" defer></script>
+<script src="./gear-names.js?v=model-search" defer></script><script src="./builder.js?v=rider-stats" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
@@ -100,6 +102,12 @@
  </g></g></svg><div id="slots" class="slots"></div></div>
  <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p><div class="join" id="guest-start" hidden><a id="guest-entry" class="join-link" href="./build.html">Хочу свою Оружейную</a></div><button class="text-button edit-only" id="wrist-near" aria-haspopup="dialog" type="button" hidden>Как перчатки сидят с курткой?</button><div class="edit-only finish"><button type="button" class="primary" id="finish" aria-controls="share-panel">Поделиться персонажем <span aria-hidden="true">›</span></button></div><p class="draft-note edit-only" id="draft-note" role="status"></p></figure>
       <aside class="satchel" aria-label="Экипировка и аксессуары">
+       <div id="stats-home">
+         <section class="rider-stats" id="rider-stats" aria-labelledby="stats-title">
+           <h2 id="stats-title">Характеристики райдера</h2>
+           <div class="stats-body" aria-live="polite"></div>
+         </section>
+       </div>
        <section class="inventory-list" aria-labelledby="rack-title"><h2 id="rack-title">Надето</h2><div id="item-rack"></div></section>
         <div class="gear-inspector">
          <dialog id="gear-dialog" aria-labelledby="dialog-title"><form id="gear-form">
@@ -110,6 +118,9 @@
            </div>
            <div id="detail">
              <h3 id="product-name" tabindex="-1"></h3>
+             <div id="fitting-stats" class="stats-with-rider">
+               <svg class="stats-doll" viewBox="0 0 384 1024" aria-hidden="true"><use href="#starter-doll"/></svg>
+             </div>
              <p class="gear-note" id="product-note"></p>
              <div id="product-photo"></div>
              <details id="sambia-reviews" hidden>
@@ -120,7 +131,7 @@
            <div id="fitting-row"><svg id="fitting-preview" role="img" aria-label="Примерка на персонаже" width="96" height="88"><use id="fitting-model" href="#mannequin"/></svg>
            <fieldset class="colors" id="gear-colors"><legend>Расцветка</legend><div id="color-options"></div></fieldset></div>
            <fieldset id="model-choices"><legend>Модель</legend><div id="gear-options" class="options"></div></fieldset>
-           <label class="field" id="length-field" hidden>Манжета<select id="glove-length"><option value="short">Короткая</option><option value="long">Длинная</option></select></label>
+           <label class="field" id="length-field" hidden>Манжета<select id="glove-length"><option value="">Не указана</option><option value="short">Короткая</option><option value="long">Длинная</option></select></label>
            <div id="photos" hidden><label class="field">Фото своей вещи <small>по желанию</small><input id="upload" type="file" accept="image/*"></label>
             <div class="file-feedback"><img id="local-photo" alt="Миниатюра вещи" width="48" height="48" hidden><span id="file-status" role="status"></span><button type="button" id="remove-photo" class="text-button" hidden>Убрать фото</button></div>
            </div>
@@ -200,6 +211,7 @@
    </svg>
    <figcaption id="pair-description" aria-live="polite"></figcaption>
   </figure>
+  <div id="pair-stats"></div>
   <fieldset id="pair-switch"><legend>Положение манжеты</legend>
    <label><input type="radio" name="cuff-side" value="over">Поверх рукава</label>
    <label><input type="radio" name="cuff-side" value="under">Под рукав</label>

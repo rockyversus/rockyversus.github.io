@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="./armory.css?v=same-rfx1">
   <link rel="stylesheet" href="./gear-slots.css?v=body-layout">
   <link rel="stylesheet" href="./rider-sheet.css?v=item-pages">
+  <link rel="stylesheet" href="./rider-stats.css?v=1">
+  <script src="./gear-catalogue.js?v=rider-stats" defer></script>
+  <script src="./rider-stats.js?v=1" defer></script>
   <script>
     // Previously shared product links used an anchor on the rider's profile.
     function openLegacyItem() {
@@ -104,6 +107,12 @@
     </div>
       </figure>
       <aside class="satchel" aria-label="Экипировка и аксессуары">
+        <div id="stats-home">
+          <section class="rider-stats" data-worn-gloves="rfx1" aria-labelledby="stats-title">
+            <h2 id="stats-title">Характеристики райдера</h2>
+            <div class="stats-body"><noscript>FIVE RFX1 · длинная манжета, ладонь из козьей кожи.</noscript></div>
+          </section>
+        </div>
         <section class="inventory-list" aria-labelledby="rack-title"><h2 id="rack-title">Надето</h2>
           <a class="rack-item is-equipped" href="#five-rfx1" data-category="gloves"><span class="rack-icon" aria-hidden="true"></span><span class="rack-lines"><b>FIVE RFX1</b><small>Перчатки</small></span></a>
         </section>

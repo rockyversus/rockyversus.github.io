@@ -1,0 +1,42 @@
+#stats-home { min-width: 0; margin: 0 0 .7rem; }
+#stats-home:not(:has(.rider-stats)), #pair-stats:not(:has(.rider-stats)), #fitting-stats:not(:has(.rider-stats)) { display: none; }
+.rider-stats {
+  min-width: 0; padding: .75rem .8rem; border: 1px solid #596963; border-radius: .24rem;
+  background: #10282b; color: #eee5d3; font: .84rem/1.34 Arial,sans-serif; overflow-wrap: anywhere;
+}
+.rider-stats h2 { margin: 0; color: #eed5a5; font: bold 1.04rem/1.15 Georgia,serif; letter-spacing: 0; }
+.rider-stats.is-comparing { border-color: #aa8e59; }
+.rider-stats .stats-mode { margin: .48rem 0 .18rem; color: #bacac4; font-size: .75rem; }
+.rider-stats .stats-models { margin: .2rem 0 .5rem; color: #fff0d0; font: 600 .86rem/1.35 Arial,sans-serif; }
+.rider-stats dl { margin: .4rem 0 0; }
+.rider-stats dl > div { border-top: 1px solid #354d4c; padding: .32rem 0; }
+.rider-stats dt { color: #becbc7; font-size: .77rem; }
+.rider-stats dd { margin: .12rem 0 0; }
+.rider-stats .stat-old, .rider-stats .stat-unknown { color: #b5c1bc; font-weight: normal; }
+.rider-stats .stat-arrow { color: #cfb37e; }
+.rider-stats.is-comparing .stat-value { color: #ffe0a4; }
+.rider-stats .stats-message { margin: .5rem 0 .15rem; color: #d3dcd5; }
+.rider-stats details { margin-top: .2rem; }
+.rider-stats summary { width: fit-content; padding: .48rem 0; cursor: pointer; color: #e2c692; }
+.rider-stats .stats-sources { font-size: .76rem; }
+.rider-stats .stats-sources summary { color: #bbc9c3; }
+.rider-stats .stats-sources p { margin: .25rem 0; }
+.rider-stats .stats-sources a { display: block; width: fit-content; padding: .3rem 0; color: #f1cf8e; }
+.stats-with-rider:has(.rider-stats) {
+  display: grid; grid-template-columns: minmax(0,1fr) clamp(3rem,14vw,5.5rem);
+  align-items: start; margin-block: .5rem; border: 1px solid #9b8459; border-radius: .24rem; background: #10282b;
+}
+.stats-with-rider .rider-stats { grid-area: 1 / 1; border: 0; background: none; padding: .6rem .65rem; }
+.stats-with-rider .stats-doll {
+  grid-area: 1 / 2; width: 100%; height: auto; max-height: 10.5rem; margin-top: .5rem;
+  background: radial-gradient(ellipse at 50% 85%,#243a3a,transparent 70%);
+}
+#pair-stats .rider-stats { margin-block: .7rem; }
+@media (min-width: 72rem) {
+  .character-window:has(#stats-home) {
+    grid-template-areas: "heading heading heading" "setup rider bench" "stats rider bench"
+      "guide rider bench" "worn rider bench" ". rider bench";
+    grid-template-rows: auto auto auto auto auto 1fr;
+  }
+  #stats-home { grid-area: stats; }
+}

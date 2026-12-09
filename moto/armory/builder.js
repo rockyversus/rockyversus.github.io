@@ -12,7 +12,6 @@ const parts = { helmet: 'Шлем', jacket: 'Куртка', gloves: 'Перча�
 const gearQuestions = { helmet:'Какой у тебя шлем?', jacket:'Какая у тебя куртка?', gloves:'Какие у тебя перчатки?', boots:'Какие у тебя ботинки?', pants:'Какие у тебя штаны?' };
 // The stored order is part of the v1 share-link format.
 const slots = Object.keys(parts);
-const displayOrder = ['helmet', 'jacket', 'gloves', 'pants', 'boots'];
 const types = { road: 'Дорожный', adventure: 'Турэндуро', sport: 'Спортивный' };
 const paints = ['black', 'white', 'red', 'blue', 'green'];
 const colors = {
@@ -27,7 +26,7 @@ const clean = (value, max) => typeof value === 'string' ? value.trim().slice(0,m
 const isKey = (object, key) => typeof key === 'string' && Object.hasOwn(object,key);
 const labelOf = gear => catalogue[gear.id]?.label || gear.name;
 const availableColors = id => catalogue[id]?.tones || Object.keys(colors);
-const newGear = id => ({ id, name:'', color:availableColors(id)[0], cuff:catalogue[id]?.cuff || 'short', photo:'' });
+const newGear = id => ({ id, name:'', color:availableColors(id)[0], cuff:catalogue[id]?.cuff || null, photo:'' });
 const colorName = (tone, slot) => {
   if (slot==='jacket') return {black:'Чёрная',white:'Белая',red:'Красная',blue:'Синяя',green:'Зелёная',bw:'Чёрно-белая'}[tone];
   if (!['gloves','boots','pants'].includes(slot)) return colors[tone][0];
@@ -125,6 +124,23 @@ function drawStarterLayer(slot, item) {
   $('starter-'+slot+'-paint').setAttribute('filter', item && item.color !== 'black' ? 'url(#tint-'+tintSlot+')' : 'none');
 }
 
+function updateRiderStats(gear) {
+  let comparedSlots = [];
+  if (pairFit) comparedSlots = ['jacket','gloves'];
+  else if (fitting) comparedSlots = companionGloves && activeSlot === 'jacket' ? ['jacket','gloves'] : [activeSlot];
+  const nearDetail = (fitting || (view && activeSlot)) && !wideFitting.matches;
+  const mount = $(pairFit ? 'pair-stats' : nearDetail ? 'fitting-stats' : 'stats-home');
+  const panel = $('rider-stats');
+  if (panel.parentElement !== mount) mount.append(panel);
+  riderStats.render(panel, character.gear, gear, comparedSlots);
+  if (mount.id === 'fitting-stats') {
+    const doll = mount.querySelector('svg');
+    const classic = character.avatar === 'classic';
+    doll.setAttribute('viewBox', classic ? '35 0 290 750' : '0 0 384 1024');
+    doll.querySelector('use').setAttribute('href', classic ? '#mannequin' : '#starter-doll');
+  }
+}
+
 function renderScene() {
   if (!view) hideShare();
   const demo = !character.bike && character.showDemoBike;
@@ -174,6 +190,7 @@ function renderScene() {
   $('bike-name').textContent = bike ? model + generic + (demo && !bikeFit ? ' · пример' : '') : 'Мотоцикл не выбран';
   if (!bikeFit && character.bike) $('bike-choice').textContent = model + generic;
   const gear = pairFit ? {...character.gear, ...pairFit.gear} : fitting ? fittedGear() : character.gear;
+  updateRiderStats(gear);
   const sleevesDown = isApexPair(gear) && cuffSide(gear.jacket) === 'under';
   $('sleeves-down').setAttribute('visibility', sleevesDown ? 'visible' : 'hidden');
   $('classic-sleeves-down').setAttribute('visibility', sleevesDown ? 'visible' : 'hidden');
@@ -188,7 +205,7 @@ function renderScene() {
     $('tint-'+slot).querySelectorAll('feComponentTransfer > *').forEach((channel,i)=>{
       channel.setAttribute('tableValues',tints[tone].map(v=>(v*gains[i]).toFixed(3)).join(' '));
     });
-    if (slot==='gloves') $('cuff-mask').setAttribute('d',item?.cuff==='short' ? 'M75 315l82-18v105H75z M250 341l60-12v76h-60z' : 'M0 0h622v752H0z');
+    if (slot==='gloves') $('cuff-mask').setAttribute('d',item && item.cuff!=='long' ? 'M75 315l82-18v105H75z M250 341l60-12v76h-60z' : 'M0 0h622v752H0z');
   }
 }
 function rackRow(slot, item, equipped, key) {
@@ -211,7 +228,7 @@ function renderRack() {
   const wornRack = $('item-rack'), options = $('catalogue-rack');
   wornRack.replaceChildren();
   options.replaceChildren();
-  for (const slot of displayOrder) {
+  for (const slot of gearDisplayOrder) {
     const worn = character.gear[slot];
     if (worn) wornRack.append(rackRow(slot, worn, true, 'worn-'+slot));
     if (view) continue;
@@ -357,7 +374,7 @@ function renderPage() {
   $('resume').textContent = justRfx1 ? 'Продолжить с моими FIVE RFX1' : 'Продолжить сборку';
   $('gear-count').setAttribute('aria-label','Указано моделей: '+filled.length+' из '+slots.length);
   $('slots').replaceChildren();
-  for (const slot of displayOrder) {
+  for (const slot of gearDisplayOrder) {
     const item = character.gear[slot];
     const card = view && !item ? node('div', 'slot-card') : makeButton('', 'slot-card', () => openGear(slot));
     card.dataset.slot = slot;
@@ -450,7 +467,7 @@ function unpack(hash) {
     if(g.id==='apex' && row[2]==='under') g.cuffSide='under';
     if(g.id==='custom'){
       g.name=clean(row[2],64); if(!g.name) throw Error('name');
-      g.cuff=row[3]==='long'?'long':'short';
+      g.cuff=['short','long'].includes(row[3]) ? row[3] : null;
       if(row.length>4){
         if(!Number.isInteger(row[4])) throw Error('photo');
         const s=images[row[4]];
@@ -499,7 +516,14 @@ function updateDraft() {
   } catch {
     $('draft-note').textContent = 'Браузер не смог сохранить черновик. Сохрани ссылку на персонажа.';
   }
-  try { history.replaceState({draft, showDemoBike, draftId}, ''); } catch { /* Local autosave works independently. */ }
+  try {
+    const url = new URL(location.href);
+    if (history.state?.statsExample) {
+      url.searchParams.delete('from');
+      url.searchParams.delete('try');
+    }
+    history.replaceState({draft, showDemoBike, draftId}, '', url);
+  } catch { /* Local autosave works independently. */ }
   return draft;
 }
 
@@ -540,7 +564,7 @@ function equipMatchingRfx1() {
 function route() {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   fitting=null; bikeFit=null; activeSlot=null; pairFit=null; companionGloves=null;
-  let requestedPair, sambiaEntry;
+  let requestedPair, requestedItem;
   guideStep=null; guideDialog=null;
   const hash=location.hash, state=history.state;
   view=Boolean(hash);
@@ -550,8 +574,19 @@ function route() {
   lastStored=null;
   draftId=null;
   try {
+    const url = new URL(location.href);
+    const entryItem = url.searchParams.get('try');
+    const fromItem = url.searchParams.get('from');
     if (hash) {
       character=unpack(hash);
+    } else if (isKey(catalogue, fromItem) && isKey(catalogue, entryItem) && fromItem !== entryItem
+      && catalogue[fromItem].slot === catalogue[entryItem].slot) {
+      // A shareable comparison starts in its own unsaved outfit.
+      character = fresh();
+      character.gear[catalogue[fromItem].slot] = newGear(fromItem);
+      draftId = crypto.randomUUID();
+      requestedItem = entryItem;
+      history.replaceState({statsExample:true}, '');
     } else {
       const records=readDrafts();
       if (!guideDismissed && !state?.draft && !records.length) guideStep='bike';
@@ -576,9 +611,9 @@ function route() {
         if (state?.draft) character.showDemoBike=state.showDemoBike ?? !character.bike;
         draftId=crypto.randomUUID();
       }
-      const url = new URL(location.href);
-      sambiaEntry = url.searchParams.get('try');
-      if (sambiaEntry === 'sambia' || sambiaEntry === 'sambia-jacket') {
+      const pairEntry = entryItem === 'apex' && catalogue.rfx1.tones.includes(url.searchParams.get('rfx1'));
+      if (entryItem === 'sambia-jacket' || (isKey(catalogue, entryItem) && !pairEntry)) {
+        requestedItem = entryItem;
         url.searchParams.delete('try');
         history.replaceState(history.state, '', url);
       } else {
@@ -592,8 +627,8 @@ function route() {
   }
   renderPage();
   if (requestedPair) openPair(requestedPair.color, requestedPair.side, true);
-  if (sambiaEntry === 'sambia') openGear('gloves', 'sambia');
-  if (sambiaEntry === 'sambia-jacket') chooseSambiaJacket(true);
+  if (requestedItem === 'sambia-jacket') chooseSambiaJacket(true);
+  else if (requestedItem) openGear(catalogue[requestedItem].slot, requestedItem);
 }
 
 $('resume-list').addEventListener('change',()=>{
@@ -695,7 +730,7 @@ function notes(item,full) {
   const box=$('item-notes'); box.replaceChildren();
   if (full) {
     box.append(node('p','',colorName(item.color,activeSlot)));
-    if(activeSlot==='gloves') box.append(node('p','',item.cuff==='long'?'Длинная манжета':'Короткая манжета'));
+    if(activeSlot==='gloves' && item.cuff) box.append(node('p','',item.cuff==='long'?'Длинная манжета':'Короткая манжета'));
   }
   if (!full && item.id==='custom' && item.photo) {
     box.append(node('p','','Цвет меняется на персонаже. На фото — исходная расцветка.'));
@@ -743,7 +778,7 @@ function renderFitting() {
   }
   $('wear').textContent = companionGloves && activeSlot === 'jacket' ? 'Надеть куртку и RFX1' : 'Надеть';
   $('unequip').hidden = character.gear[activeSlot]?.id !== fitting.id;
-  $('glove-length').value=fitting.cuff;
+  $('glove-length').value=fitting.cuff || '';
   setFileFeedback();
   drawColors($('color-options'),availableColors(fitting.id),fitting.color,value=>{
     fitting.color=value;
@@ -771,6 +806,7 @@ wideFitting.addEventListener('change', () => {
   if (!gearDialog.open) return;
   gearDialog.close();
   presentFitting();
+  renderScene();
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !view && !$('share-panel').hidden) {
@@ -819,6 +855,7 @@ function openGear(slot, itemId = null, rackKey = null) {
   $('unequip').hidden=!current;
   if(view){
     $('gear-search').hidden=true; $('length-field').hidden=true; $('photos').hidden=true; $('detail').hidden=false; notes(current,true);
+    renderScene();
   } else {
     const ids=bySlot(slot);
     fitting=itemId && current?.id!==itemId ? newGear(itemId) : (current ? {...current} : null);
@@ -829,6 +866,7 @@ function openGear(slot, itemId = null, rackKey = null) {
       const b=makeButton('','option',()=>{
         selectFitting(id);
         if(custom) $('custom-name').focus();
+        else if (!wideFitting.matches) $('product-name').focus();
       });
       b.dataset.id=id;
       if(!custom) b.append(picture(slot,newGear(id)));
@@ -876,9 +914,10 @@ $('custom-name').addEventListener('input',()=>{
   const label=fitting.name.trim() || 'Своя модель';
   $('product-name').textContent=label;
   refreshGearReport(fitting);
+  updateRiderStats(fittedGear());
   document.querySelector('[data-slot="'+activeSlot+'"] .lines small').textContent=label;
 });
-$('glove-length').addEventListener('change',()=>{ fitting.cuff=$('glove-length').value; renderScene(); });
+$('glove-length').addEventListener('change',()=>{ fitting.cuff=$('glove-length').value || null; renderScene(); });
 $('unequip').addEventListener('click',()=>{ delete character.gear[activeSlot]; updateDraft(); $('gear-dialog').close(); });
 gearDialog.addEventListener('close',()=>{
   if (gearDialog.open) return;
