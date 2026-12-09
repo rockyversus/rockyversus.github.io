@@ -23,6 +23,7 @@ const catalogue = {
     source:'/moto/five-rfx1/', credit:'Первые две поездки в FIVE RFX1' },
   sambia: { slot:'gloves', label:'Held Sambia', tones:['black'], cuff:'short',
     note:'С кожаной RS Taichi у Вадима манжета вошла под рукав только с расстёгнутой молнией.',
+    photo:'./held-sambia-black.jpg', photoCredit:['Фото модели · Bikers Outlet','https://www.bikers.si/en/collections/motoristicne-rokavice/products/rokavice-held-sambia'],
     source:'./held-sambia.html', credit:'Открыть карточку Held Sambia' },
   stunt: { slot:'gloves', label:'FIVE Stunt Evo 2', tones:['red'], cuff:'short',
     note:'Через мягкую кожу хорошо чувствуешь ручку газа.',

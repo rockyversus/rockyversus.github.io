@@ -615,8 +615,6 @@ function showProductPhoto(item) {
   const old = box.querySelector('img');
   const name = labelOf(item) || 'Своя модель';
   $('product-name').textContent = name;
-  box.hidden = item.id === 'sambia';
-  if (box.hidden) return;
   if (!source) {
     box.replaceChildren(node('p', 'photo-empty', view || item.id !== 'custom' ? 'Фото не добавлено' : 'Можно добавить фото своей вещи ниже.'));
     return;
@@ -702,7 +700,10 @@ function notes(item,full) {
   if (!full && item.id==='custom' && item.photo) {
     box.append(node('p','','Цвет меняется на персонаже. На фото — исходная расцветка.'));
   }
-  if (item.id === 'sambia') return;
+  if (item.id === 'sambia') {
+    box.append(makeLink(...info.photoCredit));
+    return;
+  }
   if (activeSlot === 'gloves' || activeSlot === 'jacket') {
     const link = makeLink('Рассказать о посадке на запястье', wristReportUrl());
     link.target = '_blank';
