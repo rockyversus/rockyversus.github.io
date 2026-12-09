@@ -316,6 +316,17 @@ function drawSlot(card, slot, item, trying = false) {
   card.replaceChildren(picture(slot, item), line);
   const callout = card.nextElementSibling;
   callout.textContent = catalogue[item?.id]?.note || '';
+  callout.classList.toggle('sambia-note', item?.id === 'sambia');
+  if (item?.id === 'sambia') {
+    const reviews = makeButton('Манжета под рукавом?', 'sambia-invite', () => {
+      openGear('gloves', 'sambia');
+      $('sambia-reviews').open = true;
+      $('sambia-reviews').querySelector('summary').focus();
+    });
+    reviews.append(node('span', '', 'Два отзыва'));
+    reviews.setAttribute('aria-controls', 'sambia-reviews');
+    callout.replaceChildren(reviews);
+  }
   if (slot === 'gloves' && item?.id === 'rfx1' && !trying) {
     const paired = isApexPair(character.gear);
     const prompt = paired ? (cuffSide(character.gear.jacket) === 'under' ? 'Манжета под рукавом LS2 Apex.' : 'Манжета поверх рукава LS2 Apex.')
@@ -529,7 +540,7 @@ function equipMatchingRfx1() {
 function route() {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   fitting=null; bikeFit=null; activeSlot=null; pairFit=null; companionGloves=null;
-  let requestedPair;
+  let requestedPair, sambiaEntry;
   guideStep=null; guideDialog=null;
   const hash=location.hash, state=history.state;
   view=Boolean(hash);
@@ -565,7 +576,14 @@ function route() {
         if (state?.draft) character.showDemoBike=state.showDemoBike ?? !character.bike;
         draftId=crypto.randomUUID();
       }
-      requestedPair = equipMatchingRfx1();
+      const url = new URL(location.href);
+      sambiaEntry = url.searchParams.get('try');
+      if (sambiaEntry === 'sambia' || sambiaEntry === 'sambia-jacket') {
+        url.searchParams.delete('try');
+        history.replaceState(history.state, '', url);
+      } else {
+        requestedPair = equipMatchingRfx1();
+      }
     }
   } catch {
     character=fresh(); view=false; draftId=crypto.randomUUID();
@@ -574,6 +592,8 @@ function route() {
   }
   renderPage();
   if (requestedPair) openPair(requestedPair.color, requestedPair.side, true);
+  if (sambiaEntry === 'sambia') openGear('gloves', 'sambia');
+  if (sambiaEntry === 'sambia-jacket') chooseSambiaJacket(true);
 }
 
 $('resume-list').addEventListener('change',()=>{
@@ -614,15 +634,14 @@ function showProductPhoto(item) {
 
 // Reuse the published reports so the fitting room and direct card show the same text.
 let sambiaReports;
-async function showSambiaReports(box) {
-  const section = node('div');
-  const invite = makeLink('У меня другая куртка', wristReportUrl({gloves:catalogue.sambia.label}));
-  invite.className = 'join-link';
-  invite.target = '_blank';
-  invite.rel = 'noreferrer';
-  invite.id = 'gear-wrist-report';
-  section.append(invite);
-  box.append(makeLink(catalogue.sambia.credit, catalogue.sambia.source), section);
+async function showSambiaReports() {
+  const box = $('sambia-reviews-body');
+  if (box.querySelector('.sambia-jackets')) return;
+  const choose = makeLink('Выбрать свою куртку', './build.html?try=sambia-jacket');
+  choose.className = 'choose-sambia-jacket';
+  const report = makeLink('У меня другая куртка', wristReportUrl({gloves:catalogue.sambia.label}));
+  report.target = '_blank'; report.rel = 'noreferrer';
+  box.replaceChildren(makeLink(catalogue.sambia.credit, catalogue.sambia.source), document.createElement('br'), choose, document.createElement('br'), report);
   try {
     sambiaReports ??= fetch(catalogue.sambia.source, {cache:'no-cache'}).then(async response => {
       if (!response.ok) throw Error('Card unavailable');
@@ -633,21 +652,48 @@ async function showSambiaReports(box) {
       return reports;
     });
     const reports = await sambiaReports;
-    if (!section.isConnected) return;
+    if (box.querySelector('.sambia-jackets')) return;
     const copy = reports.cloneNode(true);
-    copy.querySelector('.join-link').id = 'gear-wrist-report';
-    section.replaceChildren(copy);
+    box.replaceChildren(copy);
     gearNames.setupJacketReport(copy);
   } catch {
     sambiaReports = null; // Keep the direct links and retry when the card opens again.
   }
 }
 
+function chooseSambiaJacket(fromLink) {
+  const worn = character.gear.gloves;
+  if (worn?.id !== 'sambia') {
+    if (fromLink && worn) {
+      draftId = crypto.randomUUID();
+      lastStored = null;
+    }
+    character.gear.gloves = newGear('sambia');
+    advanceGuide('gear');
+    updateDraft();
+    renderPage();
+  }
+  openGear('jacket');
+  $('gear-search').hidden = false;
+  $('dialog-title').focus({preventScroll:true});
+}
+
+$('sambia-reviews').addEventListener('toggle', () => {
+  if ($('sambia-reviews').open) showSambiaReports();
+});
+$('sambia-reviews').addEventListener('click', event => {
+  if (view || !event.target.closest('.choose-sambia-jacket') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  chooseSambiaJacket(false);
+});
+
 function notes(item,full) {
   showProductPhoto(item);
   drawSlot(document.querySelector('[data-slot="'+activeSlot+'"]'), activeSlot, item, true);
   const info = catalogue[item.id];
-  $('product-note').textContent = item.id === 'sambia' ? '' : info?.note || '';
+  $('product-note').textContent = info?.note || '';
+  $('sambia-reviews').hidden = item.id !== 'sambia';
+  if (item.id !== 'sambia') $('sambia-reviews').open = false;
   const box=$('item-notes'); box.replaceChildren();
   if (full) {
     box.append(node('p','',colorName(item.color,activeSlot)));
@@ -656,10 +702,7 @@ function notes(item,full) {
   if (!full && item.id==='custom' && item.photo) {
     box.append(node('p','','Цвет меняется на персонаже. На фото — исходная расцветка.'));
   }
-  if (item.id === 'sambia') {
-    showSambiaReports(box);
-    return;
-  }
+  if (item.id === 'sambia') return;
   if (activeSlot === 'gloves' || activeSlot === 'jacket') {
     const link = makeLink('Рассказать о посадке на запястье', wristReportUrl());
     link.target = '_blank';
@@ -763,6 +806,7 @@ function openGear(slot, itemId = null, rackKey = null) {
   if (slot !== 'jacket') companionGloves = null;
   activeSlot=slot;
   rackOpener=rackKey;
+  $('sambia-reviews').open=false;
   const current=character.gear[slot];
   $('dialog-title').textContent=parts[slot];
   $('gear-question').textContent=gearQuestions[slot];

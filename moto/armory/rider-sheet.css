@@ -396,6 +396,36 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
   background: transparent; border: 0; text-decoration: underline; text-underline-offset: .18em;
   cursor: pointer;
 }
+.sambia-invite {
+  min-height: 44px; padding: .2rem 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: inherit; cursor: pointer;
+}
+.sambia-invite span, #sambia-reviews > summary span {
+  display: block; color: #ffe1a4; text-decoration: underline; text-underline-offset: .18em;
+}
+@container portrait (max-width: 26.999rem) {
+  .slot-callout.sambia-note {
+    grid-column: 2 / -1; grid-row: 1 / 5; align-self: end; justify-self: end;
+    display: block; width: min(30cqi, 8rem); padding: .3rem .45rem; margin-bottom: .5rem;
+    border: 1px solid #897349; border-radius: .3rem; background: #102629f2;
+  }
+  .slot-callout.sambia-note::before { content: none; }
+  .slot-callout.sambia-note::after {
+    top: 100%; right: calc(var(--slot-width) / 2); left: auto; width: 1px; height: .55rem;
+  }
+}
+#sambia-reviews { margin-block: .5rem; }
+#sambia-reviews > summary {
+  padding: .45rem .7rem; border-inline-start: 2px solid #b1965b; background: #142b2d;
+  color: #fae7bf; font: 1rem/1.35 Georgia,serif; cursor: pointer;
+}
+#sambia-reviews > summary span { display: inline-block; margin-inline-start: .3rem; }
+.choose-sambia-jacket {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .4rem .8rem; margin-block: .55rem;
+  border: 1px solid #b79b67; border-radius: .3rem; background: #293530; color: #ffe3b2;
+  font-weight: bold; text-decoration: none;
+}
+.choose-sambia-jacket:hover, .choose-sambia-jacket:focus-visible { background: #3c4132; }
 #pair-dialog {
   width: min(30rem, calc(100% - 1.25rem)); max-height: calc(100dvh - 1.25rem);
   margin: auto; padding: clamp(.85rem,3vw,1.4rem); overflow-y: auto;
