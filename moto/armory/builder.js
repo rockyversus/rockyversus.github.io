@@ -579,8 +579,7 @@ function route() {
     const fromItem = url.searchParams.get('from');
     if (hash) {
       character=unpack(hash);
-    } else if (isKey(catalogue, fromItem) && isKey(catalogue, entryItem) && fromItem !== entryItem
-      && catalogue[fromItem].slot === catalogue[entryItem].slot) {
+    } else if (isKey(catalogue, fromItem) && isKey(catalogue, entryItem) && fromItem !== entryItem) {
       // A shareable comparison starts in its own unsaved outfit.
       character = fresh();
       character.gear[catalogue[fromItem].slot] = newGear(fromItem);

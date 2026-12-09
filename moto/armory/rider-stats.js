@@ -2,20 +2,17 @@
 
 const riderStats = (() => {
   const labels = {
-    jacketClass:'Класс защиты куртки', membrane:'Где подтверждена мембрана', jacketAir:'Вентиляция куртки',
-    helmetStandard:'Стандарт шлема', pantsClass:'Класс защиты штанов', cuff:'Манжета перчаток',
+    jacketClass:'Класс защиты куртки', jacketRain:'Куртка · защита от дождя', jacketAir:'Вентиляция куртки',
+    helmetStandard:'Стандарт шлема', pantsClass:'Класс защиты штанов', pantsRain:'Штаны · защита от дождя',
+    bootsRain:'Ботинки · защита от дождя', cuff:'Манжета перчаток',
     palm:'Материал ладони', armPads:'Вставки на плечах и локтях', legPads:'Вставки на коленях и бёдрах',
     ankles:'Защита лодыжек', wrist:'Положение манжеты на персонаже', visor:'Визор', knuckles:'Защита костяшек',
     pantsLiner:'Подкладка штанов', jacketPrice:'Цена куртки по каталогу', pantsPrice:'Цена штанов по каталогу'
   };
-  const zones = {jacket:'корпус', pants:'ноги', boots:'стопы'};
+  const rainSlots = {jacketRain:'jacket', pantsRain:'pants', bootsRain:'boots'};
   function facts(gear) {
     const result = {};
     for (const item of Object.values(gear)) Object.assign(result, catalogue[item?.id]?.stats);
-    const clothing = Object.entries(zones).filter(([slot]) => gear[slot]);
-    const covered = clothing.filter(([slot]) => catalogue[gear[slot].id]?.membrane);
-    if (covered.length) result.membrane = covered.map(([, zone]) => zone).join(', ');
-    else if (clothing.length && clothing.every(([slot]) => catalogue[gear[slot].id]?.membrane === false)) result.membrane = 'Нет';
     if (gear.gloves?.cuff) result.cuff = gear.gloves.cuff === 'long' ? 'Длинная' : 'Короткая';
     if (gear.gloves?.id === 'rfx1' && gear.jacket?.id === 'apex') {
       result.wrist = gear.jacket.cuffSide === 'under' ? 'Под рукавом' : 'Поверх рукава';
@@ -36,7 +33,7 @@ const riderStats = (() => {
   function previousValue(key, before, worn, preview) {
     if (before[key]) return before[key];
     if (key === 'wrist') return '—';
-    if (key === 'membrane') return Object.keys(zones).some(slot => worn[slot]) ? 'Нет данных' : '—';
+    if (rainSlots[key]) return 'Нет данных о мембране';
     const slot = key === 'cuff' ? 'gloves' : gearDisplayOrder.find(slot => catalogue[preview[slot]?.id]?.stats?.[key]);
     return worn[slot] ? 'Нет данных' : '—';
   }
@@ -46,12 +43,30 @@ const riderStats = (() => {
       const row = document.createElement('div');
       row.dataset.stat = key;
       const value = document.createElement('dd');
-      if (comparing) {
+      const rainSlot = rainSlots[key];
+      if (comparing && (!rainSlot || worn[rainSlot])) {
         value.append(element('span', 'stat-old', previousValue(key, before, worn, preview)),
           element('span', 'stat-arrow', ' → '));
       }
-      value.append(element('strong', after[key] ? 'stat-value' : 'stat-unknown', after[key] || (key === 'wrist' ? '—' : 'Нет данных')));
+      const unknown = rainSlot ? 'Нет данных о мембране' : key === 'wrist' ? '—' : 'Нет данных';
+      value.append(element('strong', after[key] ? 'stat-value' : 'stat-unknown', after[key] || unknown));
       row.append(element('dt', '', labels[key]), value);
+      if (rainSlot) {
+        const sources = document.createElement('dd');
+        sources.className = 'stat-references';
+        const models = new Set([worn[rainSlot]?.id, preview[rainSlot]?.id]);
+        for (const id of models) {
+          const model = catalogue[id];
+          if (!model?.stats?.[key]) continue;
+          const link = element('a', '', 'Источник · '+model.label+' ↗');
+          link.href = model.rainSource || model.statsSource || model.source;
+          link.target = '_blank';
+          link.rel = 'noreferrer';
+          link.setAttribute('aria-label', 'Источник о мембране — '+model.label);
+          sources.append(link);
+        }
+        if (sources.childElementCount) row.append(sources);
+      }
       list.append(row);
     }
     return list;

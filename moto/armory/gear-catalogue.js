@@ -1,9 +1,10 @@
 'use strict';
 
 const gearDisplayOrder = ['helmet', 'jacket', 'gloves', 'pants', 'boots'];
+const fixedMembrane = 'Несъёмная водонепроницаемая мембрана';
 const catalogue = {
   travel: { slot:'pants', label:'LS2 MP156 Travel', tones:['black'],
-    membrane:true, stats:{pantsClass:'AA', legPads:'Level 1', pantsLiner:'Съёмная тёплая', pantsPrice:'149 €'},
+    stats:{pantsClass:'AA', pantsRain:fixedMembrane, legPads:'Level 1', pantsLiner:'Съёмная тёплая', pantsPrice:'149 €'},
     note:'Класс AA за 149 € по каталогу LS2.',
     photo:'https://static.ls2helmets.com/items/processed/65100W0107/gray/webp/65100W01071726215068_900.webp',
     source:'https://ls2helmets.com/apparel/pants/travel', credit:'LS2' },
@@ -15,13 +16,14 @@ const catalogue = {
     review:['Обзор · BikeSocial','https://www.bennetts.co.uk/bikesocial/reviews/products/helmets/arai-quantic'],
     source:'https://triumphdirect.co.uk/products/arai-quantic-helmet-diamond-black', credit:'Triumph Direct' },
   eclipse: { slot:'jacket', label:'REV’IT! Eclipse 2', tones:['black'],
-    membrane:false, stats:{jacketClass:'A', jacketAir:'Сетка на груди, спине и рукавах', armPads:'Level 1', jacketPrice:'149,99 €'},
+    stats:{jacketClass:'A', jacketRain:'Без мембраны', jacketAir:'Сетка на груди, спине и рукавах', armPads:'Level 1', jacketPrice:'149,99 €'},
+    rainSource:'https://www.louis-moto.co.uk/en/rev-it-eclipse-2-textile-jacket-213011',
     statsSource:'https://revitsport.com/products/en-motorcycle-jacket-eclipse-2-black',
     note:'Сетка на груди и спине ловит встречный ветер.',
     photo:'https://cdn.shopify.com/s/files/1/0664/7912/8749/files/091224093554_83598068083073533.jpg?v=1770645837&width=240',
     source:'https://revitsport.com/en-us/products/en-motorcycle-jacket-eclipse-2-black', credit:'REV’IT!' },
   apex: { slot:'jacket', label:'LS2 Apex', tones:['black'],
-    membrane:true, stats:{jacketClass:'AA', jacketAir:'Каналы под мышками и на спине', armPads:'Level 1', jacketPrice:'189 €'},
+    stats:{jacketClass:'AA', jacketRain:fixedMembrane, jacketAir:'Каналы под мышками и на спине', armPads:'Level 1', jacketPrice:'189 €'},
     note:'Рукава скроены с изгибом под посадку за рулём.',
     photo:'https://static.ls2helmets.com/items/processed/64270W0107/gray/webp/64270W01071726149787_900.webp',
     source:'https://ls2helmets.com/apparel/jackets/apex', credit:'LS2' },
@@ -42,7 +44,7 @@ const catalogue = {
     note:'Через мягкую кожу хорошо чувствуешь ручку газа.',
     photo:'/assets/five-stunt-evo-2.jpg', source:'/moto/five-stunt-evo-2/', credit:'Что показала поездка в Stunt Evo 2' },
   street: { slot:'boots', label:'TCX Street 3 WP', tones:['black'],
-    membrane:true, stats:{ankles:'Вставки D3O'},
+    stats:{bootsRain:'Водонепроницаемая мембрана T-DRY', ankles:'Вставки D3O'},
     statsSource:'https://www.tcxboots.com/gb/en/street-3-wp-mens-waterproof-motorcycle-shoes---black-black-white-2017700003948005.html',
     note:'С виду кеды, внутри — мембрана от дождя.',
     photo:'https://cdn.shopify.com/s/files/1/0977/8777/3274/files/s-l1600_-_2026-07-09T165810.797.webp?v=1783612729&width=240',

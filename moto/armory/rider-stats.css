@@ -12,6 +12,11 @@
 .rider-stats dl > div { border-top: 1px solid #354d4c; padding: .32rem 0; }
 .rider-stats dt { color: #becbc7; font-size: .77rem; }
 .rider-stats dd { margin: .12rem 0 0; }
+.rider-stats .stat-references { display: flex; flex-wrap: wrap; gap: 0 .7rem; margin-top: .15rem; }
+.rider-stats .stat-references a, #detail .stat-references a {
+  display: inline-flex; align-items: center; min-height: 1.65rem; color: #ddc89e;
+  font-size: .76rem; text-decoration: underline; text-underline-offset: .14em;
+}
 .rider-stats .stat-old, .rider-stats .stat-unknown { color: #b5c1bc; font-weight: normal; }
 .rider-stats .stat-arrow { color: #cfb37e; }
 .rider-stats.is-comparing .stat-value { color: #ffe0a4; }
