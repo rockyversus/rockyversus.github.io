@@ -43,7 +43,7 @@ const catalogue = {
     source:'/moto/five-rfx1/', credit:'Первые две поездки в FIVE RFX1' },
   sambia: { slot:'gloves', label:'Held Sambia', tones:['black'], cuff:'short',
     note:'С кожаной RS Taichi у Вадима манжета вошла под рукав только с расстёгнутой молнией.',
-    source:'./#held-sambia', credit:'Открыть карточку Held Sambia' },
+    source:'./held-sambia.html', credit:'Открыть карточку Held Sambia' },
   stunt: { slot:'gloves', label:'FIVE Stunt Evo 2', tones:['red'], cuff:'short',
     note:'Через мягкую кожу хорошо чувствуешь ручку газа.',
     photo:'/assets/five-stunt-evo-2.jpg', source:'/moto/five-stunt-evo-2/', credit:'Что показала поездка в Stunt Evo 2' },
@@ -655,7 +655,7 @@ async function showSambiaReports(box) {
   section.append(invite);
   box.append(makeLink(catalogue.sambia.credit, catalogue.sambia.source), section);
   try {
-    sambiaReports ??= fetch('./index.html?v=sambia-jackets').then(async response => {
+    sambiaReports ??= fetch(catalogue.sambia.source).then(async response => {
       if (!response.ok) throw Error('Card unavailable');
       const template = document.createElement('template');
       template.innerHTML = await response.text();
