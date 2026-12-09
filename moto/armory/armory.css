@@ -78,6 +78,7 @@ figcaption {
   min-height: 3rem; padding: .65rem 1.4rem; border-radius: .55rem;
   background: var(--gold); color: #16272a; font-weight: 700; text-decoration: none;
 }
+#same-rfx1 .join-link { min-height: 2.75rem; border: 0; font: 700 .97rem/1.25 Arial, sans-serif; cursor: pointer; }
 .join-link:hover { background: #ffd48d; }
 .join p { max-width: 29rem; margin: .55rem auto 0; color: var(--muted); font-size: .88rem; line-height: 1.45; }
 .item {

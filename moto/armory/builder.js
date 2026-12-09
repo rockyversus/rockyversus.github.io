@@ -180,9 +180,13 @@ function renderScene() {
   const caption = $('starter-caption');
   caption.hidden = !starter || Boolean(fitting) || Boolean(character.gear.helmet);
   if (!caption.hidden) {
-    caption.textContent = view
-      ? 'На персонаже базовый шлем. Владелец пока не указал модель.'
-      : 'На персонаже базовый шлем. Выбери свой в ячейке «Шлем».';
+    if (!view && character.gear.gloves?.id === 'rfx1' && Object.keys(character.gear).length === 1) {
+      caption.textContent = 'Можно поделиться персонажем сейчас, а остальной экип добавить позже.';
+    } else {
+      caption.textContent = view
+        ? 'На персонаже базовый шлем. Владелец пока не указал модель.'
+        : 'На персонаже базовый шлем. Выбери свой в ячейке «Шлем».';
+    }
   }
   $('rider-name').textContent=character.nick || name;
   const model = bike?.name || (bike && types[bike.type]);
@@ -342,7 +346,9 @@ function renderPage() {
   $('bike-choice').textContent = character.bike ? (character.bike.name || types[character.bike.type]) : (showDemo ? demoBike.name+' · пример' : 'Выбрать мотоцикл');
   $('bike-action').textContent = showDemo ? 'Выбрать свой мотоцикл' : (character.bike ? 'Сменить мотоцикл' : '');
   const filled=slots.filter(slot=>character.gear[slot]);
-  $('gear-count').textContent='Указано моделей · '+filled.length+' / '+slots.length;
+  const justRfx1 = filled.length === 1 && character.gear.gloves?.id === 'rfx1';
+  $('gear-count').textContent = justRfx1 ? 'На райдере · FIVE RFX1' : 'Указано моделей · '+filled.length+' / '+slots.length;
+  $('resume').textContent = justRfx1 ? 'Продолжить с моими FIVE RFX1' : 'Продолжить сборку';
   $('gear-count').setAttribute('aria-label','Указано моделей: '+filled.length+' из '+slots.length);
   $('slots').replaceChildren();
   for (const slot of displayOrder) {
@@ -483,6 +489,25 @@ function openSaved(entry) {
   history.replaceState({draft:entry.record.draft, showDemoBike:character.showDemoBike, draftId}, '');
 }
 
+function equipMatchingRfx1() {
+  const url = new URL(location.href);
+  const color = url.searchParams.get('rfx1');
+  if (!catalogue.rfx1.tones.includes(color)) return;
+
+  // Consume the entry link once so reloading won't undo a later glove change.
+  url.searchParams.delete('rfx1');
+  history.replaceState(history.state, '', url);
+  const previous = character.gear.gloves;
+  if (previous && previous.id !== 'rfx1') {
+    // Preserve the original outfit as a separate draft when replacing another pair.
+    draftId = crypto.randomUUID();
+    lastStored = null;
+  }
+  character.gear.gloves = {...newGear('rfx1'), color};
+  guideStep = null;
+  updateDraft();
+}
+
 function route() {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   fitting=null; bikeFit=null; activeSlot=null;
@@ -510,7 +535,9 @@ function route() {
         list.replaceChildren();
         for (const saved of records) {
           const name=saved.profile.nick || saved.profile.bike?.name || 'Мотоциклист';
-          list.add(new Option(name+' · '+Object.keys(saved.profile.gear).length+' / 5',saved.id));
+          const gloves=saved.profile.gear.gloves;
+          const summary=gloves ? labelOf(gloves) : Object.keys(saved.profile.gear).length+' / 5';
+          list.add(new Option(name+' · '+summary,saved.id));
         }
         list.value=entry.id;
         list.hidden=records.length<2;
@@ -519,6 +546,7 @@ function route() {
         if (state?.draft) character.showDemoBike=state.showDemoBike ?? !character.bike;
         draftId=crypto.randomUUID();
       }
+      equipMatchingRfx1();
     }
   } catch {
     character=fresh(); view=false; draftId=crypto.randomUUID();

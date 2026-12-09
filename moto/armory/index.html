@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://rockyversus.github.io/moto/armory/">
   <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
   <meta property="og:image:alt" content="Иллюстрация мотоциклиста рядом с белым Triumph.">
-  <link rel="stylesheet" href="./armory.css?v=five-slots">
+  <link rel="stylesheet" href="./armory.css?v=same-rfx1">
   <link rel="stylesheet" href="./gear-slots.css?v=body-layout">
   <link rel="stylesheet" href="./rider-sheet.css?v=outer-notes">
   <script src="./gear-layers.js?v=garage-2" defer></script>
@@ -33,8 +33,8 @@
       <div class="section-head"><h2 class="section-title" id="gear-heading">Экипировка</h2><span class="gear-count" aria-label="Указана 1 модель из 5">Указано моделей · 1 / 5</span></div>
       <fieldset class="color-picker">
         <legend>Расцветка FIVE RFX1</legend>
-        <label><input type="radio" name="rfx1-color" value="black-white" checked><span class="swatch two-tone" aria-hidden="true"></span>Чёрно-белые</label>
-        <label><input type="radio" name="rfx1-color" value="black" id="rfx1-black"><span class="swatch" aria-hidden="true"></span>Чёрные</label>
+        <label><input type="radio" name="rfx1" form="same-rfx1" value="bw" checked><span class="swatch two-tone" aria-hidden="true"></span>Чёрно-белые</label>
+        <label><input type="radio" name="rfx1" form="same-rfx1" value="black" id="rfx1-black"><span class="swatch" aria-hidden="true"></span>Чёрные</label>
       </fieldset>
       <div class="character-layout">
       <figure>
@@ -108,6 +108,9 @@
               <h2 id="glove-title">FIVE RFX1</h2>
               <p class="size gear-white">Моя пара · L/10</p>
               <p class="size gear-black">Чёрные · <a href="https://tripleclampmoto.eu/products/five-rfx1-leather-gloves">Фото из каталога TripleClamp Moto</a></p>
+              <form id="same-rfx1" action="./build.html" method="get">
+                <button class="join-link" type="submit">У меня такие же</button>
+              </form>
               <a class="story" href="/moto/five-rfx1/">Первые две поездки <span aria-hidden="true">→</span></a>
             </div>
             <a class="close" href="#equip" aria-label="Закрыть карточку перчаток">×</a>
