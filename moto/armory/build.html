@@ -8,11 +8,11 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=model-thumbnails"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=sambia-cuff">
+<link rel="stylesheet" href="./builder.css?v=model-thumbnails"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=set-files">
 <link rel="stylesheet" href="./rider-stats.css?v=rain-gear">
 <script src="./gear-catalogue.js?v=rain-gear" defer></script>
 <script src="./rider-stats.js?v=rain-gear-2" defer></script>
-<script src="./gear-names.js?v=model-search" defer></script><script src="./builder.js?v=rain-gear" defer></script>
+<script src="./gear-names.js?v=model-search" defer></script><script src="./builder.js?v=set-files" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
@@ -24,9 +24,14 @@
  </header>
  <noscript>Для сборки и просмотра персонажа включи JavaScript в браузере.</noscript>
  <p id="route-error" class="notice" role="alert" hidden></p>
- <div class="resume-bar edit-only" id="resume-panel" hidden>
-  <span id="resume-label"></span><select id="resume-list" aria-label="Сохранённые сборки" hidden></select>
-  <button type="button" class="secondary" id="resume">Продолжить сборку</button><button type="button" class="text-button" id="new-rider">Новый персонаж</button>
+ <div class="resume-bar edit-only">
+  <div class="resume-controls" id="resume-panel" hidden>
+   <span id="resume-label"></span><select id="resume-list" aria-label="Сохранённые сборки" hidden></select>
+   <button type="button" class="secondary" id="resume">Продолжить сборку</button><button type="button" class="text-button" id="new-rider">Новый персонаж</button>
+  </div>
+  <button type="button" class="text-button" id="open-set">Открыть из файла</button>
+  <input type="file" id="set-file" accept=".json,application/json" hidden>
+  <span id="set-file-status" role="status"></span>
  </div>
  <section class="equipment character-window" aria-labelledby="gear-title">
  <div class="section-head"><h2 class="section-title" id="gear-title">Экипировка</h2><span class="gear-count" id="gear-count" aria-label="Заполнено ячеек"></span></div>
@@ -100,7 +105,12 @@
  <g clip-path="url(#shape-helmet)"><use href="#base-art" filter="url(#tint-helmet)"/></g><g clip-path="url(#shape-jacket)"><use href="#base-art" filter="url(#tint-jacket)"/></g><g clip-path="url(#shape-pants)"><use href="#base-art" filter="url(#tint-pants)"/></g><g clip-path="url(#glove-panels)"><use href="#base-art" filter="url(#tint-gloves)" clip-path="url(#cuff-length)"/></g><g clip-path="url(#shape-boots)"><use href="#base-art" filter="url(#tint-boots)"/></g><g clip-path="url(#shape-visor)"><use href="#base-art"/></g>
  <g id="classic-sleeves-down" visibility="hidden" transform="translate(3 18)"><use href="#base-art" clip-path="url(#classic-sleeve-ends)"/></g>
  </g></g></svg><div id="slots" class="slots"></div></div>
- <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p><div class="join" id="guest-start" hidden><a id="guest-entry" class="join-link" href="./build.html">Хочу свою Оружейную</a></div><button class="text-button edit-only" id="wrist-near" aria-haspopup="dialog" type="button" hidden>Как перчатки сидят с курткой?</button><div class="edit-only finish"><button type="button" class="primary" id="finish" aria-controls="share-panel">Поделиться персонажем <span aria-hidden="true">›</span></button></div><p class="draft-note edit-only" id="draft-note" role="status"></p></figure>
+ <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p><div class="join" id="guest-start" hidden><a id="guest-entry" class="join-link" href="./build.html">Хочу свою Оружейную</a></div><button class="text-button edit-only" id="wrist-near" aria-haspopup="dialog" type="button" hidden>Как перчатки сидят с курткой?</button>
+ <div class="finish set-actions">
+  <button type="button" class="primary edit-only" id="finish" aria-controls="share-panel">Поделиться персонажем <span aria-hidden="true">›</span></button>
+  <button type="button" class="text-button" id="download-set" title="Сохранить надетый комплект в файл">Скачать сет</button>
+ </div>
+ <p class="draft-note" id="draft-note" role="status"></p></figure>
       <aside class="satchel" aria-label="Экипировка и аксессуары">
        <div id="stats-home">
          <section class="rider-stats" id="rider-stats" aria-labelledby="stats-title">

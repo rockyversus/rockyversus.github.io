@@ -483,6 +483,8 @@ function unpack(hash) {
 }
 const draftPrefix = 'moto.armory.draft.v1:';
 let draftId, lastStored;
+let setFileRequest = 0;
+const setFileFormat = 'moto-armory';
 
 function readDrafts() {
   const records = [];
@@ -535,6 +537,21 @@ function openSaved(entry) {
   history.replaceState({draft:entry.record.draft, showDemoBike:character.showDemoBike, draftId}, '');
 }
 
+function showDrafts(records) {
+  const list = $('resume-list');
+  list.replaceChildren();
+  for (const saved of records) {
+    const {nick, bike, gear} = saved.profile;
+    const name = nick || bike?.name || 'Мотоциклист';
+    const summary = gear.gloves ? labelOf(gear.gloves) : Object.keys(gear).length+' / 5';
+    list.add(new Option(name+' · '+summary, saved.id));
+  }
+  list.value = draftId;
+  list.hidden = records.length < 2;
+  $('resume-label').textContent = records.length > 1 ? 'Твои черновики' : 'Твой черновик в этом браузере';
+  $('resume-panel').hidden = !records.length;
+}
+
 function equipMatchingRfx1() {
   const url = new URL(location.href);
   const color = url.searchParams.get('rfx1');
@@ -562,6 +579,8 @@ function equipMatchingRfx1() {
 }
 
 function route() {
+  ++setFileRequest;
+  $('set-file-status').textContent='';
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   fitting=null; bikeFit=null; activeSlot=null; pairFit=null; companionGloves=null;
   let requestedPair, requestedItem;
@@ -593,18 +612,7 @@ function route() {
       if (entry) {
         openSaved(entry);
         $('draft-note').textContent='Черновик сохранён в этом браузере.';
-        $('resume-panel').hidden=false;
-        $('resume-label').textContent=records.length > 1 ? 'Твои черновики' : 'Твой черновик в этом браузере';
-        const list=$('resume-list');
-        list.replaceChildren();
-        for (const saved of records) {
-          const name=saved.profile.nick || saved.profile.bike?.name || 'Мотоциклист';
-          const gloves=saved.profile.gear.gloves;
-          const summary=gloves ? labelOf(gloves) : Object.keys(saved.profile.gear).length+' / 5';
-          list.add(new Option(name+' · '+summary,saved.id));
-        }
-        list.value=entry.id;
-        list.hidden=records.length<2;
+        showDrafts(records);
       } else {
         character=state?.draft ? unpack(state.draft) : fresh();
         if (state?.draft) character.showDemoBike=state.showDemoBike ?? !character.bike;
@@ -630,18 +638,95 @@ function route() {
   else if (requestedItem) openGear(catalogue[requestedItem].slot, requestedItem);
 }
 
+function startDraft(profile) {
+  history.pushState({draft:pack(profile), showDemoBike:profile.showDemoBike}, '', location.pathname);
+  route();
+}
+
+function setFilename(profile) {
+  const item = profile.gear.gloves || Object.values(profile.gear)[0];
+  const label = [profile.nick || profile.bike?.name, item && labelOf(item)].filter(Boolean).join('-');
+  const words = label.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, '-');
+  const stem = [...words].slice(0, 52).join('').replace(/^-+|-+$/g, '');
+  return (stem ? 'Сет-' + stem : 'Мой-сет') + '.armory.json';
+}
+
+$('download-set').addEventListener('click', () => {
+  const config = {format:setFileFormat, version:1, draft:pack(character)};
+  const file = new Blob([JSON.stringify(config, null, 2), '\n'], {type:'application/json'});
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = setFilename(character);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Keep the object URL alive while the browser starts the download.
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+});
+
+$('open-set').addEventListener('click', () => $('set-file').click());
+$('set-file').addEventListener('change', async event => {
+  const input = event.currentTarget;
+  const file = input.files[0];
+  input.value = '';
+  if (!file || view) return;
+
+  const request = ++setFileRequest;
+  const status = $('set-file-status');
+  if (file.size > 32 * 1024) {
+    status.textContent = 'Файл слишком большой. Выбери сет в формате .armory.json.';
+    return;
+  }
+  let profile;
+  try {
+    const text = await file.text();
+    if (request !== setFileRequest) return;
+    const config = JSON.parse(text);
+    if (config?.format !== setFileFormat) throw Error('format');
+    if (config.version !== 1) {
+      status.textContent = 'Эта версия файла Оружейной пока не поддерживается.';
+      return;
+    }
+    if (typeof config.draft !== 'string') throw Error('draft');
+    profile = unpack(config.draft);
+  } catch {
+    if (request === setFileRequest) status.textContent = 'Не удалось прочитать сет. Выбери файл .armory.json, скачанный из Оружейной.';
+    return;
+  }
+
+  // Keep even an unedited copy from a shared link when opening a different outfit.
+  const previous = pack(character);
+  if (!lastStored && previous !== pack(fresh())) updateDraft();
+  try {
+    if (!history.state?.draft) {
+      history.replaceState({draft:previous, showDemoBike:character.showDemoBike, draftId}, '');
+    }
+    startDraft(profile);
+  } catch {
+    status.textContent = 'Браузер не смог открыть новый черновик.';
+    return;
+  }
+  updateDraft();
+  if (lastStored) showDrafts(readDrafts());
+  status.textContent = lastStored ? 'Сет открыт как новый черновик.' : 'Сет открыт. Автосохранение в этом браузере недоступно.';
+});
+
 $('resume-list').addEventListener('change',()=>{
   const entry=readDrafts().find(saved=>saved.id===$('resume-list').value);
-  if (entry) { openSaved(entry); renderPage(); }
+  if (entry) {
+    ++setFileRequest;
+    $('set-file-status').textContent='';
+    openSaved(entry); renderPage();
+  }
 });
 $('resume').addEventListener('click',()=>{
   $('resume-panel').hidden=true;
   document.querySelector('[data-slot="helmet"]').focus();
 });
 $('new-rider').addEventListener('click',()=>{
-  const profile=fresh();
-  history.pushState({draft:pack(profile),showDemoBike:true},'',location.pathname);
-  route(); $('nick').focus();
+  startDraft(fresh());
+  $('nick').focus();
 });
 function showProductPhoto(item) {
   const box = $('product-photo');
@@ -1216,8 +1301,8 @@ $('dismiss-share').addEventListener('click',()=>{
   $('finish').focus({preventScroll:true});
 });
 $('edit-copy').addEventListener('click',()=>{
-  history.pushState({draft:pack(character),showDemoBike:character.showDemoBike},'',location.pathname);
-  route(); window.scrollTo(0,0);
+  startDraft(character);
+  window.scrollTo(0,0);
 });
 $('copy').addEventListener('click',()=>copyShareLink(true));
 $('native-share').addEventListener('click',async()=>{

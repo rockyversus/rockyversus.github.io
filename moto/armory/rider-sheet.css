@@ -158,8 +158,10 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
 .draft-note { text-align: center; margin: .35rem 0; color: var(--muted); font-size: .78rem; }
 .draft-note:empty { display: none; }
 .resume-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; margin: .5rem 0; }
-.resume-bar > span { color: var(--muted); font-size: .9rem; }
+.resume-controls { display: contents; }
+.resume-bar span { color: var(--muted); font-size: .9rem; }
 .resume-bar select { width: auto; max-width: 100%; }
+.set-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .15rem 1rem; }
 @media (min-width:52rem) {
   .character-layout { grid-template-columns: minmax(0,1fr) minmax(13rem,15.75rem); gap: 1rem; }
   .equipment-stage { height: clamp(24.5rem,58vh,34rem); --slot-width: 4.9rem; }
