@@ -16,7 +16,7 @@ const gearNames = (() => {
   };
   const shortcuts = {
     helmet: ['Arai', 'Shoei', 'HJC'], jacket: ['Alpinestars', 'Kushitani', 'RS Taichi'],
-    gloves: ['Alpinestars', 'Kushitani', 'Held'], pants: ['Alpinestars', 'Kushitani', 'LS2'],
+    gloves: ['FIVE', 'Held', 'Alpinestars', 'Kushitani'], pants: ['Alpinestars', 'Kushitani', 'LS2'],
     boots: ['Alpinestars', 'TCX', 'Forma']
   };
   const key = text => text.toLowerCase().normalize('NFKD').replace(/[^a-zа-я0-9]/gu, '');
@@ -37,13 +37,13 @@ const gearNames = (() => {
     if (!query) return shortcuts[slot] || [];
     const words = query.split(/\s+/);
     const matches = new Map();
-    function offer(value, rank) {
-      if (value !== query && value.length <= 64 && (!matches.has(value) || rank < matches.get(value))) matches.set(value, rank);
+    function offer(value, rank, isModel = false) {
+      if ((isModel || value !== query) && value.length <= 64 && (!matches.has(value) || rank < matches.get(value))) matches.set(value, rank);
     }
     const whole = key(query);
     if (!whole) return [];
     for (const model of models) {
-      if (key(model).includes(whole)) offer(model, 2);
+      if (key(model).includes(whole)) offer(model, 2, true);
     }
     for (const [name, aliases] of Object.entries(brands)) {
       for (const variant of [name, ...aliases]) {
@@ -52,13 +52,29 @@ const gearNames = (() => {
         if (!typed) continue;
         const brand = key(variant);
         const rank = brand === typed ? 0 : brand.startsWith(typed) ? 1 : nearPrefix(typed, brand) ? 3 : -1;
-        if (rank >= 0) offer([name, ...words.slice(count)].join(' '), rank);
+        if (rank < 0) continue;
+        const suffix = words.slice(count).join(' ');
+        offer(suffix ? name+' '+suffix : name, rank);
+        if (rank === 0 || (rank === 1 && suffix)) {
+          for (const model of models) {
+            if (model.startsWith(name+' ') && key(model.slice(name.length)).includes(key(suffix))) {
+              offer(model, suffix ? -1 : 2, true);
+            }
+          }
+        }
       }
     }
     return [...matches.keys()].sort((a,b) => matches.get(a) - matches.get(b)).slice(0, 4);
   }
 
-  function attach(input, list, getSlot, models = []) {
+  // Inline suggestions take up space. Dismiss them on click, after the browser
+  // has hit-tested the tapped control, so buttons below stay under the finger.
+  let openPicker;
+  document.addEventListener('click', event => {
+    if (openPicker && event.target !== openPicker.input && !openPicker.list.contains(event.target)) openPicker.close();
+  }, true);
+
+  function attach(input, list, getSlot, selectModel) {
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', list.id);
@@ -67,15 +83,19 @@ const gearNames = (() => {
     list.setAttribute('aria-label', 'Подсказки названий');
     let active = -1;
     function close() {
+      if (openPicker?.input === input) openPicker = null;
       active = -1;
       list.hidden = true;
       input.removeAttribute('aria-activedescendant');
       input.setAttribute('aria-expanded', 'false');
     }
     function show() {
+      openPicker?.close();
       close();
       list.replaceChildren();
-      for (const value of suggestions(input.value, getSlot(), models)) {
+      const slot = getSlot();
+      const models = bySlot(slot).map(id => catalogue[id].label);
+      for (const value of suggestions(input.value, slot, models)) {
         const option = document.createElement('span');
         option.id = list.id + '-' + list.childElementCount;
         option.setAttribute('role', 'option');
@@ -85,23 +105,35 @@ const gearNames = (() => {
       }
       list.hidden = !list.childElementCount;
       input.setAttribute('aria-expanded', String(!list.hidden));
+      if (!list.hidden) openPicker = {input, list, close};
     }
     function choose(option) {
-      input.value = option.textContent;
+      const value = option.textContent;
+      const ids = bySlot(getSlot());
+      const modelId = ids.find(id => catalogue[id].label === value);
+      if (modelId && selectModel) {
+        close();
+        selectModel(modelId);
+        return;
+      }
+      // Leave the caret ready for the model after the rider taps its brand.
+      const hasModels = ids.some(id => catalogue[id].label.startsWith(value+' '));
+      input.value = hasModels ? value+' ' : value;
       input.dispatchEvent(new Event('input', {bubbles:true}));
-      close();
+      if (!hasModels) close();
     }
     input.addEventListener('focus', show);
     input.addEventListener('click', show);
     input.addEventListener('input', show);
-    input.addEventListener('blur', close);
     list.addEventListener('pointerdown', event => event.preventDefault());
     list.addEventListener('click', event => {
       if (event.target.getAttribute('role') === 'option') choose(event.target);
     });
     input.addEventListener('keydown', event => {
       if (event.isComposing) return;
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (event.key === 'Tab') {
+        close();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         if (list.hidden) show();
         if (list.hidden) return;
         event.preventDefault();

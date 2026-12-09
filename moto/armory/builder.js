@@ -20,40 +20,6 @@ const colors = {
   bw: ['Чёрно-белый', 'linear-gradient(135deg, #eaeae2 50%, #1b2225 50%)']
 };
 const blackRfx = 'https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&width=240';
-const catalogue = {
-  travel: { slot:'pants', label:'LS2 MP156 Travel', tones:['black'],
-    note:'Класс AA за 149 € по каталогу LS2.',
-    photo:'https://static.ls2helmets.com/items/processed/65100W0107/gray/webp/65100W01071726215068_900.webp',
-    source:'https://ls2helmets.com/apparel/pants/travel', credit:'LS2' },
-  quantic: { slot:'helmet', label:'Arai Quantic', tones:['black'],
-    note:'В Японии каждую оболочку делают вручную.',
-    photo:'https://cdn.shopify.com/s/files/1/0622/5054/9503/files/AraiQuanticHelmetDiamondBlackAR-400592DBKLeftFront3qtr.jpg?v=1736510285&width=240',
-    review:['Обзор · BikeSocial','https://www.bennetts.co.uk/bikesocial/reviews/products/helmets/arai-quantic'],
-    source:'https://triumphdirect.co.uk/products/arai-quantic-helmet-diamond-black', credit:'Triumph Direct' },
-  eclipse: { slot:'jacket', label:'REV’IT! Eclipse 2', tones:['black'],
-    note:'Сетка на груди и спине ловит встречный ветер.',
-    photo:'https://cdn.shopify.com/s/files/1/0664/7912/8749/files/091224093554_83598068083073533.jpg?v=1770645837&width=240',
-    source:'https://revitsport.com/en-us/products/en-motorcycle-jacket-eclipse-2-black', credit:'REV’IT!' },
-  apex: { slot:'jacket', label:'LS2 Apex', tones:['black'],
-    note:'Рукава скроены с изгибом под посадку за рулём.',
-    photo:'https://static.ls2helmets.com/items/processed/64270W0107/gray/webp/64270W01071726149787_900.webp',
-    source:'https://ls2helmets.com/apparel/jackets/apex', credit:'LS2' },
-  rfx1: { slot:'gloves', label:'FIVE RFX1', tones:['bw','black'], cuff:'long', photo:'./gloves.webp',
-    note:'Козья кожа на ладони, карбон на манжете.',
-    source:'/moto/five-rfx1/', credit:'Первые две поездки в FIVE RFX1' },
-  sambia: { slot:'gloves', label:'Held Sambia', tones:['black'], cuff:'short',
-    note:'С кожаной RS Taichi у Вадима манжета вошла под рукав только с расстёгнутой молнией.',
-    source:'./held-sambia.html', credit:'Открыть карточку Held Sambia' },
-  stunt: { slot:'gloves', label:'FIVE Stunt Evo 2', tones:['red'], cuff:'short',
-    note:'Через мягкую кожу хорошо чувствуешь ручку газа.',
-    photo:'/assets/five-stunt-evo-2.jpg', source:'/moto/five-stunt-evo-2/', credit:'Что показала поездка в Stunt Evo 2' },
-  street: { slot:'boots', label:'TCX Street 3 WP', tones:['black'],
-    note:'С виду кеды, внутри — мембрана от дождя.',
-    photo:'https://cdn.shopify.com/s/files/1/0977/8777/3274/files/s-l1600_-_2026-07-09T165810.797.webp?v=1783612729&width=240',
-    review:['Описание · TCX','https://www.tcxboots.com/pl/en/street-3-wp-mens-waterproof-motorcycle-shoes---black-black-white-2017700003948.html'],
-    source:'https://www.protothebikeshop.co.uk/products/tcx-street-3-waterproof-wp-motorcycle-boots-trainer-sneaker-black', credit:'Pro to the Bike Shop' }
-};
-const bySlot = key => Object.keys(catalogue).filter(id => catalogue[id].slot === key);
 const demoBike = Object.freeze({name:'Triumph Speed Triple 1050 R', type:'road', color:'white'});
 const fresh = () => ({ nick:'', bike:null, gear:{}, avatar:'man', showDemoBike:true });
 const clean = (value, max) => typeof value === 'string' ? value.trim().slice(0,max) : '';
@@ -806,7 +772,7 @@ function openGear(slot, itemId = null, rackKey = null) {
       });
       b.dataset.id=id;
       if(!custom) b.append(picture(slot,newGear(id)));
-      b.append(document.createTextNode(custom?'Моей модели нет':catalogue[id].label));
+      b.append(document.createTextNode(custom?'Найти или добавить модель':catalogue[id].label));
       $('gear-options').append(b);
     }
     renderFitting();
@@ -934,10 +900,14 @@ function renderWristNote() {
   $('wrist-submit').href = wristReportUrl(view ? {} : note || wristModels(character.gear));
 }
 
-gearNames.attach($('custom-name'), $('custom-brands'), () => activeSlot);
+gearNames.attach($('custom-name'), $('custom-brands'), () => activeSlot, id => {
+  const option = $('gear-options').querySelector('[data-id="'+id+'"]');
+  option.click();
+  option.focus();
+});
 for (const slot of ['gloves','jacket']) {
   const list = $('wrist-'+(slot === 'gloves' ? 'glove' : slot)+'-models');
-  gearNames.attach($('wrist-'+slot), list, () => slot, bySlot(slot).map(id => catalogue[id].label));
+  gearNames.attach($('wrist-'+slot), list, () => slot);
 }
 function editWrist() {
   if (view) return;
