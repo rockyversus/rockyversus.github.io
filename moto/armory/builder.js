@@ -41,6 +41,9 @@ const catalogue = {
   rfx1: { slot:'gloves', label:'FIVE RFX1', tones:['bw','black'], cuff:'long', photo:'./gloves.webp',
     note:'Козья кожа на ладони, карбон на манжете.',
     source:'/moto/five-rfx1/', credit:'Первые две поездки в FIVE RFX1' },
+  sambia: { slot:'gloves', label:'Held Sambia', tones:['black'], cuff:'short',
+    note:'С кожаной RS Taichi у Вадима манжета вошла под рукав только с расстёгнутой молнией.',
+    source:'./#held-sambia', credit:'Как Sambia сели с кожаной RS Taichi' },
   stunt: { slot:'gloves', label:'FIVE Stunt Evo 2', tones:['red'], cuff:'short',
     note:'Через мягкую кожу хорошо чувствуешь ручку газа.',
     photo:'/assets/five-stunt-evo-2.jpg', source:'/moto/five-stunt-evo-2/', credit:'Что показала поездка в Stunt Evo 2' },
@@ -388,6 +391,7 @@ function renderPage() {
     drawSlot(card, slot, trying ? fitting : item, Boolean(trying));
   }
   renderRack();
+  renderWristNote();
   renderGuide();
   $('guest-start').hidden=!view;
   if (view) {
@@ -430,20 +434,27 @@ function pack(profile) {
   const bike=b ? [b.name,b.type,b.color] : null;
   if (bike && !profile.bike) bike.push('example');
   const data = [profile.nick,bike,gear];
-  if (profile.avatar !== 'classic') data.push(profile.avatar);
+  if (profile.avatar !== 'classic' || profile.wrist) data.push(profile.avatar);
+  if (profile.wrist) data.push([profile.wrist.gloves, profile.wrist.jacket, profile.wrist.text]);
   const json = JSON.stringify(data);
   return '#v1.'+[toBase64(new TextEncoder().encode(json)),...photos].join('.');
 }
 function unpack(hash) {
-  if(hash.length>12000 || !/^#v1\.[A-Za-z0-9_-]+(?:\.[wj][A-Za-z0-9_-]+){0,5}$/.test(hash)) throw Error('link');
+  if(hash.length>16000 || !/^#v1\.[A-Za-z0-9_-]+(?:\.[wj][A-Za-z0-9_-]+){0,5}$/.test(hash)) throw Error('link');
   const [encoded,...images]=hash.slice(4).split('.');
   const bytes=Uint8Array.from(atob(rawBase64(encoded)),c=>c.charCodeAt(0));
   const data = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-  if (!Array.isArray(data) || ![3,4].includes(data.length)) throw Error('profile');
+  if (!Array.isArray(data) || ![3,4,5].includes(data.length)) throw Error('profile');
   const [nick,b,gear,avatar='classic'] = data;
   if (!['classic','man','woman'].includes(avatar)) throw Error('avatar');
   if(typeof nick!=='string' || !Array.isArray(gear) || ![4, slots.length].includes(gear.length) || images.length>gear.length) throw Error('profile');
   const profile=fresh(); profile.showDemoBike=false; profile.nick=clean(nick,40); profile.avatar=avatar;
+  if (data.length === 5) {
+    const note = data[4];
+    if (!Array.isArray(note) || note.length !== 3 || !note.every((v,i) =>
+        typeof v === 'string' && v.trim() && v.length <= (i === 2 ? 480 : 64))) throw Error('wrist');
+    profile.wrist = {gloves:note[0], jacket:note[1], text:note[2]};
+  }
   if(b!==null){
     if(!Array.isArray(b)||!isKey(types,b[1])||!paints.includes(b[2])) throw Error('bike');
     if (b[3]==='example' && b[0]===demoBike.name && b[1]===demoBike.type && b[2]===demoBike.color) {
@@ -616,7 +627,7 @@ function showProductPhoto(item) {
   const name = labelOf(item) || 'Своя модель';
   $('product-name').textContent = name;
   if (!source) {
-    box.replaceChildren(node('p', 'photo-empty', view ? 'Фото не добавлено' : 'Можно добавить фото своей вещи ниже.'));
+    box.replaceChildren(node('p', 'photo-empty', view || item.id !== 'custom' ? 'Фото не добавлено' : 'Можно добавить фото своей вещи ниже.'));
     return;
   }
   if (old?.getAttribute('src') === source.src) return;
@@ -643,6 +654,14 @@ function notes(item,full) {
   if (!full && item.id==='custom' && item.photo) {
     box.append(node('p','','Цвет меняется на персонаже. На фото — исходная расцветка.'));
   }
+  if (activeSlot === 'gloves' || activeSlot === 'jacket') {
+    const link = makeLink('Рассказать о посадке на запястье', wristReportUrl());
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    link.id = 'gear-wrist-report';
+    box.append(link, document.createElement('br'));
+    refreshGearReport(item);
+  }
   if(!info?.source) return;
   if (info.review) {
     box.append(makeLink(...info.review), document.createElement('br'));
@@ -651,7 +670,7 @@ function notes(item,full) {
     box.append(makeLink('Фото · TripleClamp Moto','https://tripleclampmoto.eu/products/five-rfx1-leather-gloves'));
     box.append(document.createElement('br'));
   }
-  box.append(makeLink(['rfx1','stunt'].includes(item.id) ? info.credit : (info.review ? 'Фото · ' : 'Описание и фото · ')+info.credit,info.source));
+  box.append(makeLink(['rfx1','stunt','sambia'].includes(item.id) ? info.credit : (info.review ? 'Фото · ' : 'Описание и фото · ')+info.credit,info.source));
 }
 function fittedGear() {
   const gear = {...character.gear, [activeSlot]:fitting};
@@ -782,6 +801,7 @@ $('custom-name').addEventListener('input',()=>{
   fitting.name=input.value;
   const label=fitting.name.trim() || 'Своя модель';
   $('product-name').textContent=label;
+  refreshGearReport(fitting);
   document.querySelector('[data-slot="'+activeSlot+'"] .lines small').textContent=label;
 });
 $('glove-length').addEventListener('change',()=>{ fitting.cuff=$('glove-length').value; renderScene(); });
@@ -843,6 +863,85 @@ $('upload').addEventListener('change',async()=>{
 });
 $('remove-photo').addEventListener('click',()=>{ ++photoJob; $('wear').disabled=false; fitting.photo=''; $('upload').value=''; setFileFeedback(); notes(fitting,false); });
 
+// Only these three fields are sent to the feedback form when the rider follows its link.
+function wristReportUrl(note = {}) {
+  const url = new URL('https://forms.yandex.ru/u/6b190ac91f1eb5044a99f464/');
+  const fields = {gloves:'answer_short_text_9008996058032504', jacket:'answer_short_text_9008996058054140', text:'answer_short_text_9008996058085208'};
+  for (const [field, parameter] of Object.entries(fields)) {
+    if (note[field]) url.searchParams.set(parameter, note[field]);
+  }
+  return url.href;
+}
+
+function wristModels(gear) {
+  return {gloves:gear.gloves ? labelOf(gear.gloves) : '', jacket:gear.jacket ? labelOf(gear.jacket) : ''};
+}
+
+function refreshGearReport(item) {
+  const link = $('gear-wrist-report');
+  if (!link) return;
+  const gear = {...character.gear, [activeSlot]:item};
+  if (companionGloves && activeSlot === 'jacket') gear.gloves = companionGloves.gloves;
+  link.href = wristReportUrl(wristModels(gear));
+}
+
+function renderWristNote() {
+  const note = character.wrist;
+  const saved = Boolean(note);
+  $('wrist-saved').hidden = !saved;
+  $('wrist-prompt').hidden = saved || view;
+  $('wrist-models').textContent = saved ? note.gloves+' × '+note.jacket : '';
+  $('wrist-text').textContent = note?.text || '';
+  $('wrist-edit').textContent = saved ? 'Изменить заметку' : 'Записать свой опыт';
+  $('wrist-near').hidden = view || !character.gear.gloves;
+  $('wrist-submit').textContent = view || !saved ? 'Рассказать о своей паре' : 'Отправить отзыв Вадиму';
+  $('wrist-submit').href = wristReportUrl(view ? {} : note || wristModels(character.gear));
+}
+
+for (const slot of ['gloves','jacket']) {
+  const list = $('wrist-'+(slot === 'gloves' ? 'glove' : slot)+'-models');
+  for (const id of bySlot(slot)) list.append(new Option(catalogue[id].label, catalogue[id].label));
+}
+function editWrist() {
+  if (view) return;
+  const note = character.wrist || wristModels(character.gear);
+  $('wrist-gloves').value = note.gloves;
+  $('wrist-jacket').value = note.jacket;
+  $('wrist-observation').value = note.text || '';
+  $('wrist-remove').hidden = !character.wrist;
+  for (const field of $('wrist-form').querySelectorAll('[required]')) field.setCustomValidity('');
+  $('wrist-dialog').showModal();
+}
+$('wrist-edit').addEventListener('click', editWrist);
+$('wrist-near').addEventListener('click', editWrist);
+$('wrist-form').addEventListener('input', event => event.target.setCustomValidity(''));
+$('wrist-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (view) return;
+  const fields = ['wrist-gloves','wrist-jacket','wrist-observation'].map($);
+  for (const field of fields) {
+    if (!field.value.trim()) {
+      field.setCustomValidity('Заполни это поле.');
+      field.reportValidity();
+      return;
+    }
+  }
+  const [gloves, jacket, text] = fields.map(field=>field.value.trim());
+  character.wrist = {gloves, jacket, text};
+  updateDraft();
+  $('wrist-dialog').close();
+  renderPage();
+  $('wrist-models').focus();
+});
+$('wrist-remove').addEventListener('click', () => {
+  if (view) return;
+  delete character.wrist;
+  updateDraft();
+  $('wrist-dialog').close();
+  renderPage();
+  $('wrist-edit').focus();
+});
+
 function openPair(color, side, fromLink = false) {
   if (gearDialog.open) gearDialog.close();
   pairFit = {fromLink, gear:{
@@ -866,6 +965,7 @@ function renderPair() {
     : 'Схема · край рукава закрывает манжету. Посадку стоит проверить на своей куртке.';
   for (const radio of $('pair-switch').querySelectorAll('input')) radio.checked = radio.value === side;
   $('pair-remix').href = pairLink(pairFit.gear);
+  $('pair-report').href = wristReportUrl(wristModels(pairFit.gear));
   renderScene();
 }
 

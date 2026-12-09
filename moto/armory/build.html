@@ -8,7 +8,7 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=share-in-place"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=cuff-fit"><script src="./builder.js?v=cuff-fit" defer></script>
+<link rel="stylesheet" href="./builder.css?v=share-in-place"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=wrist-notes"><script src="./builder.js?v=wrist-notes" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
@@ -96,7 +96,7 @@
  <g clip-path="url(#shape-helmet)"><use href="#base-art" filter="url(#tint-helmet)"/></g><g clip-path="url(#shape-jacket)"><use href="#base-art" filter="url(#tint-jacket)"/></g><g clip-path="url(#shape-pants)"><use href="#base-art" filter="url(#tint-pants)"/></g><g clip-path="url(#glove-panels)"><use href="#base-art" filter="url(#tint-gloves)" clip-path="url(#cuff-length)"/></g><g clip-path="url(#shape-boots)"><use href="#base-art" filter="url(#tint-boots)"/></g><g clip-path="url(#shape-visor)"><use href="#base-art"/></g>
  <g id="classic-sleeves-down" visibility="hidden" transform="translate(3 18)"><use href="#base-art" clip-path="url(#classic-sleeve-ends)"/></g>
  </g></g></svg><div id="slots" class="slots"></div></div>
- <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p><div class="join" id="guest-start" hidden><a id="guest-entry" class="join-link" href="./build.html">Хочу свою Оружейную</a></div><div class="edit-only finish"><button type="button" class="primary" id="finish" aria-controls="share-panel">Поделиться персонажем <span aria-hidden="true">›</span></button></div><p class="draft-note edit-only" id="draft-note" role="status"></p></figure>
+ <figcaption><button type="button" class="mount edit-only" id="choose-bike"><span id="bike-choice">Выбрать мотоцикл</span><small id="bike-action"></small></button><span id="bike-name" class="mount-name"></span></figcaption><p class="starter-caption" id="starter-caption" hidden></p><div class="join" id="guest-start" hidden><a id="guest-entry" class="join-link" href="./build.html">Хочу свою Оружейную</a></div><button class="text-button edit-only" id="wrist-near" aria-haspopup="dialog" type="button" hidden>Как перчатки сидят с курткой?</button><div class="edit-only finish"><button type="button" class="primary" id="finish" aria-controls="share-panel">Поделиться персонажем <span aria-hidden="true">›</span></button></div><p class="draft-note edit-only" id="draft-note" role="status"></p></figure>
       <aside class="satchel" aria-label="Экипировка и аксессуары">
        <section class="inventory-list" aria-labelledby="rack-title"><h2 id="rack-title">Надето</h2><div id="item-rack"></div></section>
         <div class="gear-inspector">
@@ -137,6 +137,29 @@
       </div>
  </section>
 
+ <section class="wrist-record" id="wrist-record" aria-labelledby="wrist-title">
+  <h2 id="wrist-title">Перчатки и рукав</h2>
+  <div id="wrist-saved" hidden><h3 id="wrist-models" tabindex="-1"></h3><p id="wrist-text"></p></div>
+  <p id="wrist-prompt">С какой курткой ты носишь свои перчатки? Расскажи, как они стыкуются на запястье.</p>
+  <div class="wrist-actions">
+   <button class="secondary edit-only" type="button" id="wrist-edit" aria-haspopup="dialog">Записать свой опыт</button>
+   <a id="wrist-submit" href="https://forms.yandex.ru/u/6b190ac91f1eb5044a99f464/" target="_blank" rel="noreferrer">Отправить отзыв Вадиму</a>
+   <a href="./#held-sambia">Опыт Вадима с Held Sambia</a>
+  </div>
+ </section>
+ <dialog id="wrist-dialog" aria-labelledby="wrist-edit-title">
+  <form id="wrist-form">
+   <div class="dialog-heading"><h2 id="wrist-edit-title">Как стыкуются перчатки и рукав?</h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
+   <label class="field">Перчатки<input id="wrist-gloves" maxlength="64" list="wrist-glove-models" required></label>
+   <datalist id="wrist-glove-models"></datalist>
+   <label class="field">Куртка<input id="wrist-jacket" maxlength="64" list="wrist-jacket-models" required></label>
+   <datalist id="wrist-jacket-models"></datalist>
+   <label class="field">Как сидит манжета?<textarea id="wrist-observation" rows="4" maxlength="480" required placeholder="Поверх рукава или под него? Застёгивается ли молния до конца?"></textarea></label>
+   <p class="wrist-hint">Заметку увидит тот, кому ты отправишь ссылку на персонажа.</p>
+   <div class="dialog-footer"><button class="primary" type="submit">Сохранить у персонажа</button><button class="text-button" id="wrist-remove" type="button" hidden>Убрать заметку</button></div>
+  </form>
+ </dialog>
+
  <dialog id="pair-dialog" aria-labelledby="pair-title">
   <div class="dialog-heading"><h2 id="pair-title">Примерка на запястье</h2><button type="button" class="dismiss" aria-label="Закрыть примерку">×</button></div>
   <p class="pair-models">FIVE RFX1 <span>×</span> LS2 Apex</p>
@@ -175,6 +198,7 @@
    <label><input type="radio" name="cuff-side" value="under">Под рукав</label>
   </fieldset>
   <p class="pair-account">У Вадима длинная манжета RFX1 размера L/10 налезла поверх рукава его LS2 Apex. <a href="/moto/five-rfx1/">Первые две поездки</a></p>
+  <a id="pair-report" class="wrist-shortcut" target="_blank" rel="noreferrer">Рассказать, как эта пара сидит у меня</a>
   <div class="pair-actions">
    <button type="button" class="primary" id="pair-wear">Надеть пару</button><a class="primary" id="pair-remix" hidden>Примерить эту пару</a>
    <button type="button" class="text-button" id="pair-custom">Указать свою куртку</button>
