@@ -49,11 +49,11 @@ let photoJob = 0;
 
 const pictureOf = (item, fullSize = false) => {
   if (!item) return null;
-  if (item.id === 'custom') return item.photo ? { src:item.photo, style:'field' } : null;
+  if (item.id === 'custom') return item.photo ? { src:item.photo, style:'rider-photo' } : null;
   if (item.id === 'rfx1' && item.color === 'black') return { src:blackRfx, style:'product reverse' };
-  if (fullSize && item.id === 'rfx1') return { src:'/assets/five-rfx1.jpg', style:'field' };
+  if (fullSize && item.id === 'rfx1') return { src:'/assets/five-rfx1.jpg', style:'rider-photo' };
   if (!catalogue[item.id].photo) return null;
-  return { src:catalogue[item.id].photo, style:['stunt','rfx1'].includes(item.id) ? 'field' : 'product' };
+  return { src:catalogue[item.id].photo, style:['stunt','rfx1'].includes(item.id) ? 'rider-photo' : 'product' };
 };
 const iconPaths = {
   helmet:'M3 14v-3a9 9 0 0 1 18 0l-1 7-5 3-5-2-6-1z M4 10h13l-2 5-10-2',
