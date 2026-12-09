@@ -58,11 +58,11 @@ const riderStats = (() => {
         for (const id of models) {
           const model = catalogue[id];
           if (!model?.stats?.[key]) continue;
-          const link = element('a', '', 'Источник · '+model.label+' ↗');
+          const link = element('a', '', 'Источник · '+model.label);
           link.href = model.rainSource || model.statsSource || model.source;
           link.target = '_blank';
           link.rel = 'noreferrer';
-          link.setAttribute('aria-label', 'Источник о мембране — '+model.label);
+          link.title = 'Сведения о мембране';
           sources.append(link);
         }
         if (sources.childElementCount) row.append(sources);
