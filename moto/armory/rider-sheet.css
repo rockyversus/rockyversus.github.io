@@ -454,3 +454,14 @@ figcaption { margin: .35rem 0 .45rem; justify-content: center; }
 .item-page { margin-top: .25rem; }
 .item-page h1 { padding: 0; border: 0; color: #f1d7a5; font: bold clamp(1.7rem,5vw,2.4rem)/1.12 Georgia,serif; letter-spacing: 0; }
 .legacy-item-link:not(:target) { display: none; }
+
+.name-options:not([hidden]) { display: flex; flex-wrap: wrap; gap: .3rem; margin: .35rem 0 .65rem; }
+.name-options [role="option"] {
+  display: inline-flex; align-items: center; max-width: 100%; min-height: 44px; padding: .35rem .7rem;
+  border: 1px solid #687974; border-radius: .4rem; color: #f4e1bc; background: #213638;
+  font: .9rem/1.25 system-ui,sans-serif; cursor: pointer; overflow-wrap: anywhere;
+}
+.name-options [role="option"]:hover, .name-options [aria-selected="true"] { background: #424234; border-color: #edcd95; }
+.jacket-prefill:not([hidden]) { display: grid; gap: .3rem; margin-block: .2rem .5rem; }
+.jacket-prefill label { color: #f5e8d0; font-weight: bold; }
+.jacket-prefill input { box-sizing: border-box; width: 100%; max-width: 32rem; min-height: 44px; padding: .6rem; border: 1px solid #657570; border-radius: .3rem; background: #0d2023; color: #fcf4e3; font: 1rem/1.4 system-ui,sans-serif; }

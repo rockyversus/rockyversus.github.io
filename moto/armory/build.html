@@ -8,7 +8,8 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=share-in-place"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=item-pages"><script src="./builder.js?v=item-pages" defer></script>
+<link rel="stylesheet" href="./builder.css?v=share-in-place"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=brand-names">
+<script src="./gear-names.js?v=1" defer></script><script src="./builder.js?v=brand-names" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
@@ -110,7 +111,8 @@
            <div id="fitting-row"><svg id="fitting-preview" role="img" aria-label="Примерка на персонаже" width="96" height="88"><use id="fitting-model" href="#mannequin"/></svg>
            <fieldset class="colors" id="gear-colors"><legend>Расцветка</legend><div id="color-options"></div></fieldset></div>
            <fieldset id="model-choices"><legend>Модель</legend><div id="gear-options" class="options"></div></fieldset>
-           <div id="custom-fields" hidden><label class="field">Название модели<input id="custom-name" maxlength="64" placeholder="Например, Held Sambia"></label>
+           <div id="custom-fields" hidden><label class="field">Марка или модель<input id="custom-name" maxlength="64" placeholder="Можно по-русски" autocomplete="off"></label>
+            <div id="custom-brands" class="name-options" hidden></div>
             <label class="field" id="length-field">Манжета<select id="glove-length"><option value="short">Короткая</option><option value="long">Длинная</option></select></label>
            </div>
            <div id="photos" hidden><label class="field">Фото своей вещи <small>по желанию</small><input id="upload" type="file" accept="image/*"></label>
@@ -149,10 +151,10 @@
  <dialog id="wrist-dialog" aria-labelledby="wrist-edit-title">
   <form id="wrist-form">
    <div class="dialog-heading"><h2 id="wrist-edit-title">Как стыкуются перчатки и рукав?</h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
-   <label class="field">Перчатки<input id="wrist-gloves" maxlength="64" list="wrist-glove-models" required></label>
-   <datalist id="wrist-glove-models"></datalist>
-   <label class="field">Куртка<input id="wrist-jacket" maxlength="64" list="wrist-jacket-models" required></label>
-   <datalist id="wrist-jacket-models"></datalist>
+   <label class="field">Перчатки<input id="wrist-gloves" maxlength="64" placeholder="Марка или модель, можно по-русски" autocomplete="off" required></label>
+   <div id="wrist-glove-models" class="name-options" hidden></div>
+   <label class="field">Куртка<input id="wrist-jacket" maxlength="64" placeholder="Марка или модель, можно по-русски" autocomplete="off" required></label>
+   <div id="wrist-jacket-models" class="name-options" hidden></div>
    <label class="field">Как сидит манжета?<textarea id="wrist-observation" rows="4" maxlength="480" required placeholder="Поверх рукава или под него? Застёгивается ли молния до конца?"></textarea></label>
    <p class="wrist-hint">Заметку увидит тот, кому ты отправишь ссылку на персонажа.</p>
    <div class="dialog-footer"><button class="primary" type="submit">Сохранить у персонажа</button><button class="text-button" id="wrist-remove" type="button" hidden>Убрать заметку</button></div>

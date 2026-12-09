@@ -655,7 +655,7 @@ async function showSambiaReports(box) {
   section.append(invite);
   box.append(makeLink(catalogue.sambia.credit, catalogue.sambia.source), section);
   try {
-    sambiaReports ??= fetch(catalogue.sambia.source).then(async response => {
+    sambiaReports ??= fetch(catalogue.sambia.source, {cache:'no-cache'}).then(async response => {
       if (!response.ok) throw Error('Card unavailable');
       const template = document.createElement('template');
       template.innerHTML = await response.text();
@@ -668,6 +668,7 @@ async function showSambiaReports(box) {
     const copy = reports.cloneNode(true);
     copy.querySelector('.join-link').id = 'gear-wrist-report';
     section.replaceChildren(copy);
+    gearNames.setupJacketReport(copy);
   } catch {
     sambiaReports = null; // Keep the direct links and retry when the card opens again.
   }
@@ -719,7 +720,6 @@ function renderFitting() {
   $('unequip').hidden = character.gear[activeSlot]?.id !== fitting.id;
   $('custom-fields').hidden=!custom;
   $('custom-name').required=custom; $('custom-name').setCustomValidity('');
-  $('custom-name').placeholder={helmet:'Например, HJC i71',jacket:'Например, LS2 Apex',gloves:'Например, Held Sambia',boots:'Например, Forma Stinger Evo',pants:'Например, LS2 Douglas'}[activeSlot];
   $('custom-name').value=fitting.name;
   $('length-field').hidden=activeSlot!=='gloves';
   $('glove-length').value=fitting.cuff;
@@ -823,7 +823,7 @@ $('gear-form').addEventListener('submit',event=>{
   event.preventDefault(); if(view || !fitting || $('wear').disabled) return;
   if(fitting.id==='custom'){
     fitting.name=clean($('custom-name').value,64);
-    if(!fitting.name){ $('custom-name').setCustomValidity('Введи название модели.'); $('custom-name').reportValidity(); return; }
+    if(!fitting.name){ $('custom-name').setCustomValidity('Укажи марку или модель.'); $('custom-name').reportValidity(); return; }
   }
   if (companionGloves?.fromLink) preserveOutfitBeforePair(companionGloves.gloves, fitting);
   character.gear = fittedGear();
@@ -934,9 +934,10 @@ function renderWristNote() {
   $('wrist-submit').href = wristReportUrl(view ? {} : note || wristModels(character.gear));
 }
 
+gearNames.attach($('custom-name'), $('custom-brands'), () => activeSlot);
 for (const slot of ['gloves','jacket']) {
   const list = $('wrist-'+(slot === 'gloves' ? 'glove' : slot)+'-models');
-  for (const id of bySlot(slot)) list.append(new Option(catalogue[id].label, catalogue[id].label));
+  gearNames.attach($('wrist-'+slot), list, () => slot, bySlot(slot).map(id => catalogue[id].label));
 }
 function editWrist() {
   if (view) return;
@@ -1085,7 +1086,7 @@ function sharedProfile() {
     return null;
   }
   if (fitting.id==='custom' && !fitting.name.trim()) {
-    $('custom-name').setCustomValidity('Введи название модели.');
+    $('custom-name').setCustomValidity('Укажи марку или модель.');
     $('custom-name').reportValidity();
     return null;
   }
