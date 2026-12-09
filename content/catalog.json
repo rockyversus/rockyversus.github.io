@@ -38,19 +38,23 @@
     {
       "url": "/moto/five-rfx1/",
       "title": "FIVE RFX1 в городе — первые две поездки",
+      "short_title": "FIVE RFX1 — первые две поездки",
       "description": "Размер L/10 сел впритык, длинная манжета налезла на рукав LS2 Apex. Как ощущаются газ и рычаги в гоночных FIVE RFX1 после коротких Held Sambia?",
       "image": "/assets/five-rfx1.jpg",
       "alt": "Чёрно-белая перчатка FIVE RFX1 на руке, видны накладки на костяшках и длинная манжета.",
       "caption": "FIVE RFX1. Фото из поста о покупке.",
+      "armory_url": "/moto/armory/build.html?rfx1=bw",
       "image_width": "600",
       "image_height": "800",
       "body": "content/moto/five-rfx1.html",
       "date": "2026-12-07",
+      "lastmod": "2026-12-09",
       "date_label": "7 декабря 2026"
     },
     {
       "url": "/moto/five-stunt-evo-2/",
       "title": "FIVE Stunt Evo 2 — почему в магазине я выбрал XXL, а через час на руле пожалел",
+      "short_title": "FIVE Stunt Evo 2 — как сидит XXL",
       "description": "У меня узкая ладонь и длинные пальцы. В магазине XXL сел свободно. Через час езды лишняя кожа собралась в складку под ручкой газа.",
       "image": "/assets/five-stunt-evo-2.jpg",
       "caption": "Мои FIVE Stunt Evo 2, размер XXL.",
@@ -59,6 +63,7 @@
       "alt": "Красные FIVE Stunt Evo 2 на моей руке. Слева видна защита костяшек, справа — чёрная кожаная ладонь.",
       "body": "content/moto/five-stunt-evo-2.html",
       "date": "2026-12-07",
+      "lastmod": "2026-12-08",
       "date_label": "7 декабря 2026"
     }
   ],

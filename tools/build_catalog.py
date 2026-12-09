@@ -16,8 +16,15 @@ MOTO_ARMORY = "/moto/armory/"
 MAX_PROFILE = "https://max.ru/u/f9LHodD0cOIbhEYvxvJa8rJXdcarjG2_3bxZ1BCzIOcfJnWY7x3UOKe7Xhc"
 
 
-def project_card(item):
+def project_card(item, articles=()):
     p = {k: escape(v, quote=True) for k, v in item.items()}
+    article_list = ""
+    if articles:
+        links = "\n".join(
+            f'            <li><a href="{escape(a["url"])}">{escape(a.get("short_title", a["title"]))}</a></li>'
+            for a in articles
+        )
+        article_list = f'\n          <ul class="project-articles" aria-label="Статьи мотоблога">\n{links}\n          </ul>'
     return f'''      <article id="{p['id']}" class="project">
         <a class="card-cover" href="{p['url']}" aria-label="{p['action']} — {p['title']}">
           <img src="{p['image']}" alt="{p['alt']}" width="640" height="400">
@@ -25,7 +32,7 @@ def project_card(item):
         <div class="project-copy">
           <p class="meta">{p['format']}</p>
           <h3>{p['title']}</h3>
-          <p class="description">{p['description']}</p>
+          <p class="description">{p['description']}</p>{article_list}
           <a class="action" href="{p['url']}">{p['action']}</a>
         </div>
       </article>'''
@@ -110,8 +117,12 @@ def page(*, title, description, path, preview, preview_alt, content, og_type="we
 '''
 
 
-def home_page(projects):
-    cards = "\n".join(project_card(project) for project in projects)
+def home_page(projects, articles=()):
+    latest = sorted(articles, key=lambda article: article["date"], reverse=True)[:2]
+    cards = "\n".join(
+        project_card(project, latest if project["id"] == "moto" else ())
+        for project in projects
+    )
     shortcuts = " ".join(
         f'<a href="{escape(p["url"])}">{escape(p.get("short_title", p["title"]))}</a>'
         for p in projects
@@ -196,6 +207,9 @@ def moto_page(articles):
 
 def moto_article(article):
     a = {k: escape(v) for k, v in article.items()}
+    caption = a["caption"]
+    if a.get("armory_url"):
+        caption += f'<br><a class="action" href="{a["armory_url"]}">У меня такие же</a>'
     body = (ROOT / article["body"]).read_text(encoding="utf-8").strip()
     return page(
         title=article["title"], description=article["description"], path=article["url"],
@@ -209,7 +223,7 @@ def moto_article(article):
         </div>
         <figure>
           <img src="{a['image']}" alt="{a['alt']}" width="{a['image_width']}" height="{a['image_height']}">
-          <figcaption>{a['caption']}</figcaption>
+          <figcaption>{caption}</figcaption>
         </figure>
       </header>
       <div class="ride-text">
@@ -267,7 +281,7 @@ def moto_feed(articles):
 
 def main():
     data = json.loads((ROOT / "content/catalog.json").read_text(encoding="utf-8"))
-    (ROOT / "index.html").write_text(home_page(data["projects"]), encoding="utf-8")
+    (ROOT / "index.html").write_text(home_page(data["projects"], data["moto"]), encoding="utf-8")
     directory = ROOT / "webtoons"
     directory.mkdir(exist_ok=True)
     (directory / "index.html").write_text(webtoons_page(data["webtoons"]), encoding="utf-8")
@@ -280,9 +294,13 @@ def main():
         directory.mkdir(parents=True, exist_ok=True)
         (directory / "index.html").write_text(moto_article(article), encoding="utf-8")
     local = [item["url"] for item in data["projects"] + data["webtoons"] + data["moto"] if item["url"].startswith("/")]
+    article_dates = {a["url"]: a.get("lastmod", a["date"]) for a in data["moto"]}
     urls = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for path in dict.fromkeys(["/", *local, MOTO_ARMORY]):
-        ET.SubElement(ET.SubElement(urls, "url"), "loc").text = urljoin(SITE, path)
+        entry = ET.SubElement(urls, "url")
+        ET.SubElement(entry, "loc").text = urljoin(SITE, path)
+        if path in article_dates:
+            ET.SubElement(entry, "lastmod").text = article_dates[path]
     ET.indent(urls, space="  ")
     (ROOT / "sitemap.xml").write_text(ET.tostring(urls, encoding="unicode") + "\n", encoding="utf-8")
 

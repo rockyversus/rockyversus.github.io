@@ -56,6 +56,8 @@ h3 { font: 400 clamp(1.65rem, 2.7vw, 2.65rem)/1.13 var(--serif); letter-spacing:
 .description { color: var(--copy); max-width: 48ch; }
 .action { display: inline-flex; align-items: center; align-self: flex-start; min-height: 2.75rem; margin-top: .55rem; font-weight: 700; }
 .project .description { flex: 1; }
+.project-articles { margin: .65rem 0 0; padding-inline-start: 1.2rem; }
+.project-articles a { display: inline-block; padding-block: .2rem; }
 .back { color: var(--copy); display: inline-flex; align-items: center; min-height: 2.75rem; margin-bottom: .6rem; font-size: .94rem; }
 .series-intro { padding-top: clamp(1.55rem, 3.5vw, 3rem); }
 .series-lead { font-size: clamp(1.05rem, 1.6vw, 1.3rem); }
