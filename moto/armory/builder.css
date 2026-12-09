@@ -193,6 +193,13 @@ body[data-guide=bike] #choose-bike, body[data-guide=gear] .equipment-stage [data
 .photo-empty { padding: .75rem; font-size: .86rem; line-height: 1.4; color: var(--muted); }
 #gear-dialog #fitting-row { margin: .65rem 0; align-items: center; }
 #gear-dialog #model-choices { margin: .7rem 0; }
+/* Keep the search field under the finger when suggestions change the dialog height. */
+@media (max-width: 71.99rem) {
+  #gear-dialog:modal:has(#gear-search:not([hidden])) {
+    margin-block: min(6dvh, 2rem) auto;
+    border-radius: .65rem;
+  }
+}
 #gear-options { display: flex; flex-wrap: wrap; gap: .35rem; }
 #gear-options .option { width: auto; min-height: 44px; padding: .3rem .6rem; font-size: .86rem; }
 #gear-options .picture { width: 1.75rem; height: 1.75rem; }

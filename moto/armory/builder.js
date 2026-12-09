@@ -9,6 +9,7 @@ const node = (tag, className, text) => {
 };
 
 const parts = { helmet: 'Шлем', jacket: 'Куртка', gloves: 'Перчатки', boots: 'Ботинки', pants: 'Штаны' };
+const gearQuestions = { helmet:'Какой у тебя шлем?', jacket:'Какая у тебя куртка?', gloves:'Какие у тебя перчатки?', boots:'Какие у тебя ботинки?', pants:'Какие у тебя штаны?' };
 // The stored order is part of the v1 share-link format.
 const slots = Object.keys(parts);
 const displayOrder = ['helmet', 'jacket', 'gloves', 'pants', 'boots'];
@@ -37,6 +38,7 @@ let character = fresh();
 let view = false;
 let activeSlot = null;
 let fitting = null;
+let customDraft = null;
 let bikeFit = null;
 let pairFit = null;
 let companionGloves = null;
@@ -487,6 +489,7 @@ function updateDraft() {
     $('draft-note').textContent = 'Браузер не смог сохранить черновик. Сохрани ссылку на персонажа.';
   }
   try { history.replaceState({draft, showDemoBike, draftId}, ''); } catch { /* Local autosave works independently. */ }
+  return draft;
 }
 
 function openSaved(entry) {
@@ -681,17 +684,23 @@ function fittedGear() {
   return gear;
 }
 function renderFitting() {
-  $('wear').textContent = companionGloves && activeSlot === 'jacket' ? 'Надеть куртку и RFX1' : 'Надеть';
-  const custom=fitting.id==='custom';
-  $('unequip').hidden = character.gear[activeSlot]?.id !== fitting.id;
-  $('custom-fields').hidden=!custom;
+  const custom=fitting?.id==='custom';
+  $('gear-search').hidden=Boolean(character.gear[activeSlot]) && !custom;
   $('custom-name').required=custom; $('custom-name').setCustomValidity('');
-  $('custom-name').value=fitting.name;
-  $('length-field').hidden=activeSlot!=='gloves';
-  $('glove-length').value=fitting.cuff;
+  $('custom-name').value=custom ? fitting.name : '';
+  $('detail').hidden=!fitting; $('fitting-row').hidden=!fitting; $('wear').parentElement.hidden=!fitting;
+  $('length-field').hidden=!custom || activeSlot!=='gloves';
   $('photos').hidden=!custom; $('upload').value='';
+  for(const b of $('gear-options').children) b.setAttribute('aria-pressed',String(b.dataset.id===fitting?.id));
+  if (!fitting) {
+    $('item-notes').replaceChildren();
+    renderScene();
+    return;
+  }
+  $('wear').textContent = companionGloves && activeSlot === 'jacket' ? 'Надеть куртку и RFX1' : 'Надеть';
+  $('unequip').hidden = character.gear[activeSlot]?.id !== fitting.id;
+  $('glove-length').value=fitting.cuff;
   setFileFeedback();
-  for(const b of $('gear-options').children) b.setAttribute('aria-pressed',String(b.dataset.id===fitting.id));
   drawColors($('color-options'),availableColors(fitting.id),fitting.color,value=>{
     fitting.color=value;
     for (const button of $('color-options').children) {
@@ -736,6 +745,14 @@ document.addEventListener('keydown', event => {
 });
 
 let rackOpener = null;
+function selectFitting(id) {
+  if (fitting?.id===id) return;
+  if (fitting?.id==='custom') customDraft={...fitting};
+  photoJob++; $('wear').disabled=false;
+  const current=character.gear[activeSlot];
+  fitting=id==='custom' ? {...customDraft} : (current?.id===id ? {...current} : newGear(id));
+  renderFitting();
+}
 function openGear(slot, itemId = null, rackKey = null) {
   if (gearDialog.open && slot===activeSlot && (!itemId || itemId===fitting?.id)) return;
   if (gearDialog.open && activeSlot !== slot) {
@@ -748,6 +765,7 @@ function openGear(slot, itemId = null, rackKey = null) {
   rackOpener=rackKey;
   const current=character.gear[slot];
   $('dialog-title').textContent=parts[slot];
+  $('gear-question').textContent=gearQuestions[slot];
   $('gear-options').replaceChildren(); $('model-choices').hidden=view;
   $('fitting-row').hidden=view; $('wear').parentElement.hidden=view;
   const starter = character.avatar !== 'classic';
@@ -755,19 +773,16 @@ function openGear(slot, itemId = null, rackKey = null) {
   $('fitting-preview').setAttribute('viewBox',starter ? starterCloseups[slot] : {helmet:'136 0 112 112',jacket:'53 90 236 220',gloves:'76 276 84 113',boots:'47 600 93 139',pants:'58 278 215 344'}[slot]);
   $('unequip').hidden=!current;
   if(view){
-    $('custom-fields').hidden=true; $('photos').hidden=true; notes(current,true);
+    $('gear-search').hidden=true; $('length-field').hidden=true; $('photos').hidden=true; $('detail').hidden=false; notes(current,true);
   } else {
     const ids=bySlot(slot);
-    fitting={...(itemId && current?.id !== itemId ? newGear(itemId) : (current || newGear(ids[0])))};
-    let customDraft=current?.id==='custom'?{...current}:newGear('custom');
-    for(const id of [...ids,'custom']){
+    fitting=itemId && current?.id!==itemId ? newGear(itemId) : (current ? {...current} : null);
+    customDraft=current?.id==='custom'?{...current}:newGear('custom');
+    if (current) ids.push('custom');
+    for(const id of ids){
       const custom=id==='custom';
       const b=makeButton('','option',()=>{
-        if(fitting.id===id) return;
-        if(fitting.id==='custom') customDraft={...fitting};
-        photoJob++; $('wear').disabled=false;
-        fitting=custom?{...customDraft}:(current?.id===id?{...current}:newGear(id));
-        renderFitting();
+        selectFitting(id);
         if(custom) $('custom-name').focus();
       });
       b.dataset.id=id;
@@ -778,28 +793,40 @@ function openGear(slot, itemId = null, rackKey = null) {
     renderFitting();
   }
   if (!gearDialog.open) presentFitting();
+  gearDialog.scrollTop=0;
   if (wideFitting.matches) {
-    gearDialog.scrollTop=0;
     $('dialog-title').focus({preventScroll:true});
     const top=gearDialog.getBoundingClientRect().top;
     if (top < 0 || top > window.innerHeight * .65) gearDialog.scrollIntoView({block:'start'});
   }
 }
-$('gear-form').addEventListener('submit',event=>{
-  event.preventDefault(); if(view || !fitting || $('wear').disabled) return;
+function applyFitting() {
+  if ($('wear').disabled) {
+    $('file-status').textContent='Дождись загрузки фото.';
+    return false;
+  }
   if(fitting.id==='custom'){
     fitting.name=clean($('custom-name').value,64);
-    if(!fitting.name){ $('custom-name').setCustomValidity('Укажи марку или модель.'); $('custom-name').reportValidity(); return; }
+    if(!fitting.name){ $('custom-name').setCustomValidity('Укажи марку или модель.'); $('custom-name').reportValidity(); return false; }
   }
   if (companionGloves?.fromLink) preserveOutfitBeforePair(companionGloves.gloves, fitting);
   character.gear = fittedGear();
-  updateDraft(); advanceGuide('gear'); $('gear-dialog').close();
+  advanceGuide('gear');
+  return true;
+}
+$('gear-form').addEventListener('submit',event=>{
+  event.preventDefault(); if(view || !fitting || !applyFitting()) return;
+  updateDraft(); gearDialog.close();
 });
 $('custom-name').addEventListener('input',()=>{
   const input=$('custom-name');
   input.setCustomValidity('');
-  if (!fitting) return;
+  if (view || !activeSlot) return;
   hideShare();
+  if (fitting?.id!=='custom') {
+    customDraft.name=input.value;
+    selectFitting('custom');
+  }
   fitting.name=input.value;
   const label=fitting.name.trim() || 'Своя модель';
   $('product-name').textContent=label;
@@ -810,9 +837,16 @@ $('glove-length').addEventListener('change',()=>{ fitting.cuff=$('glove-length')
 $('unequip').addEventListener('click',()=>{ delete character.gear[activeSlot]; updateDraft(); $('gear-dialog').close(); });
 gearDialog.addEventListener('close',()=>{
   if (gearDialog.open) return;
+  const sharedDraft=gearDialog.returnValue;
+  gearDialog.returnValue='';
   const closedSlot=activeSlot; photoJob++; companionGloves=null; fitting=null; activeSlot=null; $('wear').disabled=false; $('custom-name').setCustomValidity(''); renderPage();
   const opener = rackOpener ? document.querySelector('[data-item="'+rackOpener+'"]') : null;
   rackOpener = null;
+  if (sharedDraft && closedSlot && !view) {
+    guideDialog=null;
+    showSharePanel(sharedDraft);
+    return;
+  }
   if(closedSlot && !$('bike-dialog').open) (opener || document.querySelector('[data-slot="'+closedSlot+'"]'))?.focus({preventScroll:true});
   returnToGuide('gear');
 });
@@ -901,9 +935,8 @@ function renderWristNote() {
 }
 
 gearNames.attach($('custom-name'), $('custom-brands'), () => activeSlot, id => {
-  const option = $('gear-options').querySelector('[data-id="'+id+'"]');
-  option.click();
-  option.focus();
+  selectFitting(id);
+  $('product-name').focus();
 });
 for (const slot of ['gloves','jacket']) {
   const list = $('wrist-'+(slot === 'gloves' ? 'glove' : slot)+'-models');
@@ -1049,21 +1082,6 @@ function hideShare() {
   panel.hidden=true;
 }
 
-function sharedProfile() {
-  if (!fitting) return character;
-  if ($('wear').disabled) {
-    $('file-status').textContent='Дождись загрузки фото, чтобы получить ссылку.';
-    return null;
-  }
-  if (fitting.id==='custom' && !fitting.name.trim()) {
-    $('custom-name').setCustomValidity('Укажи марку или модель.');
-    $('custom-name').reportValidity();
-    return null;
-  }
-  // Snapshot the visible fitting without equipping it in the local draft.
-  return {...character, gear:fittedGear()};
-}
-
 async function copyShareLink(manual) {
   const input=$('share-url');
   const url=input.value;
@@ -1084,13 +1102,9 @@ async function copyShareLink(manual) {
     (manual ? 'Ссылка выделена. Скопируй её через меню браузера.' : 'Ссылка готова. Её можно скопировать из поля.');
 }
 
-$('finish').addEventListener('click',()=>{
-  const profile=sharedProfile();
-  if (!profile) return;
-  if (guideStep) rememberGuide();
-  if (!lastStored) updateDraft();
+function showSharePanel(draft) {
   const url=new URL(location.pathname,location.origin);
-  url.hash=pack(profile);
+  url.hash=draft;
   $('share-url').value=url.href;
   $('open-card').href=url.href;
   $('share-status').textContent='Ссылка готова.';
@@ -1099,7 +1113,21 @@ $('finish').addEventListener('click',()=>{
   panel.showPopover?.();
   $('copy').focus({preventScroll:true});
   copyShareLink(false);
-});
+}
+function shareCharacter() {
+  if (view) return;
+  if (gearDialog.open && fitting && !applyFitting()) return;
+  if (guideStep) rememberGuide();
+  const draft=updateDraft();
+  if (gearDialog.open) {
+    // Open the link panel after the fitting dialog has finished closing.
+    gearDialog.close(draft);
+  } else {
+    showSharePanel(draft);
+  }
+}
+$('finish').addEventListener('click',shareCharacter);
+$('share-fitting').addEventListener('click',shareCharacter);
 $('dismiss-share').addEventListener('click',()=>{
   hideShare();
   $('finish').focus({preventScroll:true});

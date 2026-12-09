@@ -8,9 +8,9 @@
 <meta property="og:title" content="Оружейная мотоциклиста · Мото RPG">
 <meta property="og:description" content="Открой персонажа, посмотри мотоцикл и экип.">
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
-<link rel="stylesheet" href="./builder.css?v=share-in-place"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=brand-names">
+<link rel="stylesheet" href="./builder.css?v=share-and-search"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=brand-names">
 <script src="./gear-catalogue.js?v=1" defer></script>
-<script src="./gear-names.js?v=model-search" defer></script><script src="./builder.js?v=model-search" defer></script>
+<script src="./gear-names.js?v=model-search" defer></script><script src="./builder.js?v=share-and-search" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
 </head>
 <body>
@@ -104,22 +104,23 @@
         <div class="gear-inspector">
          <dialog id="gear-dialog" aria-labelledby="dialog-title"><form id="gear-form">
            <div class="dialog-heading"><h2 id="dialog-title" tabindex="-1"></h2><button type="button" class="dismiss" aria-label="Закрыть">×</button></div>
+           <div id="gear-search" hidden>
+             <label class="field"><span id="gear-question">Марка или модель</span><input id="custom-name" maxlength="64" placeholder="Марка или модель, можно по-русски" autocomplete="off"></label>
+             <div id="custom-brands" class="name-options" hidden></div>
+           </div>
            <div id="detail">
-             <h3 id="product-name"></h3>
+             <h3 id="product-name" tabindex="-1"></h3>
              <p class="gear-note" id="product-note"></p>
              <div id="product-photo"></div>
            </div>
            <div id="fitting-row"><svg id="fitting-preview" role="img" aria-label="Примерка на персонаже" width="96" height="88"><use id="fitting-model" href="#mannequin"/></svg>
            <fieldset class="colors" id="gear-colors"><legend>Расцветка</legend><div id="color-options"></div></fieldset></div>
            <fieldset id="model-choices"><legend>Модель</legend><div id="gear-options" class="options"></div></fieldset>
-           <div id="custom-fields" hidden><label class="field">Марка или модель<input id="custom-name" maxlength="64" placeholder="Можно по-русски" autocomplete="off"></label>
-            <div id="custom-brands" class="name-options" hidden></div>
-            <label class="field" id="length-field">Манжета<select id="glove-length"><option value="short">Короткая</option><option value="long">Длинная</option></select></label>
-           </div>
+           <label class="field" id="length-field" hidden>Манжета<select id="glove-length"><option value="short">Короткая</option><option value="long">Длинная</option></select></label>
            <div id="photos" hidden><label class="field">Фото своей вещи <small>по желанию</small><input id="upload" type="file" accept="image/*"></label>
             <div class="file-feedback"><img id="local-photo" alt="Миниатюра вещи" width="48" height="48" hidden><span id="file-status" role="status"></span><button type="button" id="remove-photo" class="text-button" hidden>Убрать фото</button></div>
            </div>
-           <div class="dialog-footer"><button type="submit" class="primary" id="wear">Надеть</button><button type="button" id="unequip" class="text-button">Снять</button></div>
+           <div class="dialog-footer"><button type="submit" class="primary" id="wear">Надеть</button><button type="button" id="share-fitting" class="text-button" aria-controls="share-panel">Поделиться</button><button type="button" id="unequip" class="text-button">Снять</button></div>
            <div id="item-notes"></div>
           </form></dialog>
           <details class="catalogue edit-only" id="catalogue"><summary>Примерить</summary><div id="catalogue-rack"></div></details>
