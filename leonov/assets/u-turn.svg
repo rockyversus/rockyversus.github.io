@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 150" fill="none">
+  <title>Разворот у конуса и на узкой улице</title>
+  <defs>
+    <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="0.9" fill="#c7c3b7"/>
+    </pattern>
+    <pattern id="paving" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M0 12 12 0" stroke="#cbc6b9" stroke-width="1"/>
+    </pattern>
+    <g id="turn" stroke="#b32821" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M175 131V72a45 45 0 0 0-90 0v55"/>
+      <path d="M168 103l7-9 7 9 M78 118l7 9 7-9"/>
+    </g>
+  </defs>
+  <path fill="#f7f5ee" d="M0 0h520v150H0z"/>
+  <path fill="url(#grid)" d="M0 0h260v150H0z"/>
+  <!-- The cone as seen from overhead. -->
+  <g transform="translate(130 72)">
+    <rect x="-11" y="-11" width="22" height="22" rx="3" fill="#b85b34" stroke="#48382e" stroke-width="1.7"/>
+    <circle r="8" fill="#f4e8d5"/>
+    <circle r="4.5" fill="#ba5530"/>
+  </g>
+  <use href="#turn"/>
+  <!-- A two-way street with kerbs and a broken centre line. -->
+  <path fill="url(#paving)" d="M291 0h18v150h-18zM471 0h18v150h-18z"/>
+  <path fill="#e4e1d7" d="M309 0h162v150H309z"/>
+  <path d="M309 0v150M471 0v150" stroke="#66645d" stroke-width="2.5"/>
+  <path d="M390 0v150" stroke="#fffefa" stroke-width="3.3" stroke-dasharray="12 9"/>
+  <use href="#turn" x="260"/>
+  <path d="M260 0v150" stroke="#c9c6ba"/>
+</svg>
