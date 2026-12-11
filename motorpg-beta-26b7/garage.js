@@ -26,7 +26,7 @@ function newItem(slot,name) {
 }
 function emptyGarage(){
  const set={id:uid(),name:"Город",slots:{}};
- return {format:"motorpg-garage",version:2,id:uid(),revision:0,active:set.id,sets:[set],items:[]};
+ return {format:"motorpg-garage",version:3,id:uid(),revision:0,active:set.id,sets:[set],items:[],plans:[],dismissed:[]};
 }
 function example(){
  const g=emptyGarage();
@@ -58,8 +58,45 @@ function cleanItem(raw,privateFields=false){
  if(privateFields)Object.assign(item,{id:id(raw.id),size:str(raw.size??"",55,true),note:str(raw.note??"",480,true)});
  return item;
 }
+function cleanFitItem(raw){
+ const value=cleanItem(raw);
+ if(raw.modelId!==undefined)value.modelId=id(raw.modelId);
+ if(raw.ownedId!==undefined)value.ownedId=id(raw.ownedId);
+ return value;
+}
+function cleanFitRows(raw,nullable=false){
+ const entries=Object.entries(obj(raw));
+ if(entries.length>6)fail();
+ return Object.fromEntries(entries.sort(([a],[b])=>slots.indexOf(a)-slots.indexOf(b)).map(([slot,value])=>{
+   if(!slots.includes(slot))fail();
+   if(value===null&&nullable)return [slot,null];
+   const item=cleanFitItem(value);if(item.slot!==slot)fail();return [slot,item];
+ }));
+}
+function cleanPlan(raw){
+ obj(raw);const base=obj(raw.base),changes=cleanFitRows(raw.changes,true);
+ if(!Object.keys(changes).length)fail();
+ const date=value=>{str(value,40);if(!/^\d{4}-\d{2}-\d{2}T/.test(value)||!Number.isFinite(Date.parse(value)))fail();return value;};
+ if(!["","boots-no-laces"].includes(raw.goal)||!["none","waterproof","low"].includes(raw.constraint)||!["","sport"].includes(raw.lookId))fail();
+ const reference=raw.reference===null||raw.reference===undefined?null:cleanFitItem(raw.reference);
+ if(reference)delete reference.ownedId;
+ return {id:id(raw.id),createdAt:date(raw.createdAt),updatedAt:date(raw.updatedAt),
+   base:{setId:base.setId===null?null:id(base.setId),setName:str(base.setName,60),items:cleanFitRows(base.items)},
+   changes,goal:raw.goal,constraint:raw.constraint,lookId:raw.lookId,reference,
+   ruleKey:raw.ruleKey?cleanDismissal(raw.ruleKey):"",catalogVersion:str(raw.catalogVersion,80),ruleVersion:str(raw.ruleVersion,80)};
+}
+function cleanDismissal(value){
+ str(value,700);let key;try{key=JSON.parse(value);}catch{fail();}
+ if(!Array.isArray(key)||key.length!==7||!gear.includes(key[2])||!own(styles,key[5])||!own(colors,key[6]))fail();
+ str(key[0],80);id(key[1]);id(key[3]);str(key[4],155);
+ return JSON.stringify(key);
+}
+function planSignature(plan){
+ const rows=value=>slots.filter(s=>own(value,s)).map(s=>[s,value[s]===null?null:Object.fromEntries(["slot","name","type","color","modelId","ownedId"].filter(k=>value[s][k]!==undefined).map(k=>[k,value[s][k]]))]);
+ return JSON.stringify([plan.base.setId,plan.base.setName,rows(plan.base.items),rows(plan.changes),plan.goal,plan.constraint,plan.lookId,plan.reference]);
+}
 function validateGarage(raw){
- if(raw?.format!=="motorpg-garage"||raw.version!==2||!Array.isArray(raw.sets)||!raw.sets.length||raw.sets.length>40||!Array.isArray(raw.items)||raw.items.length>320)fail();
+ if(raw?.format!=="motorpg-garage"||![2,3].includes(raw.version)||!Array.isArray(raw.sets)||!raw.sets.length||raw.sets.length>40||!Array.isArray(raw.items)||raw.items.length>320)fail();
  const items=raw.items.map(i=>cleanItem(i,true)), byId=new Map(items.map(i=>[i.id,i]));
  const sets=raw.sets.map(s=>{
    const entries=Object.entries(obj(s.slots));
@@ -68,7 +105,11 @@ function validateGarage(raw){
  });
  const ids=new Set(sets.map(s=>s.id));
  if(byId.size!==items.length||ids.size!==sets.length||!ids.has(raw.active)||!Number.isSafeInteger(raw.revision)||raw.revision<0)fail();
- const g={format:raw.format,version:2,id:id(raw.id),revision:raw.revision,active:raw.active,sets,items};
+ const plans=raw.version===2?[]:raw.plans??[],dismissed=raw.version===2?[]:raw.dismissed??[];
+ if(!Array.isArray(plans)||plans.length>80||!Array.isArray(dismissed)||dismissed.length>200)fail();
+ const cleanPlans=plans.map(cleanPlan),cleanDismissals=[...new Set(dismissed.map(cleanDismissal))];
+ if(new Set(cleanPlans.map(p=>p.id)).size!==cleanPlans.length)fail();
+ const g={format:raw.format,version:3,id:id(raw.id),revision:raw.revision,active:raw.active,sets,items,plans:cleanPlans,dismissed:cleanDismissals};
  if(raw.legacy){if(!Array.isArray(raw.legacy)||raw.legacy.length>40)fail();g.legacy=raw.legacy.map(x=>str(x,16000));}
  return g;
 }
@@ -95,15 +136,26 @@ function openDB(){
 async function storageWrite(value,expected,mode){
  const db=await openDB();
  return new Promise((resolve,reject)=>{
-   const tx=db.transaction("garages","readwrite"),store=tx.objectStore("garages");
-   const get=store.get(mode);let conflict=false;
-   get.onsuccess=()=>{
-     if((get.result?.revision??0)!==expected){conflict=true;tx.abort();return;}
-     store.put({...value,revision:expected+1},mode);
+   let tx,writeError;
+   const abort=error=>{
+     writeError=error;
+     try{tx?.abort();}catch{}
+     reject(error);
    };
-   tx.oncomplete=()=>resolve(expected+1);
-   tx.onabort=()=>reject(Error(conflict?"conflict":"storage"));
-   tx.onerror=()=>reject(tx.error);
+   try{
+     tx=db.transaction("garages","readwrite");
+     tx.oncomplete=()=>resolve(expected+1);
+     tx.onabort=()=>reject(writeError||tx.error||Error("storage"));
+     tx.onerror=()=>reject(tx.error||Error("storage"));
+     const store=tx.objectStore("garages"),get=store.get(mode);
+     get.onsuccess=()=>{
+       try{
+         if(get.result?.format==="motorpg-garage"&&![2,3].includes(get.result.version)){abort(Error("unsupported"));return;}
+         if((get.result?.revision??0)!==expected){abort(Error("conflict"));return;}
+         store.put({...value,revision:expected+1},mode);
+       }catch(error){abort(error);}
+     };
+   }catch(error){abort(error);}
  });
 }
 async function storageRead(mode){
@@ -155,27 +207,64 @@ function legacyGarage(hash){
  const order=["helmet","jacket","gloves","boots","pants"];
  rows.forEach((r,k)=>{if(r===null)return;if(!Array.isArray(r))fail();const slot=order[k],rec=LEGACY[r[0]];
    if(r[0]!=="custom"&&rec?.[0]!==slot)fail();put(slot,r[0]==="custom"?r[2]:rec[1],r[1]);});
- return validateGarage(g);
+ const value=validateGarage(g);Object.defineProperty(value,"legacyImport",{value:true});return value;
 }
 function mergeGarages(base,other){
+ const fromLegacy=other.legacyImport===true;
+ base=validateGarage(base);other=validateGarage(other);
  const merged=structuredClone(base);
- if(other.legacy?.length&&other.legacy.every(hash=>base.legacy?.includes(hash)))return merged;
+ if(fromLegacy&&other.legacy?.length&&other.legacy.every(hash=>base.legacy?.includes(hash)))return merged;
+ const sameItem=(a,b)=>["slot","name","type","color","size","note"].every(k=>a[k]===b[k]);
+ const importedItemId=i=>{
+   // Stable conflict IDs preserve physical instances on repeat imports. Matching
+   // only a model/colour would accidentally merge two different owned pairs.
+   const text=JSON.stringify([other.id,i.id,cleanItem(i,true)]);let a=2166136261,b=2246822519;
+   for(let k=0;k<text.length;k++){a=Math.imul(a^text.charCodeAt(k),16777619);b=Math.imul(b^text.charCodeAt(k),3266489917);}
+   return "import_"+i.id.slice(0,36)+"_"+(a>>>0).toString(36)+"_"+(b>>>0).toString(36);
+ };
  const itemMap=new Map();
  for(const i of other.items){
    const existing=merged.items.find(x=>x.id===i.id);
    if(!existing){merged.items.push({...i});itemMap.set(i.id,i.id);}
    else if(JSON.stringify(cleanItem(existing,true))===JSON.stringify(cleanItem(i,true)))itemMap.set(i.id,i.id);
    else {
-     const same=merged.items.find(candidate=>["slot","name","type","color","size","note"].every(k=>candidate[k]===i[k]));
-     if(same)itemMap.set(i.id,same.id);
-     else {const copy={...i,id:uid()};merged.items.push(copy);itemMap.set(i.id,copy.id);}
+     const root=importedItemId(i);let key=root,index=0,match=merged.items.find(candidate=>candidate.id===key);
+     while(match&&!sameItem(match,i)){key=root+"_"+(++index);match=merged.items.find(candidate=>candidate.id===key);}
+     if(!match)merged.items.push({...i,id:key});
+     itemMap.set(i.id,key);
    }
  }
+ const setMap=new Map();
  for(const s of other.sets){
    const mapped=Object.fromEntries(Object.entries(s.slots).map(([k,v])=>[k,itemMap.get(v)]));
-   if(merged.sets.some(x=>x.name===s.name&&slots.every(k=>x.slots[k]===mapped[k])))continue;
-   merged.sets.push({...s,id:merged.sets.some(x=>x.id===s.id)?uid():s.id,slots:mapped});
+   const existing=merged.sets.find(x=>x.name===s.name&&slots.every(k=>x.slots[k]===mapped[k]));
+   if(existing){setMap.set(s.id,existing.id);continue;}
+   const copy={...s,id:merged.sets.some(x=>x.id===s.id)?uid():s.id,slots:mapped};
+   merged.sets.push(copy);setMap.set(s.id,copy.id);
  }
+ const remapItem=source=>{
+   if(source===null)return null;
+   const item={...source};
+   if(item.ownedId){if(itemMap.has(item.ownedId))item.ownedId=itemMap.get(item.ownedId);else delete item.ownedId;}
+   return item;
+ };
+ const remapKey=value=>{
+   if(!value)return "";
+   const key=JSON.parse(cleanDismissal(value));
+   if(!setMap.has(key[1])||!itemMap.has(key[3]))return "";
+   key[1]=setMap.get(key[1]);key[3]=itemMap.get(key[3]);return JSON.stringify(key);
+ };
+ for(const original of other.plans){
+   const p=structuredClone(original);
+   p.base.setId=setMap.get(p.base.setId)??null;
+   p.base.items=Object.fromEntries(Object.entries(p.base.items).map(([s,i])=>[s,remapItem(i)]));
+   p.changes=Object.fromEntries(Object.entries(p.changes).map(([s,i])=>[s,remapItem(i)]));
+   p.ruleKey=remapKey(p.ruleKey);
+   if(merged.plans.some(x=>planSignature(x)===planSignature(p)))continue;
+   if(merged.plans.some(x=>x.id===p.id))p.id=uid();
+   merged.plans.push(p);
+ }
+ merged.dismissed=[...new Set([...merged.dismissed,...other.dismissed.map(remapKey).filter(Boolean)])];
  if(other.legacy)merged.legacy=[...new Set([...(merged.legacy||[]),...other.legacy])];
  return validateGarage(merged);
 }

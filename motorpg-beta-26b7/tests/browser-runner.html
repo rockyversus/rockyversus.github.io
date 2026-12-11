@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOTORPG — техническая приёмка</title>
+<style>
+  :root{color-scheme:dark;font:16px system-ui;background:#101719;color:#eff5f5}body{margin:24px;max-width:1500px}h1{font-size:26px}p{max-width:1000px;line-height:1.5}button,select{font:inherit;padding:10px 14px;margin:0 8px 12px 0}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #374448;vertical-align:top}.PASS{color:#97e3ba}.FAIL{color:#ffae9e}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#192427;padding:12px}#frames{display:flex;gap:16px;align-items:flex-start;overflow:auto}iframe{border:1px solid #52666b;flex:none;background:#111}#run-status{font-size:21px}details{margin:12px 0}a{color:#b0e2ee}
+</style>
+<h1>MOTORPG — техническая приёмка</h1>
+<p>Проверяется реальная сборка в отдельных iframe. Действия выполняются через DOM, данные читаются из IndexedDB, личные и гостевые файлы — из фактических JSON Blob. Тестовая база отделена от обычного гаража. Это техническая проверка браузера, не исследование райдеров и не проверка физического телефона.</p>
+<button id="run">Запустить все сценарии</button><button id="rerun">Повторить ошибки</button>
+<select id="case"><option value="">Все сценарии</option></select><button id="selected">Запустить выбранный</button>
+<p id="run-status" role="status">Готово к запуску</p>
+<table><thead><tr><th>Сценарий</th><th>Результат</th><th>Проверка / ошибка</th></tr></thead><tbody id="results"></tbody></table>
+<details><summary>Машиночитаемый отчёт</summary><pre id="report"></pre></details>
+<h2>Текущий проверяемый экран</h2><div id="frames"></div>
+<script src="browser-acceptance.js"></script>
+</html>

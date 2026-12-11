@@ -1,0 +1,23 @@
+{
+  "kind": "real browser DOM acceptance",
+  "real_device": false,
+  "date": "2026-12-11T11:47:18.002Z",
+  "results": [
+    {"name":"direct_entry_plan","status":"PASS","detail":"Прямой вход в пустой свой гараж; план сохранён после перезапуска без владения и дубля","duration_ms":589},
+    {"name":"own_pair_plan_apply","status":"PASS","detail":"Личный файл v2 мигрировал; своя пара из «Спорта» надета в «Город» без нового экземпляра","duration_ms":1328},
+    {"name":"snapshot_and_explicit_rebase","status":"PASS","detail":"Старый вид сохранён при изменении комплекта; явный перенос обновил основу того же плана","duration_ms":1805},
+    {"name":"full_look_and_same_silhouette","status":"PASS","detail":"Образ меняет пять слотов, сохраняет свой мотоцикл и отдельное владение; карточка показывает выбранное название","duration_ms":1513},
+    {"name":"unknown_reference_and_condition","status":"PASS","detail":"Неизвестная своя вещь хранится только для сравнения; неизвестные свойства и заявление TCX разделены","duration_ms":429},
+    {"name":"cancel_keep_and_hide","status":"PASS","detail":"Отмена/Escape/Назад сохраняют подсказку; оставить/скрыть гасят её, ручной вход остаётся","duration_ms":2686},
+    {"name":"private_roundtrip_guest_whitelist","status":"PASS","detail":"Личная JSON-копия переносит план/заметки; гостевая исключает их; повторный импорт идемпотентен","duration_ms":2126},
+    {"name":"import_conflict_preserves_both","status":"PASS","detail":"Конфликтующие ID плана, комплекта и вещи сохранены с переназначением ссылок; повторный импорт без дубля","duration_ms":1491},
+    {"name":"invalid_import_non_destructive","status":"PASS","detail":"Неизвестная версия файла отклонена без изменения гаража","duration_ms":537},
+    {"name":"storage_failure_keeps_download","status":"PASS","detail":"При отказе IndexedDB нет ложного успеха; несохранённый план можно скачать","duration_ms":267},
+    {"name":"two_tab_conflict_keeps_both","status":"PASS","detail":"Вторая вкладка не перезаписывает новое сохранение; её отдельный вариант доступен в копии","duration_ms":1169},
+    {"name":"future_storage_format_preserved","status":"PASS","detail":"Неизвестный формат IndexedDB блокирует редактирование; исходный JSON со всеми полями скачивается и не перезаписывается","duration_ms":276},
+    {"name":"failed_apply_delete_keep_plan","status":"PASS","detail":"Отказ записи при надевании и удалении оставляет план и реальные вещи в базе и в скачиваемой копии","duration_ms":2805},
+    {"name":"responsive_layout","status":"PASS","detail":"Без горизонтального выхода: 360×844, 390×844, 1440×900; на мобильных пять слотов в первом экране","duration_ms":2249}
+  ],
+  "passed": 14,
+  "failed": 0
+}
