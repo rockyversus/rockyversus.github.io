@@ -76,6 +76,10 @@ function sceneArt(read){
      bikeLayer='<ellipse cx="1000" cy="915" rx="439" ry="15" fill="#554d43" opacity=".18"/><image data-bike="'+bike.type+'" x="523" y="'+(919-h)+'" width="933" height="'+h+'" preserveAspectRatio="xMidYMax meet" href="'+imageURL(key)+'"'+tint(key,bike)+'/>';
    }
  }
+ // The studio plate has a rider-shaped cutout under the original pose.
+ // With a centred, solo rider use the empty wall and floor from the right.
+ const plate='<image width="1536" height="1024" href="'+imageURL(cafe?"studio":"room")+'"'+(cafe?tint("studio",bike):'')+'/>';
+ const backdrop=bike?plate:'<svg width="1536" height="1024" viewBox="625 0 911 1024" preserveAspectRatio="none">'+plate+'</svg>';
  const view="0 0 1536 1024";
- return '<svg class="atelier-scene" viewBox="'+view+'" role="img" aria-label="Послойный образ райдера'+(bike?' и типовое изображение мотоцикла':'')+'"><image width="1536" height="1024" href="'+imageURL(cafe?"studio":"room")+'"'+(cafe?tint("studio",bike):'')+'/>'+bikeLayer+(bike?parts:'<g transform="translate(335 0)">'+parts+'</g>')+'</svg>';
+ return '<svg class="atelier-scene" viewBox="'+view+'" role="img" aria-label="Послойный образ райдера'+(bike?' и типовое изображение мотоцикла':'')+'">'+backdrop+bikeLayer+(bike?parts:'<g transform="translate(335 0)">'+parts+'</g>')+'</svg>';
 }
