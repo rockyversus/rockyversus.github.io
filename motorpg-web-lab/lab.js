@@ -16,6 +16,22 @@ function link(url,text,cls=''){
   if(u.protocol!=='https:'||u.username||u.password)throw Error('link');
   const a=el('a',text,cls);a.href=u.href;a.rel='noopener noreferrer nofollow';a.target='_blank';return a;
 }
+// The search is over before these optional, hand-checked outbound links are read.
+// This file cannot add, delete or rank any candidate.
+async function attachPhotos(rows){
+  if(!rows.some(row=>!row.photos?.length))return;
+  try{
+    const res=await fetch('./verified-photos.json',{credentials:'omit',signal:AbortSignal.timeout(1650)});
+    if(!res.ok)return;
+    const list=(await res.json()).sources;
+    for(const row of rows){
+      if(row.photos?.length)continue;
+      const url=new URL(row.sourceUrl);
+      const entry=list.find(v=>v.page===url.origin+url.pathname);
+      if(entry){row.photos=entry.links.slice(0,4);row.checked=true}
+    }
+  }catch{}
+}
 function card(v,i){
   const a=el('article'),top=el('div','','top'),host=new URL(v.sourceUrl).hostname.replace(/^www\./,'');
   top.append(el('span','0'+(i+1)+' / '+host,'number'),el('span',v.ai?'QWEN':'ВЕБ','tag'));
@@ -23,9 +39,13 @@ function card(v,i){
   a.append(top,el('h3',name));
   if(name!==v.title)a.append(el('p',v.title));
   if(v.photos?.length){
-    const strip=el('div','','shots');strip.append(el('span','Фото у источника'));
+    const strip=el('div','','shots');strip.append(el('span','Фото продавца'));
     v.photos.forEach((url,j)=>{const a=link(url,(j+1)+' ↗');a.setAttribute('aria-label','Открыть фото '+(j+1)+' у источника');strip.append(a)});
     a.append(strip);
+  }
+  if(!v.photos?.length){
+    const pics=link('https://yandex.ru/images/search?'+new URLSearchParams({text:name+' motorcycle boots'}),'Искать фото модели ↗','more');
+    a.append(pics);
   }
   const action=el('div','','links'),choose=el('button','Это моя','primary');
   choose.type='button';
@@ -41,7 +61,7 @@ function audit(data){
   $('audit').hidden=false;
   const stat=Object.entries(data.providers).map(([name,val])=>name+' — '+val).join(' · ');
   $('trace').replaceChildren(el('p',stat),el('p','Проверено заголовков — '+data.examined+'. Прошли отбор — '+data.matched+'.'),
-    el('p','Каталог Оружейной не участвовал.'),el('p',states[data.ai]||''),el('p',data.photoLookup===undefined?'':Number.isInteger(data.photoLookup)?'Фото от магазина — '+data.photoLookup:'Магазин не передал фото.'));
+    el('p','Каталог Оружейной не участвовал. При нечётком описании дополнительно ищем по разделу мотообуви Bean’s Moto Booth.'),el('p',states[data.ai]||''),el('p',data.photoLookup===undefined?'':Number.isInteger(data.photoLookup)?'Фото от магазина — '+data.photoLookup:'Магазин не передал фото.'));
 }
 let pending=false;
 $('search').addEventListener('submit',async e=>{
@@ -67,6 +87,8 @@ $('search').addEventListener('submit',async e=>{
     }
     $('heading').textContent='Возможные совпадения';
     status(states[data.ai]||'Сверьте модель по фотографии на сайте источника.');
+    await attachPhotos(data.candidates);
+    if(data.candidates.some(c=>c.checked))$('trace').append(el('p','Прямые ссылки на фото проверены вручную и добавлены после поиска.'));
     data.candidates.forEach(card);
   }catch{
     $('heading').textContent='Не удалось получить результаты';
