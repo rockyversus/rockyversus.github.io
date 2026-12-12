@@ -1,3 +1,4 @@
+import {photoSearch} from "./listings.js";
 import { searchWeb } from "./web.js";
 import { CATALOG } from "./catalog.js";
 // MOTORPG — Qwen catalog ranking. Offline snapshot bundled with Worker.
@@ -53,12 +54,12 @@ export class DailyQuota {
   constructor(state){this.state=state}
   async fetch(request) {
     const path=new URL(request.url).pathname;
-    if(!["/claim","/web"].includes(path)||request.method!=="POST")return new Response("Not found",{status:404});
+    if(!["/claim","/web","/photos"].includes(path)||request.method!=="POST")return new Response("Not found",{status:404});
     const day=new Date().toISOString().slice(0,10);
     const allowed=await this.state.storage.transaction(async tx=>{
-      const key=(path==="/web"?"web:":"requests:")+day;
+      const key=(path==="/photos"?"photos:":path==="/web"?"web:":"requests:")+day;
       const used=Number(await tx.get(key)||0);
-      if(used>=(path==="/web"?40:LIMIT))return false;
+      if(used>=(path==="/photos"?120:path==="/web"?40:LIMIT))return false;
       await tx.put(key,used+1);
       return true;
     });
@@ -73,21 +74,27 @@ export default {
       ?new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"POST,GET,OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Max-Age":"600","Vary":"Origin"}})
       :new Response(null,{status:403});
     if(path==="/health"&&request.method==="GET")
-      return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only",web:{path:"/web",version:5,limitPerDay:40,aiLimitShared:true}},200,origin);
-    if((path!=="/search"&&path!=="/web")||request.method!=="POST")return reply({error:"not_found"},404,origin);
+      return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only",web:{path:"/web",version:6,limitPerDay:40,ai:false},photos:{path:"/photos",limitPerDay:120}},200,origin);
+    if((path!=="/search"&&path!=="/web"&&path!=="/photos")||request.method!=="POST")return reply({error:"not_found"},404,origin);
     if(origin!==ORIGIN)return reply({error:"origin_forbidden"},403);
-    if(env.PILOT_ENABLED!=="true"||!env.AI||!env.QUOTA)return reply({error:"not_configured"},503,origin);
+    if(env.PILOT_ENABLED!=="true"||(path==="/search"&&!env.AI)||!env.QUOTA)return reply({error:"not_configured"},503,origin);
     if(!(request.headers.get("Content-Type")||"").toLowerCase().startsWith("application/json"))
       return reply({error:"json_required"},415,origin);
     const body=await request.text();if(body.length>2048)return reply({error:"too_large"},413,origin);
     let params;try{params=JSON.parse(body)}catch{return reply({error:"invalid_json"},400,origin)}
+    if(path==="/photos"){
+      try{
+        const gate=env.QUOTA.get(env.QUOTA.idFromName("all-clients"));
+        return await photoSearch(params||{},gate,(payload,status=200)=>reply(payload,status,origin));
+      }catch{return reply({error:"photos_unavailable"},503,origin)}
+    }
     const q=typeof params?.query==="string"?params.query.trim():"";
     if(params?.slot!=="boots"||q.length<4||q.length>180||/[\u0000-\u001f\u007f]/.test(q))
       return reply({error:"invalid_query"},400,origin);
     if(path==="/web"){
       try{
         const gate=env.QUOTA.get(env.QUOTA.idFromName("all-clients"));
-        return await searchWeb(q,params.rank!==false,env,MODEL,gate,(payload,status=200)=>reply(payload,status,origin));
+        return await searchWeb(q,env.WEB_RANK==="enabled"&&params.rank===true,env,MODEL,gate,(payload,status=200)=>reply(payload,status,origin));
       }catch{return reply({error:"web_unavailable"},503,origin)}
     }
     let items;

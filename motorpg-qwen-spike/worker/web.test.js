@@ -40,7 +40,7 @@ test('origin, privacy, switch and backward compatibility',async()=>{
   assert.equal((await invoke()).status,503);
 });
 test('one shared AI quota; web continues if exhausted; no catalog leak to model',async t=>{
-  const {invoke,env}=setup();let calls=0;
+  const {invoke,env}=setup();env.WEB_RANK='enabled';let calls=0;
   t.mock.method(globalThis,'fetch',async()=>Response.json({result:{structuredContent:{results:[sample]}}}));
   env.AI.run=async(model,{messages})=>{
     calls++;

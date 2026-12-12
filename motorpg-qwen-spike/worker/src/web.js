@@ -1,5 +1,5 @@
 import {discover,clean,numericCode} from './sources.js';
-import {photoLinks,productPage} from './photos.js';
+
 
 const words=t=>clean(t,230).toLowerCase().match(/[a-z0-9]+/g)||[];
 const key=t=>words(t).join('');
@@ -135,11 +135,6 @@ export async function searchWeb(q,rank,env,model,gate,reply){
     used.add(row.url);
     final.push({title:row.title,sourceUrl:row.url,via:row.via,ai:!!row.ai,brand,model,photos:[]});
     if(final.length===3)break;
-  }
-  const item=final.find(v=>productPage(v.sourceUrl));
-  if(item){
-    try{item.photos=await photoLinks(item);meta.photoLookup=item.photos.length}
-    catch{meta.photoLookup='unavailable'}
   }
   return reply({...meta,ai,candidates:final});
 }
