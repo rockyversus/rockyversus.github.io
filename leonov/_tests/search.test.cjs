@@ -295,7 +295,8 @@ test('На главной есть поиск, четыре примера и с
   assert.ok(home.indexOf('id="hero-title"') < home.indexOf(block));
   assert.ok(home.indexOf(block) < home.indexOf('id="praktika"'));
   assert.match(block, /<input id="query" type="search"/);
-  assert.match(block, /href="search.html"/);
+  const version = home.match(/src="search\.js\?v=school-(\d+)"/)[1];
+  assert.ok(block.includes('href="search.html?v=' + version + '"'), 'Видеотека должна обновляться вместе с поиском');
   assert.ok(!block.includes('<details'));
   const examples = [...block.matchAll(/<button type="button">([^<]+)<\/button>/g)];
   assert.deepEqual(examples.map(([, query]) => ids(query)[0]), ['line', 'slow', 'yard', 'stop']);
