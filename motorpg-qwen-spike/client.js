@@ -79,7 +79,7 @@ async function doQwen(){
   const r=await fetch(worker+'search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:'boots',query:q})});
   const data=await r.json();
   if(!r.ok){
-   const known={daily_limit:'10 попыток сегодня использованы.',ai_quota:'Бесплатная квота Workers AI исчерпана.',not_configured:'Пилот ещё не включён.',ai_unavailable:'Qwen временно недоступен.',catalog_unavailable:'Каталог не загрузился.'};
+   const known={daily_limit:'10 попыток сегодня использованы.',ai_quota:'Бесплатная квота Workers AI исчерпана.',not_configured:'Пилот ещё не включён.',ai_unavailable:'Qwen временно недоступен.',inference_truncated:'Qwen не завершил ответ, попробуйте уточнить описание.',catalog_unavailable:'Каталог не загрузился.'};
    status(known[data.error]||'Поиск не выполнен.');return
   }
   const lookup=new Map(items.map(item=>[item.id,item]));

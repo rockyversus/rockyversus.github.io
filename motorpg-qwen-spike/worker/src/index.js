@@ -94,6 +94,8 @@ export default {
         messages:makePrompt(q,items),
         temperature:0,
         reasoning_effort:"low",
+        chat_template_kwargs:{enable_thinking:false},
+        response_format:{type:"json_object"},
         max_completion_tokens:AI_MAX_TOKENS,
         stream:false
       });
@@ -112,6 +114,7 @@ export default {
       emptyArrayDetected:/"ids"\s*:\s*\[\s*\]/.test(answerText),
       parsedIds:ids.length
     };
+    if(diagnostic.finishReason==="length"&&!diagnostic.outputChars)return reply({error:"inference_truncated",diagnostic},503,origin);
     const byId=new Map(items.map(item=>[item.id,item]));
     const candidates=ids.map(id=>{
       const item=byId.get(id);
