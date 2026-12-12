@@ -1,0 +1,139 @@
+{
+  "date": "2026-12-12",
+  "mode": "offline_fuzzy",
+  "size": 12,
+  "top1": 8,
+  "top3": 9,
+  "rows": [
+    {
+      "case": 1,
+      "query": "Сайлун, мотоботинки китайские на S",
+      "expected": "SULAITE B1",
+      "first": "Alpinestars SMX-6 V3",
+      "top3": [
+        "Alpinestars SMX-6 V3",
+        "BENKIA HDF-SH203",
+        "DUHAN DX-2570RR"
+      ],
+      "top1": false,
+      "top3Match": false
+    },
+    {
+      "case": 2,
+      "query": "Китайские мотокеды сулайте B1",
+      "expected": "SULAITE B1",
+      "first": "SULAITE B1",
+      "top3": [
+        "SULAITE B1",
+        "TCX Street 3 WP",
+        "BENKIA HDF-SH203"
+      ],
+      "top1": true,
+      "top3Match": true
+    },
+    {
+      "case": 3,
+      "query": "СКОЙКО Route 2 непромокаемые ботинки",
+      "expected": "SCOYCO MT038WP-2",
+      "first": "SCOYCO MT038WP",
+      "top3": [
+        "SCOYCO MT038WP",
+        "SCOYCO MT038WP-2",
+        "SCOYCO MT069"
+      ],
+      "top1": false,
+      "top3Match": true
+    },
+    {
+      "case": 4,
+      "query": "SCOYCO Route, туринговые мотоботы",
+      "expected": "SCOYCO MT038WP",
+      "first": "SCOYCO MT038WP",
+      "top3": [
+        "SCOYCO MT038WP",
+        "SCOYCO MT038WP-2",
+        "SCOYCO MT069"
+      ],
+      "top1": true,
+      "top3Match": true
+    },
+    {
+      "case": 5,
+      "query": "Монстр MT069, городская обувь",
+      "expected": "SCOYCO MT069",
+      "first": "SCOYCO MT069",
+      "top3": [
+        "SCOYCO MT069",
+        "TCX Street 3 WP",
+        "SCOYCO MT081"
+      ],
+      "top1": true,
+      "top3Match": true
+    },
+    {
+      "case": 6,
+      "query": "WIND RIDER от SCOYCO",
+      "expected": "SCOYCO MT080WP",
+      "first": "SCOYCO MT080WP",
+      "top3": [
+        "SCOYCO MT080WP",
+        "SCOYCO MT038WP",
+        "SCOYCO MT038WP-2"
+      ],
+      "top1": true,
+      "top3Match": true
+    },
+    {
+      "case": 7,
+      "query": "Мотовольф ботинки SH 3",
+      "expected": "MOTOWOLF SH3",
+      "first": "MOTOWOLF SH3",
+      "top3": [
+        "MOTOWOLF SH3",
+        "BENKIA HDF-SH203",
+        "Alpinestars SMX-6 V3"
+      ],
+      "top1": true,
+      "top3Match": true
+    },
+    {
+      "case": 8,
+      "query": "Бенкия HDF SH 203",
+      "expected": "BENKIA HDF-SH203",
+      "first": "BENKIA HDF-SH203",
+      "top3": [
+        "BENKIA HDF-SH203",
+        "MOTOWOLF SH3",
+        "Alpinestars SMX-6 V3"
+      ],
+      "top1": true,
+      "top3Match": true
+    },
+    {
+      "case": 9,
+      "query": "TCX городская непромокаемая обувь D3O",
+      "expected": "TCX Street 3 WP",
+      "first": "TCX Street 3 WP",
+      "top3": [
+        "TCX Street 3 WP",
+        "TCX S-TR1 WP",
+        "SCOYCO MT069"
+      ],
+      "top1": true,
+      "top3Match": true
+    },
+    {
+      "case": 10,
+      "query": "Альпинстарс SMX6 третья версия",
+      "expected": "Alpinestars SMX-6 V3",
+      "first": "Alpinestars SMX-6 V3",
+      "top3": [
+        "Alpinestars SMX-6 V3",
+        "SULAITE B1",
+        "BENKIA HDF-SH203"
+      ],
+      "top1": true,
+      "top3Match": true
+    }
+  ]
+}
