@@ -186,7 +186,6 @@ li small { display: block; color: var(--muted); font-size: .83rem; font-weight: 
 .suggested .access::before, .suggested .access::after { display: none; }
 .suggested .access { padding: 14px; }
 #results-title:focus { outline: none; }
-#results[aria-busy="true"] .search-note { color: var(--red); }
 @media (min-width: 831px) {
   .home-search .suggested:not(:empty) {
     display: grid;
@@ -199,4 +198,51 @@ li small { display: block; color: var(--muted); font-size: .83rem; font-weight: 
   #query { height: 49px; width: 100%; }
   #find { grid-column: 1 / -1; height: 46px; justify-content: center; }
   #search-privacy { font-size: .83rem; margin-top: 8px; }
+}
+
+/* Keep the action and the heading in sync when the results already contain suggestions. */
+#find { min-width: 10.4rem; justify-content: center; }
+#find:disabled { background: var(--ink); color: white; cursor: progress; opacity: 1; }
+#find:disabled span {
+  transform: none;
+  border: 2px solid #ffffff60;
+  border-top-color: white;
+  border-right-color: white;
+  animation: search-spin .8s linear infinite;
+}
+#find:disabled span::after, #find.acknowledged span::after { display: none; }
+#find.acknowledged span {
+  width: 16px;
+  height: 9px;
+  border-radius: 0;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-2px) rotate(-45deg);
+}
+#results[data-phase="waiting"] .topline {
+  position: relative;
+  border-bottom-color: var(--rule);
+}
+#results[data-phase="waiting"] .topline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 40%;
+  height: 4px;
+  background: var(--red);
+  animation: search-sweep 1.2s ease-in-out infinite alternate;
+}
+#results[data-phase="waiting"] #results-title { color: var(--red); }
+#results[data-phase="waiting"] .search-note { font-size: 1rem; color: var(--ink); }
+@keyframes search-spin { to { transform: rotate(1turn); } }
+@keyframes search-sweep { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) {
+  #find:disabled span, #results[data-phase="waiting"] .topline::after { animation: none; }
+  #results[data-phase="waiting"] .topline::after { width: 100%; }
+}
+@media (max-width: 830px) {
+  #controls[data-phase="waiting"] :is(.examples, #examples-title),
+  #controls[data-phase="done"] :is(.examples, #examples-title) { display: none; }
+  #controls[data-phase="done"] + .notes, #controls[data-phase="waiting"] + .notes { margin-top: 8px; }
+  .library #results-title { font-size: clamp(1.5rem, 7.3vw, 1.85rem); }
 }

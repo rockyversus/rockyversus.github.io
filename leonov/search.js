@@ -79,6 +79,10 @@ function localPicks(text) {
 function setupSearch(results, home = false) {
   const byId = id => document.getElementById(id);
   const input = byId('query');
+  const controls = byId('controls');
+  const find = byId('find');
+  const icon = find.querySelector('span');
+  let finishTimer;
   const heading = byId('results-title');
   const reset = byId('reset');
   const all = byId('all');
@@ -110,8 +114,31 @@ function setupSearch(results, home = false) {
     return service;
   }).catch(() => null);
 
+  function setPhase(phase) {
+    clearTimeout(finishTimer);
+    const waiting = phase === 'waiting';
+    find.disabled = waiting;
+    const label = phase === 'done' ? 'Готово' : waiting ? 'Ищем видео…' : 'Найти видео';
+    if (find.textContent !== label) find.replaceChildren(icon,label);
+    find.setAttribute('aria-busy',String(waiting));
+    picks.setAttribute('aria-busy',String(waiting));
+    results.dataset.phase = phase;
+    controls.dataset.phase = phase;
+    if (phase === 'done') {
+      // Instant answers also need an acknowledgement. Never delay a result.
+      find.classList.add('acknowledged');
+      finishTimer = setTimeout(() => {
+        find.classList.remove('acknowledged');
+        find.replaceChildren(icon,'Найти видео');
+      },1800);
+    } else {
+      find.classList.remove('acknowledged');
+    }
+  }
+
   function render(showAll = false) {
     turn++;
+    setPhase('editing');
     const value = normalize(input.value);
     selected = chooseTopics(value,topics);
     results.hidden = home && !value && !showAll;
@@ -119,7 +146,6 @@ function setupSearch(results, home = false) {
     all.hidden = !value && !home;
     note.textContent = '';
     picks.replaceChildren();
-    results.removeAttribute('aria-busy');
     for (const button of examples) {
       button.setAttribute('aria-pressed', String(value === normalize(button.textContent)));
     }
@@ -137,7 +163,7 @@ function setupSearch(results, home = false) {
     for (const topic of visible) results.append(topic.panel);
     if (!showAll && value) {
       const quick = localPicks(value);
-      if (quick.length) showPicks(quick,'С чего начать');
+      if (quick.length) showPicks(quick,'Подсказки');
       else if (!selected.length && !otherSubjects.some(rule=>rule.test(value)) && service?.canSend(input.value)) {
         heading.textContent = 'Поиск по описанию';
         empty.hidden = true;
@@ -164,66 +190,94 @@ function setupSearch(results, home = false) {
     }
     for (const topic of related) results.append(topic.panel);
     empty.hidden = true;
-    heading.textContent = title;
+    if (title) heading.textContent = title;
     return true;
   }
 
   function reveal() {
     heading.focus({preventScroll:true});
-    const y = results.getBoundingClientRect().top;
-    if (y > window.innerHeight * 0.48 || y < 0) results.scrollIntoView({block:'start'});
+    const y = controls.getBoundingClientRect().top;
+    const rect = heading.getBoundingClientRect();
+    if (!home && rect.top < y && rect.top < 0) {
+      results.scrollIntoView({block:'start'});
+    } else if (y < 0 || rect.bottom > window.innerHeight * 0.55) {
+      // On narrow screens keep the question, button and response in view together.
+      controls.scrollIntoView({block:'start'});
+    }
+  }
+
+  function finish(message = '') {
+    const count = picks.childElementCount;
+    const topicsCount = selected.length;
+    const found = !!(count || topicsCount);
+    if (count) heading.textContent = 'Нашли ' + count + ' видео';
+    else if (topicsCount) {
+      const noun = topicsCount === 1 ? 'тему' : topicsCount < 5 ? 'темы' : 'тем';
+      heading.textContent = 'Нашли ' + topicsCount + ' ' + noun;
+    } else heading.textContent = 'Совпадений нет';
+    empty.hidden = found;
+    note.textContent = message;
+    setPhase('done');
   }
 
   async function search(value, submit = false) {
-    input.value = value.trim();
+    if (find.disabled && submit) return;
+    const q = value.trim();
+    const normalized = normalize(q);
+    if (!normalized) {
+      input.focus();
+      input.setCustomValidity('Напишите, что хотите отработать.');
+      input.reportValidity();
+      input.setCustomValidity('');
+      return;
+    }
+    input.value = q;
     input.blur();
     render(true);
-    const q = input.value;
-    const normalized = normalize(q);
     const current = turn;
     const preset = examples.some(b=>normalize(b.textContent)===normalized);
     const quick = localPicks(q);
-    if (quick.length) showPicks(quick,'С чего начать');
+    if (quick.length) showPicks(quick,'Подсказки');
+    // The model confused balancing with changing lanes. Keep the reviewed matches.
+    const local = !submit || preset || otherSubjects.some(rule=>rule.test(normalized))
+      || (specificSkill(normalized) && quick.length) || normalized === 'повороты';
+    if (local) {
+      finish();
+      reveal();
+      return;
+    }
+
+    // Paint the pending state before either the module or the network is ready.
+    // The heading stays outside the busy list so screen readers can announce it.
+    setPhase('waiting');
+    heading.textContent = 'Ищем видео…';
+    empty.hidden = true;
+    const hasSuggestions = !!(selected.length || picks.childElementCount);
+    note.textContent = hasSuggestions
+      ? 'Пока идёт поиск, можно посмотреть подсказки по теме.'
+      : 'Подбираем ролики по вашему описанию. Это займёт несколько секунд.';
     reveal();
-    // Examples and live typing never send any text. The server is only consulted on submit.
-    if (!submit || !normalized || preset || otherSubjects.some(rule=>rule.test(normalized))) return;
-    // The model confused balancing with changing lanes. Prefer the reviewed pair
-    // for these specific, unambiguous cases, also saving the small daily quota.
-    if ((specificSkill(normalized) && quick.length) || normalized === 'повороты') return;
+    const unavailable = 'Поиск по смыслу временно недоступен. Поиск по темам работает.';
     const ai = service || await ready;
     if (turn !== current) return;
-    if (!ai) {
-      note.textContent = 'Поиск по смыслу временно недоступен. Сейчас ищем по темам.';
-      return;
-    }
+    if (!ai) return finish(unavailable);
     if (!ai.canSend(q)) {
-      if (q.length >= 3) note.textContent = 'Для поиска по смыслу уберите контакты и ссылки. Вопрос остался на устройстве.';
-      return;
+      return finish(q.length >= 3 ? 'Для поиска по смыслу уберите контакты и ссылки. Вопрос остался на устройстве.' : '');
     }
-    results.setAttribute('aria-busy','true');
-    const missing = !selected.length && !picks.childElementCount;
-    const originalTitle = heading.textContent;
-    if (missing) {
-      heading.textContent = 'Подбираем видео…';
-      empty.hidden = true;
-    } else note.textContent = 'Ищем видео по смыслу…';
-    let message = '';
-    let ids = [];
+    let ids;
     try {
       ids = await ai.lookup(q);
     } catch (error) {
-      message = error.message === 'limit'
-        ? 'Поиск по смыслу снова заработает в 03:00 по Москве. Сейчас ищем по темам.'
-        : 'Поиск по смыслу временно недоступен. Сейчас ищем по темам.';
+      if (turn !== current) return;
+      return finish(error.message === 'limit'
+        ? 'Лимит поиска по смыслу обновится в 03:00 по Москве. Поиск по темам работает.'
+        : unavailable);
     }
     if (turn !== current) return;
-    results.removeAttribute('aria-busy');
-    if (showPicks(ids,'По вашему описанию')) {
-      note.textContent = 'Видео подобраны с помощью Qwen';
+    if (showPicks(ids)) {
+      finish('Видео подобраны с помощью Qwen');
     } else {
-      heading.textContent = originalTitle;
-      if (missing) empty.hidden = false;
-      note.textContent = message || (missing ? '' : 'Точного совпадения нет. Попробуйте материалы по близкой теме.');
+      finish(hasSuggestions ? 'Точного совпадения нет. Попробуйте материалы по близкой теме.' : '');
     }
   }
 
