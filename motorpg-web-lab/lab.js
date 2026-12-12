@@ -42,7 +42,7 @@ function audit(data){
   const names={booth:"Bean’s Moto Booth",touring:'SCOYCO Touring',street:'SCOYCO Street'};
   const stat=Object.entries(data.providers).map(([name,val])=>(names[name]||name)+' — '+val).join(' · ');
   $('trace').replaceChildren(el('p',stat),el('p','Проверено заголовков — '+data.examined+'. Прошли отбор — '+data.matched+'.'),
-    el('p','Каталог Оружейной не участвовал. Ссылки взяты из найденных страниц.'),el('p',states[data.ai]||''));
+    el('p','Каталог Оружейной не участвовал.'),el('p',states[data.ai]||''));
 }
 let pending=false;
 $('search').addEventListener('submit',async e=>{

@@ -21,7 +21,7 @@ export function safeUrl(raw) {
 async function jsonCall(url, payload, mcp=false) {
   const res=await fetch(url,{method:'POST',headers:mcp?{...HEADERS,Accept:'application/json, text/event-stream'}:HEADERS,
     body:JSON.stringify(payload),redirect:'manual',signal:AbortSignal.timeout(6200)});
-  if(!res.ok){await res.body?.cancel();throw Error('http_'+res.status)}
+  if(!res.ok)throw Error('http_'+res.status);
   const rd=res.body.getReader(),decoder=new TextDecoder();
   let s='',total=0;
   for(;;){
@@ -36,6 +36,10 @@ async function jsonCall(url, payload, mcp=false) {
     s=line.slice(5);
   }
   return JSON.parse(s);
+}
+async function keiro(query){
+  const data=await jsonCall('https://api.keirolabs.cloud/api/v2/search/lite',{query,count:8});
+  return Array.isArray(data.results)?data.results:[];
 }
 async function tavily(query){
   const data=await jsonCall('https://api.tavily.com/search',{query,max_results:8,search_depth:'basic',include_answer:false,
@@ -112,19 +116,22 @@ export async function discover(q) {
         .filter(x=>x.url&&x.title.length>3);
       stats[label]=rows.length; return rows;
     }catch(e){
-      stats[label]=/^(http_\d+|oversize|format|provider_error)$/.test(e.message)?e.message:e.name==='TimeoutError'?'timeout':e.name==='SyntaxError'?'format':e.name==='TypeError'?'transport':'unavailable';
+      stats[label]=/^(http_\d+|oversize|format|provider_error)$/.test(e.message)?e.message:e.name==='TimeoutError'?'timeout':e.name==='SyntaxError'?'format':e.name==='TypeError'?'transport':/network/i.test(e.message)?'network':/redirect/i.test(e.message)?'redirect':/limit/i.test(e.message)?'limit':/stream/i.test(e.message)?'stream':'unavailable';
       return [];
     }
   }
-  const general=(async()=>{
-    const a=await run('Tavily',()=>tavily(query));
+  const general=async(text,suffix='')=>{
+    const a=await run('Tavily'+suffix,()=>tavily(text));
     if(a.length)return a;
-    return run('Exa',()=>exa(query));
-  })();
-  const jobs=[general];
-  if(/китай|chin[ae]|не помню|забыл|кажется|вроде/i.test(q))jobs.push(run('booth',()=>category('booth')));
-  if(/sco.y?co|scoyco|ск[оа]й?к|(?:^|[^a-z])mt[ -]?\d/i.test(q)){
-    jobs.push(run('touring',()=>category('touring')),run('street',()=>category('street')));
+    const b=await run('Exa'+suffix,()=>exa(text));
+    if(b.length)return b;
+    return run('Keiro'+suffix,()=>keiro(text));
+  };
+  const jobs=[general(query)];
+  if(/китай|chin[ae]|не помню|забыл|кажется|вроде/i.test(q)){
+    const first=q.match(/[a-z]{3,}/i)?.[0]?.[0]?.toUpperCase();
+    const extra='Chinese motorcycle riding shoes '+(first?'brands starting with '+first+' ':'')+'site:beansmotobooth.com/products/';
+    jobs.push(general(extra,' · мотообувь'));
   }
   const groups=await Promise.all(jobs);
   return {rows:groups.flat(),stats};
