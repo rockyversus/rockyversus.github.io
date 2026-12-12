@@ -96,7 +96,7 @@ $('examples').replaceChildren(...scenarios.map(([q],i)=>{
  const btn=document.createElement('button');btn.type='button';btn.textContent=(i+1)+'. '+q;
  btn.addEventListener('click',()=>{$('query').value=q;doBaseline();$('query').focus()});return btn;
 }));
-try{worker=localStorage.getItem(storage)||''}catch{}
+try{worker=localStorage.getItem(storage)||'https://motorpg-qwen-lookup.prius-842.workers.dev/'}catch{worker='https://motorpg-qwen-lookup.prius-842.workers.dev/'}
 $('endpoint').value=worker;
 $('connect').addEventListener('click',()=>{const u=safeHttps($('endpoint').value.trim());
  if(!u){status('Нужен HTTPS-адрес Worker.');return}
