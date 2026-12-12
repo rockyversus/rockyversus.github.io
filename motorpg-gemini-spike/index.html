@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https:; img-src 'none'; font-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>MOTORPG — эксперимент поиска мотообуви</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="client.js"></script>
+</head>
+<body>
+<main>
+<header><small>MOTO<b>RPG</b> / ТЕХНИЧЕСКИЙ ЭКСПЕРИМЕНТ</small><h1>Поиск мотообуви</h1>
+<p>Описывайте вещь своими словами. Gemini предложит кандидатов из интернета, а вы решите, узнаёте ли свою модель.</p></header>
+<section class="panel">
+<form id="search-form">
+<label for="query">Что помните?</label>
+<textarea id="query" rows="3" maxlength="180" required>Китайские мотоботинки, название вроде Sailun, точную модель не помню</textarea>
+<button type="submit" id="search" disabled>Искать онлайн</button>
+</form>
+<div id="state" role="status">Сервис не подключён.</div>
+</section>
+<section class="panel" id="results-panel" hidden>
+<h2>Похожие модели</h2><div id="results"></div>
+<p class="hint">Нажмите «Фото и источник», чтобы проверить внешний вид. Сервис не должен автоматически добавлять модель.</p>
+</section>
+<section class="panel setup">
+<details>
+<summary>Настройка тестового Worker</summary>
+<label for="endpoint">Адрес Cloudflare Worker</label>
+<input type="url" id="endpoint" autocomplete="off" spellcheck="false" inputmode="url">
+<button type="button" id="save-endpoint">Подключить</button>
+<p class="hint">Адрес служебный, без API-ключа. Ваш API-ключ хранится только в Cloudflare. Сохранение настроек — лишь в этом браузере.</p>
+</details>
+</section>
+<section class="panel">
+<h2>10 проверочных запросов</h2>
+<div id="cases"></div>
+</section>
+<footer><a href="https://rockyversus.github.io/motorpg-kit-8f31/">Вернуться в Оружейную</a></footer>
+</main>
+</body>
+</html>

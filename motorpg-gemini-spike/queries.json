@@ -1,0 +1,79 @@
+{
+  "scope": "MOTORPG: только мотоботинки, бесплатная квота",
+  "date": "2026-12-12",
+  "minExpectedCorrect": 7,
+  "success": "Модель из проверенного каталога в 3 первых кандидатах, с кликабельным источником; без выдуманных характеристик",
+  "queries": [
+    {
+      "description": "Sailun → SULAITE B1",
+      "q": "китайские мотоботинки на S, название вроде Sailun, модель забыл",
+      "expect": [
+        "SULAITE B1"
+      ],
+      "note": "Сложный случай; допускается неуспех, если найдено мало доказательств"
+    },
+    {
+      "description": "SULAITE B1",
+      "q": "SULAITE B1 мотокеды",
+      "expect": [
+        "SULAITE B1"
+      ]
+    },
+    {
+      "description": "SCOYCO MT038WP",
+      "q": "SCOYCO MT038WP туристические мотоботы",
+      "expect": [
+        "SCOYCO MT038WP"
+      ]
+    },
+    {
+      "description": "SCOYCO MT038WP-2",
+      "q": "SCOYCO MT038WP-2 водостойкие мотоботинки",
+      "expect": [
+        "SCOYCO MT038WP-2"
+      ]
+    },
+    {
+      "description": "SCOYCO MT080WP",
+      "q": "SCOYCO MT080WP",
+      "expect": [
+        "SCOYCO MT080WP"
+      ]
+    },
+    {
+      "description": "SCOYCO MT069",
+      "q": "SCOYCO MT069 городская мотообувь",
+      "expect": [
+        "SCOYCO MT069"
+      ]
+    },
+    {
+      "description": "MOTOWOLF SH3",
+      "q": "MOTOWOLF SH3 мотообувь",
+      "expect": [
+        "MOTOWOLF SH3"
+      ]
+    },
+    {
+      "description": "BENKIA HDF-SH203",
+      "q": "BENKIA HDF-SH203",
+      "expect": [
+        "BENKIA HDF-SH203"
+      ]
+    },
+    {
+      "description": "TCX Street 3 WP",
+      "q": "TCX Street 3 WP",
+      "expect": [
+        "TCX Street 3 WP"
+      ]
+    },
+    {
+      "description": "Alpinestars SMX-6 V3",
+      "q": "Alpinestars SMX-6 V3",
+      "expect": [
+        "Alpinestars SMX-6 V3"
+      ]
+    }
+  ]
+}
