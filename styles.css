@@ -53,6 +53,9 @@ h1 em { font-weight: inherit; }
 .meta { font-weight: 700; font-size: .86rem; color: var(--rust); line-height: 1.4; }
 .meta span { padding-inline: .16em; }
 h3 { font: 400 clamp(1.65rem, 2.7vw, 2.65rem)/1.13 var(--serif); letter-spacing: -.042em; margin: .38rem 0 .55rem; }
+.project h3 { margin: 0; }
+.project h3 a { display: block; padding: .38rem 0 .55rem; text-decoration: none; }
+.project h3 a:is(:hover, :focus-visible) { text-decoration-line: underline; text-underline-offset: .12em; }
 .description { color: var(--copy); max-width: 48ch; }
 .action { display: inline-flex; align-items: center; align-self: flex-start; min-height: 2.75rem; margin-top: .55rem; font-weight: 700; }
 .project .description { flex: 1; }
