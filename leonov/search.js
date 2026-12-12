@@ -63,7 +63,9 @@ function setupSearch(results, home = false) {
     text: normalize(panel.textContent)
   }));
 
+  let semantic;
   function render(showAll = false) {
+    semantic?.reset();
     const query = normalize(input.value);
     const selected = chooseTopics(query, topics);
     const noMatches = selected.length === 0;
@@ -113,6 +115,23 @@ function setupSearch(results, home = false) {
     button.addEventListener('click', () => search(button.textContent));
   }
   document.getElementById('controls').hidden = false;
+  // Only an explicit pilot link loads the extra UI. No AI requests on input.
+  let loading = false;
+  async function preparePilot() {
+    const pilot = ['#qwen', '#qwen-test'].includes(location.hash);
+    if (!pilot || semantic || loading) return;
+    loading = true;
+    try {
+      const { attach } = await import('./qwen.js?v=1');
+      semantic = attach({input, results, topics, search, home, check: location.hash === '#qwen-test'});
+    } catch {
+      const note = document.createElement('p');
+      note.textContent = 'Qwen не загрузился. Обычный поиск работает.';
+      document.getElementById('controls').append(note);
+    }
+  }
+  preparePilot();
+  window.addEventListener('hashchange',preparePilot);
   if (home) {
     render();
     return;
@@ -135,7 +154,7 @@ function setupSearch(results, home = false) {
 }
 
 // The standalone page is the single source for titles, descriptions and links.
-// Only its static HTML is requested. Search terms never leave the browser.
+// This fetch only reads static HTML. The optional Qwen pilot has a separate submit button.
 async function loadHomeSearch(home) {
   const link = home.querySelector('.collection a');
   try {

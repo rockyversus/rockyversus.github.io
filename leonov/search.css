@@ -173,3 +173,27 @@ li small { display: block; color: var(--muted); font-size: .83rem; font-weight: 
   .collection a { display: inline-block; }
   .collection span { display: block; }
 }
+
+/* Explicit Qwen comparison links only. */
+.ai-picker { margin-top: 15px; }
+.library .ai-picker button {
+  font-size: 1rem; font-weight: 700; border-radius: 2px; padding: 10px 16px;
+  color: white; background: var(--ink); min-height: 46px;
+}
+.library .ai-picker button:hover { background: var(--red); color: white; }
+.library .ai-picker button:disabled { opacity: .66; cursor: progress; }
+.ai-picker p { margin-top: 8px; color: var(--muted); font-size: .9rem; max-width: 54ch; }
+.ai-picker .ai-hint { color: var(--red); font-weight: 700; }
+.ai-matches { border-top: 2px solid var(--red); margin-bottom: 24px; padding-top: 12px; }
+.library #ai-heading { font-size: clamp(1.55rem,2.6vw,2.2rem); color: var(--red); line-height: 1.14; }
+.ai-matches .access { padding-inline: 10px; }
+.ai-matches .access::before, .ai-matches .access::after { display:none; }
+.ai-matches li { list-style: none; }
+.ai-matches ol { margin-top: 12px; }
+.has-picks > .empty, .has-picks > .topline { display:none; }
+.ai-report { margin-top: 20px; border-block: 1px solid var(--rule); padding-block: 18px; }
+.ai-line { padding-block: 10px; margin-top: 10px; border-top: 1px solid var(--rule); }
+.ai-line b { display: block; font-size: .93rem; margin-top: 6px; }
+@media(min-width:831px){
+  .home-search .ai-matches ol { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:24px; }
+}

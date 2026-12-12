@@ -1,3 +1,4 @@
+import { schoolSearch } from "./leonov.js";
 import shopProfile from "./ucp.json" with {type:"json"};
 import {photoSearch} from "./listings.js";
 import { searchWeb } from "./web.js";
@@ -78,13 +79,14 @@ export default {
       return new Response(request.method==="HEAD"?null:JSON.stringify(shopProfile),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=900"}});
     if(path==="/health"&&request.method==="GET")
       return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only",web:{path:"/web",version:10,limitPerDay:40,ai:false},photos:{path:"/photos",limitPerDay:120}},200,origin);
-    if((path!=="/search"&&path!=="/web"&&path!=="/photos")||request.method!=="POST")return reply({error:"not_found"},404,origin);
+    if((path!=="/leonov"&&path!=="/search"&&path!=="/web"&&path!=="/photos")||request.method!=="POST")return reply({error:"not_found"},404,origin);
     if(origin!==ORIGIN)return reply({error:"origin_forbidden"},403);
-    if(env.PILOT_ENABLED!=="true"||(path==="/search"&&!env.AI)||!env.QUOTA)return reply({error:"not_configured"},503,origin);
+    if(env.PILOT_ENABLED!=="true"||((path==="/search"||path==="/leonov")&&!env.AI)||!env.QUOTA)return reply({error:"not_configured"},503,origin);
     if(!(request.headers.get("Content-Type")||"").toLowerCase().startsWith("application/json"))
       return reply({error:"json_required"},415,origin);
     const body=await request.text();if(body.length>2048)return reply({error:"too_large"},413,origin);
     let params;try{params=JSON.parse(body)}catch{return reply({error:"invalid_json"},400,origin)}
+    if(path==="/leonov") return schoolSearch(params,env,MODEL,(payload,status=200)=>reply(payload,status,origin));
     if(path==="/photos"){
       try{
         const gate=env.QUOTA.get(env.QUOTA.idFromName("all-clients"));
