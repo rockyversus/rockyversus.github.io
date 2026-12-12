@@ -231,3 +231,8 @@ dd{margin:0;font-weight:700}
 .choice-name{padding:10px 7px;min-height:96px;gap:4px}.choice-name small{font-size:.59rem;letter-spacing:.025em}.choice-name strong{font-size:clamp(15px,4vw,20px);line-height:1.15}.choice-name>span{font-size:.68rem}
 .discover-grid{gap:7px}.discover-card{grid-template-columns:54px 1fr;padding:6px;gap:5px}.discover-card .discover-art{width:54px;height:54px}.discover-card strong{font-size:.72rem}.discover-card a{font-size:.68rem}
 }
+
+/* Softened starter loot: make illustration and motorcycle less visually discordant. */
+.atelier-scene g[data-key="starter"]{filter:saturate(.38) contrast(.94)}
+.tile-wrap[data-rarity="gray"]{--frame:#878e8b;background:#eeefea}
+.tile-wrap[data-rarity="gray"] .hy-illustration{filter:saturate(.38) contrast(.94)}
