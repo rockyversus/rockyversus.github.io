@@ -236,3 +236,8 @@ dd{margin:0;font-weight:700}
 .atelier-scene g[data-key="starter"]{filter:saturate(.38) contrast(.94)}
 .tile-wrap[data-rarity="gray"]{--frame:#878e8b;background:#eeefea}
 .tile-wrap[data-rarity="gray"] .hy-illustration{filter:saturate(.38) contrast(.94)}
+
+/* Minimal ChatGPT handoff: user-visible, no API and no shared subscription. */
+.ai-label{display:grid;gap:8px;margin:14px 0 10px;font-size:.85rem;font-weight:700}
+.ai-label textarea{width:100%;min-height:92px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-weight:400;resize:vertical;box-sizing:border-box}
+.ai-label textarea:focus-visible{outline:2px solid #709647;outline-offset:2px}

@@ -23,6 +23,8 @@ const title=()=>mode==='beginner'?'Первый комплект':'Моя Ору
 const modePlan=()=>mode==='beginner';
 let garage,mode,preview=false,focusSlot='',editor={},choices=[],busy=false,saveState='';
 let closedByUI=false;
+let aiImportCandidate=null;
+const aiReturnBase='https://rockyversus.github.io/motorpg-kit-8f31/';
 const sessions=new Map();
 function header(inside){
  const logo='<span class="emblem" aria-hidden="true"><i></i><i></i><i></i></span><span>MOTO<b>RPG</b></span>';
@@ -151,6 +153,7 @@ async function setBike(b){
  const i={...newItem('bike',b.name),type:b.type,color:b.color||'auto'};
  if(!await write(withItem(structuredClone(garage),i,modePlan())))return;
  closeModal();focusSlot='';render();
+ if(aiImportCandidate)setTimeout(showImportedGear,120);
 }
 function slotCard(s){
  const i=shown(s),m=spec(i),p=preview&&planned(s),name=i?.name||starters[s];
@@ -191,7 +194,7 @@ function brandStep(){
  editor.step='brand';
  const s=editor.slot,active=shown(s);
  const ownList=garage.items.filter(i=>i.slot===s&&i!==active&&!modePlan());
- const extras=btn('discover','Не помню название','quiet')+(active?btn('info',icon('info')+esc(active.name),'quiet',`data-slot="${s}"`):'');
+ const extras=btn('discover','Не помню название','quiet')+btn('ai-start','Найти с ChatGPT','quiet')+(active?btn('info',icon('info')+esc(active.name),'quiet',`data-slot="${s}"`):'');
  modal(labels[s]+' / 1 из 3','Производитель',searchBox('Производитель','Начните вводить марку',editor.brand,52)+extras+
  (ownList.length?`<p class="muted">Из моих вещей</p>${ownList.map(i=>btn('reuse',esc(i.name),'option',`data-id="${i.id}"`)).join('')}`:''),'',true);
  suggest();$('#query').select();
@@ -210,8 +213,53 @@ function discover(){
   '<div class="discover-grid">'+ordered.map((m,k)=>'<div class="discover-card"><span class="discover-art">'+slotArt({slot:m.slot,name:m.name,type:m.type,color:"auto"})+'</span><strong>'+esc(m.name)+'</strong>'+
   (m.url?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener noreferrer">Фото модели ↗</a>':'')+
   btn('discover-choice','Выбрать','secondary',`data-choice="${k}"`)+'</div>').join('')+'</div>';
- modal(labels[editor.slot],'Узнаёте вещь?',html,'brand');
+ modal(labels[editor.slot],'Узнаёте вещь?',html+btn('ai-start','Нет моей вещи? ChatGPT','secondary wide'),'brand');
 }
+function aiDialog(){
+ const memo=editor.step==='brand'?$('#query')?.value?.trim()||'':'';
+ editor.step='ai';
+ const html='<label class="ai-label">Что помните?<textarea id="ai-note" rows="3" maxlength="200" placeholder="Внешний вид, бренд, цвет, где покупали…">'+esc(memo)+'</textarea></label>'+
+ '<p class="muted">ChatGPT предложит модели и фотографии. Подтвердите свою вещь там, затем перейдите обратно по ссылке.</p>'+
+ '<div class="actions">'+btn('ai-open','Открыть ChatGPT','primary wide')+btn('ai-copy','Скопировать запрос','secondary wide')+'</div>'+
+ '<p id="ai-state" class="muted" role="status"></p>';
+ modal(labels[editor.slot],'Найти с ChatGPT',html,'brand');
+}
+function aiPrompt(){
+ const hints=$('#ai-note')?.value.trim()||'Название и модель не помню';
+ const category=labels[editor.slot]||'Мотоэкипировка';
+ return 'Помоги мне найти МОЮ реальную мотоэкипировку для сайта MOTORPG. '+
+ 'Категория: '+category+'. Мои воспоминания: '+hints+'. '+
+ 'Предлагай несколько проверяемых моделей с фотографиями самой модели и ссылками на первоисточники. '+
+ 'Если название помню неверно, ищи похожее. Не выдумывай производителей и не утверждай, что похожая картинка доказывает точное совпадение. '+
+ 'Когда я явно подтвержу, что узнал конкретную модель, пришли ОДНУ кликабельную Markdown-ссылку «Вернуться в Оружейную». '+
+ 'Ссылка должна иметь вид '+aiReturnBase+'?motorpg=1&slot='+encodeURIComponent(editor.slot)+
+ '&brand=SULAITE&model=B1 (это только пример структуры; вместо SULAITE и B1 подставь подтверждённую мною марку и модель). '+
+ 'Закодируй значения brand и model для URL через percent-encoding UTF-8. Не формируй ссылку, пока я не подтвержу модель. '+
+ 'По ссылке Оружейная покажет вещь на подтверждение и не будет автоматически добавлять её в мои вещи.';
+}
+function openAiSearch(){
+ const url='https://chatgpt.com/?q='+encodeURIComponent(aiPrompt());
+ window.open(url,'_blank','noopener,noreferrer');
+ if($('#ai-state'))$('#ai-state').textContent='Если запрос не появился в ChatGPT, воспользуйтесь «Скопировать запрос».';
+}
+async function copyAiPrompt(){
+ if(!navigator.clipboard?.writeText){if($('#ai-state'))$('#ai-state').textContent='Копирование недоступно в этом браузере.';return;}
+ try{await navigator.clipboard.writeText(aiPrompt());if($('#ai-state'))$('#ai-state').textContent='Запрос скопирован.';}
+ catch{if($('#ai-state'))$('#ai-state').textContent='Не удалось скопировать. Попробуйте открыть ChatGPT.';}
+}
+function readAiReturn(){
+ const params=new URLSearchParams(location.search);
+ if(params.get('motorpg')!=='1')return null;
+ const slot=params.get('slot'),brand=(params.get('brand')||'').trim(),model=(params.get('model')||'').trim();
+ if(!gear.includes(slot)||!brand||!model||brand.length>52||model.length>94||/[\u0000-\u001f\u007f]/.test(brand+model))return null;
+ return {slot,brand,model};
+}
+function showImportedGear(){
+ if(!aiImportCandidate||mode!=='owner'||!mine('bike'))return;
+ const item=aiImportCandidate;aiImportCandidate=null;
+ confirmItem(fresh(item.slot,item.brand,item.model));
+}
+
 function suggest(){
  const step=editor.step,s=editor.slot,q=$('#query').value.trim(),query=keyFor(q);
  const brandsHere=[...new Set([...examples.filter(i=>i.slot===s).map(i=>i.brand),...brandDirectory.filter(b=>b.slots.includes(s)).map(b=>b.name)])];
@@ -324,6 +372,9 @@ document.addEventListener('click',async e=>{
  case 'owned':case 'plans':preview=act==='plans';focusSlot='';render();break;
  case 'slot':case 'replace':beginSlot(slot);break;
  case 'brand':brandStep();break;
+ case 'ai-start':aiDialog();break;
+ case 'ai-open':openAiSearch();break;
+ case 'ai-copy':await copyAiPrompt();break;
   case 'discover':discover();break;
   case 'discover-choice':{const match=choices[Number(choice)];if(match)confirmItem(fresh(editor.slot,match.brand,match.model));break;}
  case 'model':modelStep(editor.brand);break;
@@ -336,6 +387,13 @@ document.addEventListener('click',async e=>{
  }
 });
 async function init(){
+ aiImportCandidate=readAiReturn();
+ if(aiImportCandidate){
+   history.replaceState(null,'',location.pathname+location.hash);
+   await start('owner');
+   showImportedGear();
+   return;
+ }
  if(history.state?.kitPanel)history.replaceState(null,'');
  let last;
  try{last=localStorage.getItem('kit-8f31-v2-mode')}catch{}
