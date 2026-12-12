@@ -1,22 +1,41 @@
-import {discover,clean} from './sources.js';
+import {discover,clean,numericCode} from './sources.js';
 import {photoLinks,productPage} from './photos.js';
 
 const words=t=>clean(t,230).toLowerCase().match(/[a-z0-9]+/g)||[];
 const key=t=>words(t).join('');
-const generic=/^(?:slip|anti|summer|men|women|high|low|black|white|shoes?|boots?|riding|chinese|china|bike|motorcycle|moto|motorbike|motorcycles|waterproof|protective|touring|summer|sneakers?)$/i;
+const generic=/^(?:jual|stella|shoes|motorbike|all-season|mens|womens|half|slip|anti|summer|men|women|high|low|black|white|shoes?|boots?|riding|chinese|china|bike|motorcycle|moto|motorbike|motorcycles|waterproof|protective|touring|summer|sneakers?)$/i;
 const footwear=/boots?|shoes?|footwear|sneaker|бот|обув|кед|bottes|scarpe|stiefel|botas|bota\b|chaussure|\bMT\d{3}/i;
 function sound(t){return t.slice(0,1)+t.slice(1).replace(/[aeiouy]/g,'').replace(/(.)\1+/g,'$1')}
 function tokens(q){
   return words(q).filter(x=>!generic.test(x)&&(x.length>1||/\d/.test(x)));
+}
+function normCode(t){return t.toLowerCase().replace(/[\s‐‑–—-]/g,'')}
+function exactCode(text,code){
+  if(!code)return true;
+  return (text.match(/(?:[a-z]{1,10}-)?[a-z]{1,8}-?\d{1,6}[a-z]*(?:-\d+)?/ig)||[]).some(c=>normCode(c)===normCode(code));
+}
+function withEvidence(row,q) {
+  const code=numericCode(q);
+  if(!code||exactCode(row.title,code))return row;
+  if(!row.excerpt||numericCode(row.title))return null;
+  const part=row.excerpt.match(new RegExp('(?:^|[^a-z])('+code+')(?![a-z0-9]|-\\\\d)','i'));
+  if(!part)return null;
+  const brand=q.match(/[a-z]{2,}/i)?.[0]||'';
+  if(!brand||!key(row.title+new URL(row.url).hostname).includes(brand.toLowerCase()))return null;
+  const snippet=row.excerpt.slice(Math.max(0,part.index-70),part.index+90);
+  if(!footwear.test(snippet+' '+row.title+' '+row.url)&&!row.via.includes('производитель'))return null;
+  return {...row,title:clean('В тексте страницы — '+part[1]+' · '+row.title),fromText:true};
 }
 function evidence(q,x) {
   const terms=tokens(q),title=x.title;
   const w=words(title),k=w.join(''),code=terms.filter(x=>/\d/.test(x));
   const hasCode=code.some(c=>c.length>=2&&k.includes(c));
   if(!footwear.test(title+' '+x.url.split('?')[0])&&!hasCode&&!/мото|racing|motorcycle|riding/i.test(title))return 0;
+  if(/штаны|брюки|экипировк[аи] для рук|мотокуртк|дождевик|\b(?:pants|jeans|suit|bag|trousers)\b/i.test(title))return 0;
   if(/tyres?|tires?|\b(?:covers?|overshoes?|helmets?|gloves?|mats?|leggings?|socks?|jackets?|bike parts)\b|шины|перчатки|шлем/i.test(title))return 0;
   if(/\b(?:youtube|reddit|instagram|facebook|tiktok|pinterest|vk)\./i.test(x.url))return 0;
-  if(code.some(c=>c.length>=3&&!k.includes(c)))return 0;
+  if(code.some(c=>c.length>=2&&!k.includes(c)))return 0;
+  if(!exactCode(title,numericCode(q)))return 0;
   let s=0;
   for(const t of terms){
     if(w.includes(t))s+=4;
@@ -33,19 +52,26 @@ function evidence(q,x) {
   if(terms.some(t=>/^[a-z]{1,4}\d{2,}[a-z]*$/.test(t)&&new RegExp(t+'[- ]?\\d','i').test(title)))s-=2;
   if(/\b[A-Z]{1,6}[- ]?\d/i.test(title))s+=1;
   if(x.via?.includes('мотообувь'))s+=1;
+  if(x.via?.includes('производитель')&&!x.fromText)s+=3;
+  if(x.fromText)s-=6;
   return Math.max(1,s);
 }
 export function shortlist(q,rows){
   const used=new Set(), titles=new Set();
-  return rows.map(x=>({...x,score:evidence(q,x)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score)
+  return rows.map(x=>withEvidence(x,q)).filter(Boolean).map(x=>({...x,score:evidence(q,x)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score)
     .filter(x=>{const u=x.url.split('?')[0],t=key(x.title.split(/[|–]/)[0]);if(!t||used.has(u)||titles.has(t))return false;
       used.add(u);titles.add(t);return true}).slice(0,10);
 }
-function fallback(row,q) {
+export function fallback(row,q) {
+  const parts=q.match(/[a-z0-9][a-z0-9-]*/ig)||[];
+  const brand=parts[0]||'',model=parts.slice(1).join(' ');
+  if(brand.length>=2&&!generic.test(brand)&&model.length>=2&&model.length<=85&&
+    key(row.title+' '+new URL(row.url).hostname).includes(key(brand))&&key(row.title).includes(key(model)))
+    return {brand,model};
   const text=row.title.replace(/[™®]/g,'').replace(/\s*[|–].*$/,'').trim();
   const first=text.match(/^([A-Za-z][A-Za-z0-9.'-]{1,25})\s+(.+)$/);
   if(first&&!generic.test(first[1])){
-    const code=first[2].match(/\b([A-Z]{1,8}[- ]?[A-Z]*\d{1,6}[A-Z]*(?:-\d+)?(?:\s+V\d+)?)\b/i);
+    const code=first[2].match(/^((?:[A-Z]{1,8}-)?[A-Z]{1,8}-?\d{1,6}[A-Z]*(?:-\d+)?(?:\s+V\d+)?)\b/i);
     if(code)return {brand:first[1],model:code[1]};
     const name=first[2].split(/\s+(?:boots?|shoes?|riding|motorcycle|men.s|motorbike|sneakers?|waterproof)\b/i)[0].trim();
     if(name.length>=2&&name.length<=50&&key(q).includes(key(first[1]+name)))return {brand:first[1],model:name};
@@ -101,7 +127,9 @@ export async function searchWeb(q,rank,env,model,gate,reply){
   const used=new Set(),names=new Set(),final=[];
   for(const row of [...selected,...choices]){
     if(used.has(row.url))continue;
-    const {brand,model}=row.ai?row:fallback(row,q),id=key(brand+model);
+    const guessed=fallback(row,q);
+    const override=row.ai&&guessed.model&&key(guessed.model).length>key(row.model).length&&key(guessed.model).includes(key(row.model));
+    const {brand,model}=row.ai&&!override?row:guessed,id=key(brand+model);
     if(id&&names.has(id))continue;
     if(id)names.add(id);
     used.add(row.url);

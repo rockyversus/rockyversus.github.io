@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker,{DailyQuota} from './src/index.js';
-import {readRank,shortlist} from './src/web.js';
+import {readRank,shortlist,fallback} from './src/web.js';
 import {safeUrl,externalQuery,parseParallel} from './src/sources.js';
 import {productPage,mediaFor} from './src/photos.js';
 const origin='https://rockyversus.github.io';
@@ -76,4 +76,13 @@ test('photos must be matched by exact product URL and authorised source host',()
   const products=[{url:base+'demo',media:[{type:'image',url:raw},{type:'image',url:'https://other.org/x.jpg'}]}];
   assert.deepEqual(mediaFor(base+'diff',products),[]);
   assert.deepEqual(mediaFor(base+'demo',products),[raw]);
+});
+
+test('reject a different revision, trousers and masked prefixes, preserve full name',()=>{
+  const m={url:'https://example.org/boots',title:'Example XT038WP Touring Boots',via:'Parallel'};
+  assert.equal(shortlist('Example XT038WP-2',[m]).length,0);
+  assert.equal(shortlist('Example XT038WP',[{...m,title:'Example XT038WP-2 Boots'}]).length,0);
+  assert.equal(shortlist('Example X1',[{...m,title:'Мотоштаны Example X1'}]).length,0);
+  assert.deepEqual(fallback({...m,title:'EXAMPLE Avenue 3 WP Boots - Black'},'Example Avenue 3 WP'),{brand:'Example',model:'Avenue 3 WP'});
+  assert.equal(shortlist('Example XT038WP-2',[{...m,title:'Example Boot Collection',excerpt:'Official touring shoe XT038WP-2'}]).length,1);
 });

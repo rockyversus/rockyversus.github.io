@@ -44,13 +44,16 @@ export function parseParallel(msg) {
     if(!x||depth>5)return;
     if(Array.isArray(x))return x.slice(0,16).forEach(v=>collect(v,depth+1));
     if(typeof x==='object'){
-      if(x.title&&x.url)results.push({title:x.title,url:x.url});
+      if(x.title&&x.url){
+        const excerpts=Array.isArray(x.excerpts)?x.excerpts.join(' '):x.snippet||x.description||'';
+        results.push({title:x.title,url:x.url,...(excerpts?{excerpt:excerpts.slice(0,6000)}:{})});
+      }
       else for(const v of [x.results,x.items,x.data,x.text,x.content])collect(v,depth+1);
     }else if(typeof x==='string'){
       try{const data=JSON.parse(x);if(typeof data==='object')return collect(data,depth+1)}catch{}
       for(const chunk of x.split(/(?=^Title:\s*)/gmi)){
         const url=chunk.match(/^URL:\s*(https:\/\/[^\s]+)/im)?.[1],title=chunk.match(/^Title:\s*([^\r\n]+)/im)?.[1];
-        if(url&&title)results.push({url,title});
+        if(url&&title)results.push({url,title,excerpt:chunk.replace(/^(?:URL|Title):.*$/gmi,'').slice(0,6000)});
       }
       for(const m of x.matchAll(/\[([^\]\n]{3,180})\]\((https:\/\/[^)\s]{8,800})\)/g))results.push({title:m[1],url:m[2]});
     }
@@ -60,9 +63,14 @@ export function parseParallel(msg) {
   if(!results.length)throw Error('format');
   return results.slice(0,12);
 }
-async function parallel(query){
+// Domains only. These are selected by the explicit brand token, never a model hint.
+const makers={scoyco:'scoyco.com.cn',benkia:'benkia.net',motowolf:'motowolf.com.cn',alpinestars:'alpinestars.com',tcx:'tcxboots.com'};
+export function numericCode(q){
+  return q.match(/\b(?:[a-z]{1,10}-)?[a-z]{1,8}-?\d{1,6}[a-z]*(?:-\d+)?\b/i)?.[0]||'';
+}
+async function parallel(query,extra=[]){
   const result=await jsonCall('https://mcp.parallel.ai/mcp',{jsonrpc:'2.0',id:1,method:'tools/call',
-    params:{name:'web_search',arguments:{objective:'Find product pages for motorcycle boots or riding shoes with exact model names and photos. A rider might misspell a brand. Ignore tires. '+query,search_queries:[query]}}},true);
+    params:{name:'web_search',arguments:{objective:'Find product pages for motorcycle boots or riding shoes with exact model names and photos. A rider might misspell a brand. Ignore tires. '+query,search_queries:[query,...extra]}}},true);
   return parseParallel(result);
 }
 export function externalQuery(q) {
@@ -75,22 +83,24 @@ export async function discover(q) {
   async function run(label,fn) {
     try{
       const raw=await fn();
-      const rows=raw.slice(0,35).map(x=>({url:safeUrl(x.url),title:clean(x.title),via:label}))
-        .filter(x=>x.url&&x.title.length>3);
+      const rows=raw.slice(0,35).map(x=>({url:safeUrl(x.url),title:clean(x.title),excerpt:(x.excerpt||'').slice(0,6000),via:label}))
+        .filter(x=>x.url&&x.title.length>2&&!/rockyversus|github\\.com|chatgpt\\.com|motorpg/i.test(x.url));
       stats[label]=rows.length; return rows;
     }catch(e){
       stats[label]=/^(http_\d+|oversize|format|provider_error)$/.test(e.message)?e.message:e.name==='TimeoutError'?'timeout':e.name==='SyntaxError'?'format':e.name==='TypeError'?'transport':/network/i.test(e.message)?'network':/redirect/i.test(e.message)?'redirect':/limit/i.test(e.message)?'limit':/stream/i.test(e.message)?'stream':'unavailable';
       return [];
     }
   }
-  const general=async(text,suffix='')=>{
-    return run('Parallel'+suffix,()=>parallel(text));
-  };
-  const jobs=[general(query)];
+  const brand=q.match(/[a-z]{2,}/i)?.[0]||'',code=numericCode(q);
+  const domain=Object.hasOwn(makers,brand.toLowerCase())?makers[brand.toLowerCase()]:'';
+  const alternative=code&&brand.toLowerCase()!==code.toLowerCase()?[brand+' "'+code+'" riding shoes']:[];
+  const jobs=[run('Parallel',()=>parallel(query,alternative))];
   if(/китай|chin[ae]|не помню|забыл|кажется|вроде/i.test(q)){
     const first=q.match(/[a-z]{3,}/i)?.[0]?.[0]?.toUpperCase()||q.match(/на ([a-z])\b/i)?.[1]?.toUpperCase();
     const extra='Chinese motorcycle riding shoes '+(first?'brands starting with '+first+' ':'')+'site:beansmotobooth.com/products/';
-    jobs.push(general(extra,' · мотообувь'));
+    jobs.push(run('Parallel · мотообувь',()=>parallel(extra)));
+  }else if(domain&&code){
+    jobs.push(run('Parallel · производитель',()=>parallel('site:'+domain+' "'+code+'" '+brand)));
   }
   const groups=await Promise.all(jobs);
   return {rows:groups.flat(),stats};
