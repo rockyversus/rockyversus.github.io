@@ -11,29 +11,37 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://rockyversus.github.io/"
+SIGNATURE = "vadim.v.stupnikov"
 MOTO_FEED = "/moto/feed.xml"
 MOTO_ARMORY = "/moto/armory/"
 MAX_PROFILE = "https://max.ru/u/f9LHodD0cOIbhEYvxvJa8rJXdcarjG2_3bxZ1BCzIOcfJnWY7x3UOKe7Xhc"
 
 
 def project_card(item, articles=()):
-    p = {k: escape(v, quote=True) for k, v in item.items()}
+    p = {k: escape(v, quote=True) for k, v in item.items() if k != "links"}
+    action_url = p.get("action_url", p["url"])
+    cover_label = p["action"] if "action_url" in p else f'{p["action"]} — {p["title"]}'
+    secondary = ""
+    if "secondary_url" in p:
+        secondary = f'\n          <a href="{p["secondary_url"]}">{p["secondary_title"]}</a>'
+    articles = item.get("links", articles)
     article_list = ""
     if articles:
         links = "\n".join(
             f'            <li><a href="{escape(a["url"])}">{escape(a.get("short_title", a["title"]))}</a></li>'
             for a in articles
         )
-        article_list = f'\n          <ul class="project-articles" aria-label="Статьи мотоблога">\n{links}\n          </ul>'
+        label = p.get("links_label", "Статьи мотоблога")
+        article_list = f'\n          <ul class="project-articles" aria-label="{label}">\n{links}\n          </ul>'
     return f'''      <article id="{p['id']}" class="project">
-        <a class="card-cover" href="{p['url']}" aria-label="{p['action']} — {p['title']}">
+        <a class="card-cover" href="{action_url}" aria-label="{cover_label}">
           <img src="{p['image']}" alt="{p['alt']}" width="640" height="400">
         </a>
         <div class="project-copy">
           <p class="meta">{p['format']}</p>
-          <h3>{p['title']}</h3>
+          <h3><a href="{p['url']}">{p['title']}</a></h3>
           <p class="description">{p['description']}</p>{article_list}
-          <a class="action" href="{p['url']}">{p['action']}</a>
+          <a class="action" href="{action_url}">{p['action']}</a>{secondary}
         </div>
       </article>'''
 
@@ -76,11 +84,12 @@ def webtoon_card(item):
 
 def page(*, title, description, path, preview, preview_alt, content, og_type="website"):
     url = urljoin(SITE, path)
+    home_class = ' class="home"' if path == "/" else ""
     feed_link = ""
     if path.startswith("/moto/"):
         feed_link = f'\n  <link rel="alternate" type="application/rss+xml" title="Мото RPG | R&amp;D" href="{urljoin(SITE, MOTO_FEED)}">'
     return f'''<!doctype html>
-<html lang="ru">
+<html lang="ru"{home_class}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -102,7 +111,7 @@ def page(*, title, description, path, preview, preview_alt, content, og_type="we
 <body>
   <a class="skip" href="#main">Перейти к содержанию</a>
   <header class="mast"><div class="shell bar">
-    <a class="brand" href="/" aria-label="Вадим Ступников — на главную"><span class="monogram" aria-hidden="true">ВС</span> rocky_versus</a>
+    <a class="brand" href="/" aria-label="{SIGNATURE} — на главную"><span class="monogram" aria-hidden="true">ВС</span> {SIGNATURE}</a>
     <nav aria-label="Навигация сайта"><a href="/#projects">Проекты</a><a href="#contacts">Контакты</a></nav>
   </div></header>
   <main class="shell" id="main">
@@ -294,13 +303,15 @@ def main():
         directory.mkdir(parents=True, exist_ok=True)
         (directory / "index.html").write_text(moto_article(article), encoding="utf-8")
     local = [item["url"] for item in data["projects"] + data["webtoons"] + data["moto"] if item["url"].startswith("/")]
-    article_dates = {a["url"]: a.get("lastmod", a["date"]) for a in data["moto"]}
+    dates = {a["url"]: a.get("lastmod", a["date"]) for a in data["moto"]}
+    extra_pages = data.get("sitemap_extra", {})
+    dates.update(extra_pages)
     urls = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
-    for path in dict.fromkeys(["/", *local, MOTO_ARMORY]):
+    for path in dict.fromkeys(["/", *local, MOTO_ARMORY, *extra_pages]):
         entry = ET.SubElement(urls, "url")
         ET.SubElement(entry, "loc").text = urljoin(SITE, path)
-        if path in article_dates:
-            ET.SubElement(entry, "lastmod").text = article_dates[path]
+        if dates.get(path):
+            ET.SubElement(entry, "lastmod").text = dates[path]
     ET.indent(urls, space="  ")
     (ROOT / "sitemap.xml").write_text(ET.tostring(urls, encoding="unicode") + "\n", encoding="utf-8")
 

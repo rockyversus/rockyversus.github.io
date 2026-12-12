@@ -143,10 +143,19 @@ footer :focus-visible { outline-color: #f1c6a7; }
   .workshop-stages { grid-template-columns: 1fr; }
   .footer { align-items: flex-start; flex-direction: column; gap: .5rem; }
 }
-@media (max-width: 24rem) {
-  .bar, .brand { gap: .45rem; }
+@media (max-width: 28rem) {
+  .bar { gap: .5rem; }
+  .brand { gap: .45rem; font-size: 1rem; }
   .bar nav { gap: .6rem; }
   .bar nav a { font-size: .875rem; }
   .monogram { width: 1.85rem; height: 1.85rem; font-size: 1.05rem; }
-  .brand { font-size: 1rem; }
+}
+@media (max-width: 22rem) {
+  .shell.bar { width: calc(100% - 1.5rem); }
+  .brand { font-size: .95rem; }
+  .bar nav a { font-size: .8rem; }
+}
+@media (max-width: 20rem) {
+  .brand { font-size: .91rem; }
+  .bar nav { gap: .4rem; }
 }

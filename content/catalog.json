@@ -19,7 +19,10 @@
       "image": "/assets/gogol-beta-27c2a67572474b29-29a.webp",
       "alt": "Дед Максим с лопатой подходит к могиле. У большого камня горит свечка.",
       "url": "/webtoons/",
-      "action": "Открыть серию",
+      "action_url": "/gogol.html",
+      "action": "Читать «Заколдованное место»",
+      "secondary_url": "/webtoons/#kak-ozhivaet-stsena",
+      "secondary_title": "Как сделан кадр в 3D",
       "short_title": "Вебтуны"
     },
     {
@@ -31,9 +34,17 @@
       "alt": "Чёрный шлем Arai и два распылителя для ухода за визором из мотоблога Вадима",
       "url": "/moto/",
       "action": "Открыть мотоблог",
+      "links_label": "Статья и Оружейная",
+      "links": [
+        {"url": "/moto/five-stunt-evo-2/", "title": "Почему я выбрал перчатки XXL и через час пожалел?"},
+        {"url": "/moto/armory/", "title": "Мой Triumph и перчатки FIVE RFX1 в Оружейной"}
+      ],
       "short_title": "Мотоблог"
     }
   ],
+  "sitemap_extra": {
+    "/gogol-en.html": "2026-12-11"
+  },
   "moto": [
     {
       "url": "/moto/five-rfx1/",
