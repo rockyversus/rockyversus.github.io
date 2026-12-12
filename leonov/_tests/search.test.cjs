@@ -287,3 +287,18 @@ test('Сбавляю ход и начинаю вилять', t => {
   if (result.length === 0) t.todo('Пока не удаётся определить, идёт ли речь о медленной езде');
   else assert.equal(result[0], 'slow');
 });
+
+test('На главной есть поиск, четыре примера и ссылка на общую видеотеку', () => {
+  const home = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const block = home.match(/<section id="video"[\s\S]+?<\/section>/)[0];
+  assert.match(home, /href="#video">Найти видео<\/a>/);
+  assert.ok(home.indexOf('id="hero-title"') < home.indexOf(block));
+  assert.ok(home.indexOf(block) < home.indexOf('id="praktika"'));
+  assert.match(block, /<input id="query" type="search"/);
+  assert.match(block, /href="search.html"/);
+  assert.ok(!block.includes('<details'));
+  const examples = [...block.matchAll(/<button type="button">([^<]+)<\/button>/g)];
+  assert.deepEqual(examples.map(([, query]) => ids(query)[0]), ['line', 'slow', 'yard', 'stop']);
+  assert.equal(ids('Боюсь наклонять мотоцикл')[0], 'lean');
+  assert.equal(ids('Как сместиться из одного междурядья в другое')[0], 'slow');
+});

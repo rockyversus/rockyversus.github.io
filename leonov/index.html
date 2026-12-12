@@ -1,6 +1,8 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f7f5ee"><title>Мотошкола Фёдора Леонова — занятия в Москве и онлайн</title><meta name="description" content="Занимаемся в Москве и онлайн, чтобы вы безопаснее ездили в городе. На площадке отрабатываем равновесие и развороты по японской методике."><link rel="icon" href="assets/logo.webp" type="image/webp"><link rel="preload" href="assets/display.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="style.css?v=videos"></head><body><a class="skip" href="#main">К содержанию</a>
-<header class="bar home-bar"><div class="frame"><a class="brand" href="#main" aria-label="Мотошкола Фёдора Леонова, главная"><img src="assets/logo.webp" width="43" height="43" alt=""><span>Fedor Leonov<br>Riding School</span></a><nav class="navlinks home-links" aria-label="По сайту"><a href="#praktika">Практика</a><a class="video-link" href="search.html" aria-label="Видео по темам">Видео</a><a href="#formati">Обучение</a><a href="#ploshchadki">Площадка</a></nav></div></header>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f7f5ee"><title>Мотошкола Фёдора Леонова — занятия в Москве и онлайн</title><meta name="description" content="Занимаемся в Москве и онлайн, чтобы вы безопаснее ездили в городе. На площадке отрабатываем равновесие и развороты по японской методике."><link rel="icon" href="assets/logo.webp" type="image/webp"><link rel="preload" href="assets/display.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="style.css?v=home-search">
+<link rel="stylesheet" href="search.css?v=home-search">
+<script src="search.js?v=home-search" defer></script></head><body><a class="skip" href="#main">К содержанию</a>
+<header class="bar home-bar"><div class="frame"><a class="brand" href="#main" aria-label="Мотошкола Фёдора Леонова, главная"><img src="assets/logo.webp" width="43" height="43" alt=""><span>Fedor Leonov<br>Riding School</span></a><nav class="navlinks home-links" aria-label="По сайту"><a class="video-link" href="#video">Найти видео</a><a href="#praktika">Практика</a><a href="#formati">Обучение</a><a href="#ploshchadki">Площадка</a></nav></div></header>
 <main id="main">
 <section class="hero frame" aria-labelledby="hero-title">
   <div class="hero-copy">
@@ -35,9 +37,31 @@
     </figcaption>
   </figure>
 </section>
+<section id="video" class="frame library home-search" aria-labelledby="question">
+  <div class="search-intro">
+    <h2 id="question">Что хотите <em>отработать?</em></h2>
+    <p>Опишите, что пока не получается. Подберём упражнения и видео с тренировок.</p>
+  </div>
+  <div id="controls" hidden>
+    <form role="search" aria-labelledby="question">
+      <input id="query" type="search" autocomplete="off" maxlength="200" enterkeyhint="search"
+             aria-label="Тема или ситуация на дороге" aria-controls="results" placeholder="Боюсь наклонять мотоцикл">
+      <button type="button" id="reset" aria-label="Очистить запрос" hidden>×</button>
+      <button type="submit" id="find" aria-label="Найти видео"><span aria-hidden="true"></span></button>
+    </form>
+    <p id="examples-title">Или выберите ситуацию</p>
+    <div class="examples" role="group" aria-labelledby="examples-title">
+      <button type="button">Не вписываюсь в поворот</button>
+      <button type="button">Теряю равновесие в пробке</button>
+      <button type="button">Не могу развернуться во дворе</button>
+      <button type="button">Боюсь тормозить в повороте</button>
+    </div>
+  </div>
+  <p class="collection"><a href="search.html" class="under">Все 8 тем</a><span>Видео открываются в Telegram</span></p>
+</section>
 <section class="manual section" id="praktika" aria-labelledby="lessons-title">
   <div class="frame">
-    <div class="manual-head"><h2 id="lessons-title">С площадки <em>в город</em></h2><a class="video-link under" href="search.html">Найти видео по теме</a></div>
+    <div class="manual-head"><h2 id="lessons-title">С площадки <em>в город</em></h2></div>
     <div class="lesson-grid">
       <article class="lesson-card">
         <div class="lesson-picture">

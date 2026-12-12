@@ -50,9 +50,8 @@ function chooseTopics(text, topics) {
   return topics.filter(topic => topic.text.includes(query));
 }
 
-function setupSearch() {
+function setupSearch(results, home = false) {
   const input = document.getElementById('query');
-  const results = document.getElementById('results');
   const heading = document.getElementById('results-title');
   const reset = document.getElementById('reset');
   const all = document.getElementById('all');
@@ -64,19 +63,20 @@ function setupSearch() {
     text: normalize(panel.textContent)
   }));
 
-  function render() {
+  function render(showAll = false) {
     const query = normalize(input.value);
     const selected = chooseTopics(query, topics);
     const noMatches = selected.length === 0;
-    const visible = noMatches ? topics : selected;
+    const visible = noMatches && !home ? topics : selected;
+    results.hidden = home && !query && !showAll;
     empty.hidden = !noMatches;
-    all.hidden = !query;
+    all.hidden = !home && !query;
     reset.hidden = !input.value;
     for (const button of examples) {
       button.setAttribute('aria-pressed', String(query === normalize(button.textContent)));
     }
     let title = 'Все темы';
-    if (noMatches) title = 'Другие темы';
+    if (noMatches) title = home ? 'Видео не найдено' : 'Другие темы';
     else if (query && selected.length === 7) title = 'Повороты · 7 тем';
     else if (query) title = selected.length === 1 ? 'С чего начать' : 'Что посмотреть';
     heading.textContent = title;
@@ -89,13 +89,14 @@ function setupSearch() {
 
   function search(value) {
     input.value = value;
-    render();
+    render(true);
+    if (home) heading.focus({ preventScroll: true });
     if (results.getBoundingClientRect().top > window.innerHeight * 0.5) {
       results.scrollIntoView({block: 'start'});
     }
   }
 
-  input.addEventListener('input', render);
+  input.addEventListener('input', () => render());
   input.form.addEventListener('submit', event => {
     event.preventDefault();
     input.blur();
@@ -111,6 +112,11 @@ function setupSearch() {
   for (const button of examples) {
     button.addEventListener('click', () => search(button.textContent));
   }
+  document.getElementById('controls').hidden = false;
+  if (home) {
+    render();
+    return;
+  }
 
   // Shared examples refer only to predefined topics. Free-form queries stay on the device.
   const examplesByHash = {
@@ -122,15 +128,42 @@ function setupSearch() {
     input.value = examplesByHash[location.hash] || '';
     render();
   }
-  document.getElementById('controls').hidden = false;
   window.addEventListener('hashchange', () => {
     if (examplesByHash[location.hash] || !location.hash) showExample();
   });
   showExample();
 }
 
+// The standalone page is the single source for titles, descriptions and links.
+// Only its static HTML is requested. Search terms never leave the browser.
+async function loadHomeSearch(home) {
+  const link = home.querySelector('.collection a');
+  try {
+    const response = await fetch(link.href, { mode: 'same-origin' });
+    if (!response.ok) throw new Error('Video library unavailable');
+    const template = document.createElement('template');
+    template.innerHTML = await response.text();
+    const results = template.content.querySelector('#results');
+    if (!results?.querySelector('details')) throw new Error('Empty library');
+    results.hidden = true;
+    const heading = results.querySelector('#results-title');
+    heading.tabIndex = -1;
+    results.querySelector('#all').textContent = 'Сбросить';
+    const empty = results.querySelector('.empty');
+    empty.replaceChildren('Попробуйте другие слова или откройте ', empty.querySelector('a'), '.');
+    home.append(results);
+    setupSearch(results, true);
+  } catch {
+    // The original link still works if JavaScript or the fetch is unavailable.
+    home.querySelector('.search-intro p').textContent = 'Откройте видеотеку и выберите тему, которую хотите отработать.';
+    link.textContent = 'Открыть видеотеку';
+  }
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { normalize, chooseTopics };
+} else if (document.getElementById('video')) {
+  loadHomeSearch(document.getElementById('video'));
 } else {
-  setupSearch();
+  setupSearch(document.getElementById('results'));
 }
