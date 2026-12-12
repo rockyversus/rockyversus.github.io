@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f4f5ed">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src https://motorpg-qwen-lookup.prius-842.workers.dev; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Поиск мотообуви — MOTORPG</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="look.css">
+<script defer src="lab.js"></script></head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="../motorpg-kit-8f31/" aria-label="MOTORPG · Оружейная"><i></i>MOTO<span>RPG</span></a>
+<a class="back" href="../motorpg-kit-8f31/">В Оружейную <span>↗</span></a>
+</div></header>
+<main class="wrap">
+<section class="lead">
+<div class="over"><b>05</b> ОБУВЬ <span>/</span> ЭКСПЕРИМЕНТ</div>
+<h1>Найти свои мотоботы</h1>
+<p>Забыли модель? Опишите, что помните. Даже если сомневаетесь в названии.</p>
+</section>
+<form id="search">
+<label for="query">Что ищем?</label>
+<textarea id="query" name="query" rows="2" minlength="4" maxlength="180" required spellcheck="false" placeholder="Бренд, тип обуви, детали…">Китайские мотоботинки, кажется, Sailun</textarea>
+<div class="actions">
+<label class="toggle"><input type="checkbox" id="rank" checked>Уточнить с Qwen</label>
+<button class="primary" id="find" type="submit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 6 6"/></svg>Найти в интернете</button>
+</div>
+<p class="hint">Без личных данных. Запрос обрабатывают Cloudflare и поисковые сервисы Tavily или Exa.</p>
+</form>
+<section id="results" aria-labelledby="heading" hidden>
+<h2 id="heading">Возможные совпадения</h2>
+<p id="state" role="status" aria-live="polite"></p>
+<div id="cards"></div>
+<details id="audit"><summary>Как прошёл поиск</summary><div id="trace"></div></details>
+</section>
+<footer><strong>Сначала сверьте фото</strong><p>Оригиналы откроются на сайте источника. В Оружейной вещь сохранится только после нажатия «Надеть».</p></footer>
+</main>
+<dialog id="choice" aria-labelledby="confirmTitle">
+<form id="confirm">
+<h2 id="confirmTitle">Это ваша пара?</h2>
+<p id="sourceName"></p>
+<label for="brand">Марка</label><input id="brand" required maxlength="52" autocomplete="off">
+<label for="model">Модель</label><input id="model" required maxlength="94" autocomplete="off">
+<p class="hint">Проверьте название по источнику. При первом посещении Оружейной выберите «Улучшить свой комплект» и свой мотоцикл.</p>
+<div class="actions"><button type="button" id="cancel">Назад</button><button type="submit" class="primary">В Оружейную →</button></div>
+</form>
+</dialog></body></html>
