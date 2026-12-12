@@ -12,7 +12,9 @@ export async function availability(){
 export const messages={
   parsed:'Gemini разобрал название.',
   verified:'Подсказка Gemini совпала с названием в источнике.',
-  unverified:'Подсказка Gemini не подтвердилась. Сохранили обычную выдачу.',
+  unverified:'Не нашли источник для подсказки Gemini. Показываем обычные результаты.',
+  catalog:'По подсказке Gemini нашли название в проверенной подборке.',
+  merchant:'По подсказке Gemini нашли совпадение в карточке магазина.',
   uncertain:'Gemini не выделил точную модель. Используем обычный поиск.',
   limit:'Лимит Gemini на сегодня исчерпан. Обычный поиск работает.',
   quota:'Лимит Google исчерпан. Продолжаем без Gemini.',
@@ -24,12 +26,21 @@ export const messages={
   unavailable:'Нет ответа от Gemini. Продолжаем обычный поиск.'
 };
 const terms=t=>t.toLowerCase().match(/[a-z0-9]+/g)||[];
+// A product code may appear without a brand in the maker's own page title.
+// Match whole domain labels only, never the path, query string or a substring.
+const makers=new Map([
+  ['scoyco',['scoyco.com','scoyco.com.cn','scoyco-japan.com']],['motowolf',['motowolf.com.cn']],
+  ['benkia',['benkia.net']],['duhan',['duhan-moto.com']],['tcx',['tcxboots.com']],
+  ['alpinestars',['alpinestars.com']]
+]);
 export function inTitle(row,hint){
   if(!row?.sourceUrl||!row.title||!hint?.brand||!hint?.model||
     /^В тексте страницы|(?:\b(?:laces|spares?|parts?|gloves?|jackets?|soles?|socks?|helmets?|overshoes?|sliders?|buckles?|straps?|cover|pads?)\b)|шнурк|стельк|запчаст/i.test(row.title))return false;
-  try{const u=new URL(row.sourceUrl);if(u.protocol!=='https:'||u.username||u.password)return false}catch{return false}
+  let u;
+  try{u=new URL(row.sourceUrl);if(u.protocol!=='https:'||u.username||u.password||u.port)return false}catch{return false}
   const words=terms(row.title),brand=key(hint.brand),model=key(hint.model);
-  if(!words.includes(brand)||!model||!brand)return false;
+  const maker=makers.get(brand)?.some(d=>u.hostname===d||u.hostname.endsWith('.'+d));
+  if((!words.includes(brand)&&!maker)||!model||!brand)return false;
   // A substring cannot distinguish MT038WP from MT038WP-2 or WP from GTX.
   for(let i=0;i<words.length;i++){
     let part='';
@@ -49,12 +60,12 @@ async function post(url,payload,signal,ms){
     return await resp.json();
   }catch{return {error:'network',state:'unavailable'}}
 }
-export async function searchBoots(raw,normalized,consent,signal){
+export async function searchBoots(raw,normalized,consent,signal,backup){
   const web=q=>post(ordinary,{query:q,slot:'boots',rank:false},signal,12200);
   const [base,gem]=await Promise.all([web(normalized),consent?
     post(gemini+'search',{query:raw,slot:'boots',optIn:true},signal,8150):null]);
   const regular=Array.isArray(base?.candidates)?base.candidates.slice(0,3):[];
-  const result={...base,candidates:regular,regular,provider:gem?.state,gemini:gem?.state};
+  const result={...base,candidates:regular,regular,baseError:base?.error,provider:gem?.state,gemini:gem?.state};
   if(!consent||gem?.state!=='parsed'||!gem.hint||signal.aborted)return result;
   const hint=gem.hint;
   result.gemini='unverified';
@@ -65,10 +76,22 @@ export async function searchBoots(raw,normalized,consent,signal){
   if(/^\S+\s+\S+/.test(normalized)&&!/[^a-z0-9' .!-]/i.test(normalized)&&
     terms(normalized).some(t=>/^(?:wp|gtx|evo|low|pro|air|flow|drystar|v\d+)$/.test(t)&&!terms(name).includes(t)))return result;
   let source=regular.find(x=>inTitle(x,hint));
-  if(!source&&key(name)!==normalizedKey&&base?.error!=='web_limit'){
+  // Score mode has no backup. Interactive mode can recognise an existing
+  // product without spending a second web request or losing a valid match.
+  if(!source&&backup&&!regular.length){
+    const replacement=await backup(hint);
+    if(replacement){
+      result.candidates=[replacement];
+      result.gemini=replacement.listing?'merchant':'catalog';
+      return result;
+    }
+  }
+  const latin=normalized.match(/[a-z0-9][a-z0-9.+-]*/ig)?.join(' ')||'';
+  if(!source&&key(name)!==normalizedKey&&key(name)!==key(latin)&&base?.error!=='web_limit'){
     const extra=await web(name);
     source=extra?.candidates?.find(x=>inTitle(x,hint));
     result.examined=(result.examined||0)+(extra?.examined||0);
+    if(extra?.error)result.extraError=extra.error;
   }
   if(!source)return result;
   const found={...source,brand:hint.brand,model:hint.model,corrected:true};

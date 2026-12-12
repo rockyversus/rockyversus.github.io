@@ -26,7 +26,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
    await p.fill('#query','ти си икс стрит три вп');await p.click('#find');
    await p.getByRole('heading',{name:'TCX Street 3 WP'}).waitFor();await check();
    await p.check('#gemini');await p.fill('#query','ботинки похожи на формa адвенчур');await p.click('#find');
-   await p.getByText('Gemini предложил название.',{exact:false}).first().waitFor();await check();
+   await p.getByText('Источник названия',{exact:false}).first().waitFor();await check();
    await p.selectOption('#slot','helmet');assert.equal(await p.isVisible('#optional'),false);
    await p.fill('#query','арай квантик');await p.click('#find');await p.locator('article h3').waitFor();
    assert.equal(await p.locator('article h3').textContent(),'Arai Quantic');
@@ -39,6 +39,9 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  await p.fill('#query','пример 123');await p.click('#find');await p.locator('article h3').waitFor();assert.equal(calls,7);
  await p.setViewportSize({width:320,height:675});await p.goto(new URL('../motorpg-gemini-spike/',base).href);
  await p.locator('#cases button').first().click();await p.locator('article').waitFor();await check();assert.equal(calls,7);
+ mode='ready';await p.reload();await p.locator('#cases button').first().click();
+ await p.getByText('Без оценки',{exact:true}).waitFor();assert.equal(calls,8);
+ assert.ok(!(await p.textContent('#score')).includes('0/0'));
  assert.deepEqual(errors,[]);console.log('controls, quota, region, scoring',errors);
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

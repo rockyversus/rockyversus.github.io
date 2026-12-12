@@ -1,4 +1,4 @@
-import {availability,searchBoots,messages} from './search.mjs';
+import {availability,searchBoots,messages} from './search.mjs?v=3';
 import {key as canon,normalizeName} from './names.mjs';
 const $=id=>document.getElementById(id);
 const base='https://motorpg-qwen-lookup.prius-842.workers.dev/';
@@ -174,13 +174,26 @@ async function service(path,payload,signal){
   }catch{return {error:'network'}}
 }
 function log(s){$('trace').append(el('p',s))}
+function merchantQuery(row,slot,signal){
+  return service('photos',{brand:row.brand.replace(/!/g,''),model:row.model,slot},signal);
+}
+// Only use exact catalog identities or a strict match from the photo service.
+// Unverified free text from Gemini is never a visible or transferable item.
+async function backupFor(hint,signal){
+  const known=items().find(x=>canon(x.brand)===canon(hint.brand)&&canon(x.model)===canon(hint.model));
+  if(known)return {...known,corrected:true};
+  const res=await merchantQuery(hint,'boots',signal);
+  const listing=res.listing;
+  if(!listing?.photos?.some(photoOK)||!listing.url?.startsWith('https://'))return null;
+  return {...hint,listing,stats:res.stats,sourceUrl:listing.url,corrected:true};
+}
 async function card(row,slot,id,signal){
   const name=row.brand&&row.model?titleOf(row):row.title;
   const node=el('article'),text=el('div','','copy'),head=el('h3',name),preview=el('div','','preview');
   const note=el('p','Ищем фотографии у продавцов…','wait');
   preview.append(note);text.append(head);node.append(preview,text);$('cards').append(node);
-  if(row.corrected)text.append(el('p','Gemini предложил название. Оно встречается в найденном источнике.'));
-  const answer=row.brand&&row.model?await service('photos',{brand:row.brand.replace(/!/g,''),model:row.model,slot},signal):{};
+  if(row.corrected&&row.sourceUrl)text.append(ext(row.sourceUrl,'Источник названия ↗','more'));
+  const answer=row.listing?row:row.brand&&row.model?await merchantQuery(row,slot,signal):{};
   if(id!==runId)return;
   if(answer.stats)log(name+' · '+Object.entries(answer.stats).map(([k,v])=>k+' — '+v).join(' · '));
   const item=answer.listing,available=(item?.photos||[]).filter(photoOK);
@@ -197,7 +210,7 @@ async function card(row,slot,id,signal){
     const note=answer.error==='photo_limit'?'На сегодня лимит поиска фото исчерпан. Обновление в 03:00 по Москве.':
       answer.error==='network'?'Сервис фотографий не ответил.':'Фотографии точной модели не получены.';
     text.append(el('p',note));
-    if(row.sourceUrl)text.append(ext(row.sourceUrl,'Посмотреть у источника ↗','more'));
+    if(row.sourceUrl&&!row.corrected)text.append(ext(row.sourceUrl,'Посмотреть у источника ↗','more'));
     if(row.sourceUrl&&row.brand&&row.model){
       const direct=await read('./verified-photos.json');
       if(id!==runId)return;
@@ -221,12 +234,12 @@ $('search').onsubmit=async e=>{
   e.preventDefault();clear();
   const raw=$('query').value.trim(),q=normalizeName(raw),slot=$('slot').value,id=runId,samples=showSamples;
   showSamples=false;
-  const ctrl=active=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),30000);
+  const ctrl=active=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),35000);
   $('results').hidden=false;$('trace').replaceChildren();$('audit').open=false;
   $('heading').textContent='Ищем варианты…';$('find').disabled=true;
   const state=$('state');state.textContent='Подбираем модели по названию.';let list=[];
   try{
-    if((!raw&&!samples)||/https?:|www\.|@|(?:\d[ -]?){9}/i.test(raw)){state.textContent='Укажите только название или описание без личных данных.';return}
+    if((!raw&&!samples)||/https?:|www\.|@|(?:\d[ .()+-]*){7}|[a-z0-9_-]{24}|(?:телефон|адрес|паспорт|почта|улица|зовут|логин|пароль)/i.test(raw)){state.textContent='Укажите только название или описание без личных данных.';return}
     await ready;if(id!==runId)return;
     if(raw!==q)log('По вариантам написания — '+q+'.');
     list=samples?featured[slot].map(n=>items().find(x=>titleOf(x)===n)).filter(Boolean):local(q);
@@ -238,7 +251,7 @@ $('search').onsubmit=async e=>{
     else if(slot==='boots'&&q.length>=4){
       const consent=status==='ready'&&$('gemini').checked;
       if(consent)state.textContent='Проверяем название с Gemini и ищем источники…';
-      const data=await searchBoots(raw,q,consent,ctrl.signal);
+      const data=await searchBoots(raw,q,consent,ctrl.signal,hint=>id===runId?backupFor(hint,ctrl.signal):null);
       if(id!==runId)return;
       list=data.candidates||[];
       const exact=list.find(x=>x.brand&&x.model&&canon(titleOf(x))===canon(q));
@@ -248,7 +261,10 @@ $('search').onsubmit=async e=>{
         reason=messages[data.gemini]||messages.unavailable;
         log(reason);
       }
-      if(data.error)reason=data.error==='web_limit'?'Дневной лимит веб-поиска исчерпан.':'Веб-поиск не ответил.';
+      if(data.error){
+        const why=data.error==='web_limit'?'Лимит веб-поиска исчерпан до 03:00 по Москве.':'Веб-поиск не ответил.';
+        log(why);if(!list.length)reason=why;
+      }
       if(!list.length&&/sailun|сайлун|саилун/i.test(q)){
         list=items().filter(x=>['SULAITE B1','SCOYCO MT069'].includes(titleOf(x)));
         reason+=' Возможные варианты из подборки на букву S.';
@@ -259,7 +275,7 @@ $('search').onsubmit=async e=>{
       if(parts.length>=2&&/^[A-Za-z0-9]/.test(parts[0]))list=[{brand:parts[0],model:parts.slice(1).join(' '),typed:true}];
     }
     if(!list.length){state.textContent=(reason+' Укажите марку и модель или выберите вариант из подборки.').trim();return}
-    if(q!==raw)reason=('Ищем «'+q+'». '+reason).trim();
+    if(q!==raw&&!list.some(x=>x.corrected))reason=('Ищем «'+q+'». '+reason).trim();
     $('heading').textContent='Сверьте модель';state.textContent=reason||'Проверяем фотографии…';
     log('Для каждого источника указаны количество товаров, совпадений и снимков. Отдельный запрос к карточке отмечен стрелкой.');
     // Limit concurrent catalog traffic. Always render the first item before the next group.

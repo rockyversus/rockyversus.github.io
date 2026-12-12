@@ -8,19 +8,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://motorpg-qwen-lookup.prius-842.workers.dev https://motorpg-gemini-search-spike.rockyversus.workers.dev; img-src 'none'; font-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Проверка поиска мотообуви с Gemini · MOTORPG</title>
 <link rel="stylesheet" href="style.css?v=2">
-<script type="module" src="client.js?v=2"></script>
+<script type="module" src="client.js?v=3"></script>
 </head>
 <body>
 <main>
 <header><small>MOTO<b>RPG</b> / ПРОВЕРКА ПОИСКА</small><h1>Поможет ли Gemini найти мотоботы?</h1>
 <p>Gemini уточняет название. Parallel ищет товар в интернете. В результат попадают только варианты со ссылками. Свой комплект можно собрать в Оружейной.</p>
-<a class="primary" href="../motorpg-web-lab/?slot=boots&amp;gemini=1">Найти свою вещь по фото →</a></header>
+<a class="primary" href="../motorpg-web-lab/?slot=boots&amp;gemini=1">Найти фото по названию →</a></header>
 <section class="panel">
 <h2>Десять контрольных запросов</h2>
-<p>В девяти фразах модель уже указана. В первой перепутана марка. Проверяем, встречается ли нужная модель в заголовках среди трёх первых результатов. Каталог и фотографии в оценке не участвуют.</p>
+<p>В девяти фразах модель уже указана. В первой перепутана марка. Проверяем, встречается ли нужная модель в заголовках среди трёх первых результатов. Марку сверяем по заголовку или домену производителя. Каталог и фотографии в оценке не участвуют. Если один из сервисов недоступен, запрос отмечается отдельно.</p>
 <p id="status" role="status">Проверяем доступность…</p>
 <div id="cases"></div>
-<p class="hint">Каждая кнопка отправляет одну готовую тестовую фразу. Для участников 18+. При включённом режиме Gemini текст получит Google и может использовать его для обучения. Общий лимит — 10 вызовов Gemini до 03:00 по Москве.</p>
+<p class="hint">Каждая кнопка отправляет одну готовую тестовую фразу. Для участников 18+. В режиме сравнения Google получит фразу и может использовать её для обучения. Общий лимит — 10 вызовов Gemini до 03:00 по Москве.</p>
 <p id="score" aria-live="polite"></p>
 </section>
 <section id="results" hidden><h2>Результаты</h2><div id="answers"></div></section>

@@ -43,3 +43,20 @@ test('new spelling must be verified before it can influence a result',async t=>{
   assert.equal(ok.gemini,'verified');assert.equal(ok.candidates[0].sourceUrl,row.sourceUrl);
   assert.deepEqual(ok.regular,[]);
 });
+test('manufacturer host can identify brand only with exact model, never via query or look-alike',()=>{
+  const h={brand:'SCOYCO',model:'MT038WP-2'};
+  const r={title:'All-weather Motorcycle Touring Waterproof Boots - MT038WP-2',sourceUrl:'https://www.scoyco.com/touring-boots/67464234.html'};
+  assert.equal(inTitle(r,h),true);
+  assert.equal(inTitle(r,hint),false);
+  assert.equal(inTitle({...r,sourceUrl:'https://scoyco.com.example.org/?brand=scoyco.com'},h),false);
+  assert.equal(inTitle({...r,sourceUrl:'https://notscoyco.com/'},h),false);
+});
+test('merchant/catalog fallback is separate from blind benchmark and does not leak a guessed name',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>url.endsWith('/search')?Response.json({state:'parsed',hint}):
+    Response.json({error:'web_limit'},{status:429}));
+  const run=backup=>searchBoots('пробный текст','пробный текст',true,new AbortController().signal,backup);
+  assert.deepEqual((await run()).candidates,[]);
+  assert.deepEqual((await run(()=>null)).candidates,[]);
+  const result=await run(h=>{assert.deepEqual(h,hint);return row});
+  assert.equal(result.gemini,'catalog');assert.deepEqual(result.regular,[]);assert.deepEqual(result.candidates,[row]);
+});

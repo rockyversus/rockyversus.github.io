@@ -1,8 +1,8 @@
-import {availability,searchBoots,messages,inTitle} from '../motorpg-web-lab/search.mjs';
+import {availability,searchBoots,messages,inTitle} from '../motorpg-web-lab/search.mjs?v=3';
 import {key} from '../motorpg-web-lab/names.mjs';
 const $=id=>document.getElementById(id);
 const tag=(name,text)=>{const e=document.createElement(name);e.textContent=text;return e};
-const buttons=[],counts={tried:0,received:0,plain:0,combined:0};
+const buttons=[],counts={tried:0,received:0,plain:0,combined:0,valid:0};
 let enabled=false;
 function grade(rows,targets){
   return rows.some(r=>targets.some(t=>{
@@ -18,16 +18,23 @@ async function run(example,b){
     // Send the same raw query to both arms. The expected answer stays in this tab.
     const d=await searchBoots(example.q,example.q,enabled,AbortSignal.timeout(26000));
     const plain=grade(d.regular,example.expect),combined=grade(d.candidates,example.expect);
-    counts.tried++;counts.plain+=Number(plain);counts.combined+=Number(combined);
-    counts.received+=Number(d.provider==='parsed'||d.provider==='uncertain');
+    counts.tried++;
+    const received=d.provider==='parsed'||d.provider==='uncertain';
+    const failed=d.baseError||d.extraError||(enabled&&!received);
+    if(!failed){
+      counts.valid++;
+      counts.plain+=Number(plain);
+      counts.combined+=Number(combined);
+    }
+    counts.received+=Number(received);
     b.dataset.done='yes';
     const a=tag('article','');a.className='card';
     a.append(tag('h3',example.q));
-    const p=tag('p','Обычный поиск '+(plain?'✓':'—')+' · С уточнением '+(enabled&&combined?'✓':'—'));
-    p.className=combined?'positive':'muted';a.append(p);
-    const note=enabled?(messages[d.gemini]||messages.unavailable):'Без Gemini.';
+    const p=tag('p',failed?'Без оценки':'Обычный поиск '+(plain?'✓':'—')+(enabled?' · С уточнением '+(combined?'✓':'—'):''));
+    p.className=!failed&&combined?'positive':'muted';a.append(p);
+    const note=enabled?(messages[failed?d.provider:d.gemini]||messages.unavailable):'Без Gemini.';
     a.append(tag('p',note));
-    if(d.error)a.append(tag('p',d.error==='web_limit'?'Лимит веб-поиска исчерпан.':'Нет доступной выдачи от веб-поиска.'));
+    if(d.baseError||d.extraError)a.append(tag('p',failed==='web_limit'?'Лимит веб-поиска исчерпан.':'Нет доступной выдачи от веб-поиска.'));
     const list=tag('ol','');
     for(const item of d.candidates){
       if(!item.sourceUrl?.startsWith('https://'))continue;
@@ -42,8 +49,11 @@ async function run(example,b){
     }
     if(d.gemini==='verified'&&key(nameOf(d.candidates[0]))!==key(d.regular[0]?nameOf(d.regular[0]):''))a.append(tag('p','Первый вариант изменился.'));
     $('results').hidden=false;$('answers').prepend(a);
-    $('score').textContent='Проверено '+counts.tried+'/10. Обычный поиск — '+counts.plain+
-      (enabled?' совпадений, с уточнением — '+counts.combined+'. Ответов Gemini — '+counts.received+'.':' совпадений.');
+    const hits=counts.valid?'Совпадения без Gemini — '+counts.plain+'/'+counts.valid+
+      (enabled?', с уточнением — '+counts.combined+'/'+counts.valid+'.':'.'):'Пока нет результатов для оценки.';
+    $('score').textContent='Проверено '+counts.tried+'/10. '+hits+
+      (enabled?' Ответов Gemini — '+counts.received+'.':'')+
+      (counts.tried>counts.valid?' Без оценки из-за недоступности сервисов — '+(counts.tried-counts.valid)+'.':'');
   }catch{$('score').textContent='Сбой проверки. Повторите позже.'}
   finally{buttons.forEach(x=>x.disabled=!!x.dataset.done)}
 }
