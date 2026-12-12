@@ -7,6 +7,12 @@ import { CATALOG } from "./catalog.js";
 const ORIGIN = "https://rockyversus.github.io";
 const MODEL = "@cf/qwen/qwen3.8-27b";
 const LIMIT = 10;
+const DAILY = new Map([
+  ["/claim", {prefix:"requests:", limit:LIMIT}],
+  ["/web", {prefix:"web:", limit:40}],
+  ["/photos", {prefix:"photos:", limit:120}],
+  ["/school", {prefix:"school:", limit:10}]
+]);
 const AI_MAX_TOKENS = 512;
 
 function reply(payload, status = 200, origin = "") {
@@ -56,12 +62,13 @@ export class DailyQuota {
   constructor(state){this.state=state}
   async fetch(request) {
     const path=new URL(request.url).pathname;
-    if(!["/claim","/web","/photos"].includes(path)||request.method!=="POST")return new Response("Not found",{status:404});
+    const budget=DAILY.get(path);
+    if(!budget||request.method!=="POST")return new Response("Not found",{status:404});
     const day=new Date().toISOString().slice(0,10);
     const allowed=await this.state.storage.transaction(async tx=>{
-      const key=(path==="/photos"?"photos:":path==="/web"?"web:":"requests:")+day;
+      const key=budget.prefix+day;
       const used=Number(await tx.get(key)||0);
-      if(used>=(path==="/photos"?120:path==="/web"?40:LIMIT))return false;
+      if(used>=budget.limit)return false;
       await tx.put(key,used+1);
       return true;
     });
@@ -78,7 +85,7 @@ export default {
     if(path==="/.well-known/ucp"&&["GET","HEAD"].includes(request.method))
       return new Response(request.method==="HEAD"?null:JSON.stringify(shopProfile),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=900"}});
     if(path==="/health"&&request.method==="GET")
-      return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only",web:{path:"/web",version:10,limitPerDay:40,ai:false},photos:{path:"/photos",limitPerDay:120}},200,origin);
+      return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only",school:{path:"/leonov",limitPerDay:DAILY.get("/school").limit},web:{path:"/web",version:10,limitPerDay:40,ai:false},photos:{path:"/photos",limitPerDay:120}},200,origin);
     if((path!=="/leonov"&&path!=="/search"&&path!=="/web"&&path!=="/photos")||request.method!=="POST")return reply({error:"not_found"},404,origin);
     if(origin!==ORIGIN)return reply({error:"origin_forbidden"},403);
     if(env.PILOT_ENABLED!=="true"||((path==="/search"||path==="/leonov")&&!env.AI)||!env.QUOTA)return reply({error:"not_configured"},503,origin);

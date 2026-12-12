@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import handler, {DailyQuota} from './src/index.js';
-import {lessons,readRank,samples} from './src/leonov.js';
+import {lessons,readRank} from './src/leonov.js';
 
 const origin='https://rockyversus.github.io';
 function sandbox(answer) {
@@ -31,7 +31,7 @@ test('из одного источника доступны ровно 24 раз
   assert.deepEqual(listed,new Set(Object.keys(lessons)));
 });
 test('в выдаче остаются только номера, без текста модели и повторов',async()=>{
-  const {post,calls}=sandbox({answers:[[924,'13',99999,924,1495,370]],url:'invalid'});
+  const {post,calls}=sandbox({ids:[924,'13',99999,924,1495,370],url:'invalid'});
   const response=await post({query:'двигаюсь в заторе'});
   assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin);
   assert.equal(response.headers.get('Cache-Control'),'no-store');
@@ -49,21 +49,30 @@ test('отклонение неизвестных постов, испорчен
 });
 test('отказ до обращения к модели для некорректных данных, из чужого браузера и при отключении',async()=>{
   const {post,calls,env}=sandbox({});
-  for(const val of [' ','X'.repeat(201),'a@b.c','+7 999 123 45 67','https://test.local']) assert.equal((await post({query:val})).status,400);
+  for(const val of [' ','X'.repeat(201),'a@b.c','+7 999 123 45 67','https://test.local','t.me/demo']) assert.equal((await post({query:val})).status,400);
   assert.equal((await post({query:'город',check:true})).status,400);
   assert.equal((await post({query:'пробка'},'https://example.org')).status,403);
   env.PILOT_ENABLED='false';
   assert.equal((await post({query:'город'})).status,503);
   assert.equal(calls.length,0);
 });
-test('12 фиксированных вопросов стоят один вызов, оба проекта соблюдают прежний дневной предел',async()=>{
-  const {post,calls}=sandbox({answers:samples.map(()=>[])});
-  const result=await (await post({check:true})).json();
-  assert.equal(result.answers.length,12);
-  assert.equal(calls.length,1);
-  assert.deepEqual(JSON.parse(calls[0].opts.messages[1].content),{queries:samples});
-  for(let i=0;i<9;i++) await post({query:'найти обувь',slot:'boots'},origin,'/search');
-  assert.equal((await post({query:'повороты'})).status,429);
-  assert.equal((await post({query:'найти обувь',slot:'boots'},origin,'/search')).status,429);
-  assert.equal(calls.length,10);
+test('школа и MOTORPG имеют по 10 вызовов на всех, пакетные запросы отключены',async()=>{
+  const {post,calls}=sandbox({ids:[1456]});
+  assert.equal((await post({check:true})).status,400);
+  assert.equal(calls.length,0);
+  const school=()=>post({query:'как удержать траекторию поворота'});
+  const boots=()=>post({query:'найти обувь',slot:'boots'},origin,'/search');
+  for(let i=0;i<10;i++) assert.equal((await boots()).status,200);
+  assert.equal((await boots()).status,429);
+  for(let i=0;i<10;i++) assert.equal((await school()).status,200);
+  assert.equal((await school()).status,429);
+  assert.equal((await boots()).status,429);
+  assert.equal(calls.length,20);
+  assert.deepEqual(JSON.parse(calls.at(-1).opts.messages[1].content),{query:'как удержать траекторию поворота'});
+});
+test('если лимит нельзя проверить, запрос не доходит до модели',async()=>{
+  const {post,env,calls}=sandbox({ids:[13]});
+  env.QUOTA.get=()=>{throw Error('not available')};
+  assert.equal((await post({query:'медленная езда'})).status,503);
+  assert.equal(calls.length,0);
 });
