@@ -1,109 +1,211 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const service='https://motorpg-qwen-lookup.prius-842.workers.dev/web';
-const states={ranked:'Qwen выбрал варианты по названиям из источников.',off:'Поиск без Qwen.',
-  daily_limit:'На сегодня лимит Qwen исчерпан. Показаны результаты веб-поиска.',
-  no_verified_pick:'Qwen не подтвердил название. Проверьте результаты поиска вручную.',
-  unavailable:'Qwen временно недоступен. Показаны результаты веб-поиска.',skipped:'Qwen не вызывался.'};
-const errors={private_input:'Уберите ссылки, телефон и почту. Достаточно описания обуви.',invalid_query:'Введите от 4 до 180 символов в одной строке.',
-  web_limit:'Поисковый лимит на сегодня исчерпан. Он обновится в 03:00 по Москве.',
-  sources_offline:'Поисковые сервисы не вернули доступных данных. Попробуйте позднее.',
-  not_found:'Новая версия сервиса ещё загружается. Повторите поиск через минуту.',
-  not_configured:'Поиск временно выключен.'};
-const el=(tag,text='',cls='')=>{const a=document.createElement(tag);a.textContent=text;if(cls)a.className=cls;return a};
-function link(url,text,cls=''){
+const base='https://motorpg-qwen-lookup.prius-842.workers.dev/';
+const bySlot={boots:'05',helmet:'01',jacket:'02',gloves:'03',pants:'04'};
+const titleOf=x=>x.brand+' '+x.model;
+const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+function btn(text,click,cls=''){
+  const b=el('button',text,cls);b.type='button';b.addEventListener('click',click);return b;
+}
+function ext(url,text,cls=''){
   const u=new URL(url);
-  if(u.protocol!=='https:'||u.username||u.password)throw Error('link');
+  if(u.protocol!=='https:'||u.username||u.password)throw Error('url');
   const a=el('a',text,cls);a.href=u.href;a.rel='noopener noreferrer nofollow';a.target='_blank';return a;
 }
-// The search is over before these optional, hand-checked outbound links are read.
-// This file cannot add, delete or rank any candidate.
-async function attachPhotos(rows){
-  if(!rows.some(row=>!row.photos?.length))return;
-  try{
-    const res=await fetch('./verified-photos.json',{credentials:'omit',signal:AbortSignal.timeout(1650)});
-    if(!res.ok)return;
-    const list=(await res.json()).sources;
-    for(const row of rows){
-      if(row.photos?.length)continue;
-      const url=new URL(row.sourceUrl);
-      const entry=list.find(v=>v.page===url.origin+url.pathname);
-      if(entry){row.photos=entry.links.slice(0,4);row.checked=true}
-    }
-  }catch{}
-}
-function card(v,i){
-  const a=el('article'),top=el('div','','top'),host=new URL(v.sourceUrl).hostname.replace(/^www\./,'');
-  top.append(el('span','0'+(i+1)+' / '+host,'number'),el('span',v.ai?'QWEN':'ВЕБ','tag'));
-  const name=v.brand&&v.model?v.brand+' '+v.model:v.title;
-  a.append(top,el('h3',name));
-  if(name!==v.title)a.append(el('p',v.title));
-  if(v.photos?.length){
-    const strip=el('div','','shots');strip.append(el('span','Фото продавца'));
-    v.photos.forEach((url,j)=>{const a=link(url,(j+1)+' ↗');a.setAttribute('aria-label','Открыть фото '+(j+1)+' у источника');strip.append(a)});
-    a.append(strip);
-  }
-  if(!v.photos?.length){
-    const pics=link('https://yandex.ru/images/search?'+new URLSearchParams({text:name+' motorcycle boots'}),'Искать фото модели ↗','more');
-    a.append(pics);
-  }
-  const action=el('div','','links'),choose=el('button','Это моя','primary');
-  choose.type='button';
-  choose.addEventListener('click',()=>{
-    $('brand').value=v.brand||'';$('model').value=v.model||'';$('sourceName').textContent=v.title;$('choice').showModal();
-  });
-  action.append(link(v.sourceUrl,v.photos?.length?'К источнику ↗':'Открыть сайт ↗','btn'),choose);a.append(action);
-  $('cards').append(a);
-}
-function status(text,err=false){$('state').setAttribute('role',err?'alert':'status');$('state').textContent=text}
-function audit(data){
-  if(!data.providers)return;
-  $('audit').hidden=false;
-  const stat=Object.entries(data.providers).map(([name,val])=>name+' — '+val).join(' · ');
-  $('trace').replaceChildren(el('p',stat),el('p','Проверено заголовков — '+data.examined+'. Прошли отбор — '+data.matched+'.'),
-    el('p','Каталог Оружейной не участвовал. При нечётком описании дополнительно ищем по разделу мотообуви Bean’s Moto Booth.'),el('p',states[data.ai]||''),el('p',data.photoLookup===undefined?'':Number.isInteger(data.photoLookup)?'Фото от магазина — '+data.photoLookup:'Магазин не передал фото.'));
-}
-let pending=false;
-$('search').addEventListener('submit',async e=>{
-  e.preventDefault();if(pending)return;
-  const query=$('query').value.trim().replace(/\s+/g,' ');
-  if(query.length<4){$('query').focus();return}
-  pending=true;
-  $('cards').replaceChildren();$('results').hidden=false;$('audit').hidden=true;
-  $('heading').textContent='Ищем варианты…';status('Проверяем внешние источники.');
-  $('find').disabled=true;$('query').readOnly=true;$('rank').disabled=true;
-  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),35000);
-  try{
-    const res=await fetch(service,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},signal:ctrl.signal,
-      body:JSON.stringify({query,slot:'boots',rank:$('rank').checked})});
-    const data=await res.json();
-    audit(data);
-    if(!res.ok||data.error){
-      $('heading').textContent='Поиск не завершён';status(errors[data.error]||'Сервис не ответил. Попробуйте ещё раз.',true);return;
-    }
-    if(!data.candidates?.length){
-      $('heading').textContent='Убедительных совпадений нет';
-      status('Уточните надпись или часть модели. Можно написать марку латиницей.');return;
-    }
-    $('heading').textContent='Возможные совпадения';
-    status(states[data.ai]||'Сверьте модель по фотографии на сайте источника.');
-    await attachPhotos(data.candidates);
-    if(data.candidates.some(c=>c.checked))$('trace').append(el('p','Прямые ссылки на фото проверены вручную и добавлены после поиска.'));
-    data.candidates.forEach(card);
-  }catch{
-    $('heading').textContent='Не удалось получить результаты';
-    status('Проверьте соединение и повторите поиск.',true);
-  }finally{
-    clearTimeout(timeout);$('find').disabled=false;$('query').readOnly=false;$('rank').disabled=false;pending=false;
-    if($('results').getBoundingClientRect().top>innerHeight*.53)$('results').scrollIntoView({block:'start'});
-  }
+const extras=[
+ ['helmet','Arai','Quantic','https://whyarai.co.uk/motorbike-range/quantic/'],['helmet','Arai','Tour-X5'],['helmet','SHOEI','XR-1100 Symmetry TC-5','https://sharp.dft.gov.uk/helmets/shoei-xr-1100/'],
+ ['gloves','FIVE','RFX1'],['gloves','FIVE','RFX1 EVO'],['gloves','FIVE','RSX'],['gloves','Alpinestars','SP-8 V3','https://www.alpinestars.com/products/sp-8-v3'],
+ ['jacket','Alpinestars','T-GP Plus R V4','https://gb.alpinestars.com/collections/moto-jackets/products/t-gp-plus-r-v4-jacket-black-white'],['jacket','REV’IT!','Eclipse 2','https://revitsport.com/products/en-motorcycle-jacket-eclipse-2-sand'],['jacket','LS2','Apex','https://ls2helmets.com/apparel/jackets/apex'],
+ ['pants','LS2','MP156 Travel'],['pants','REV’IT!','Sand 4 H2O','https://revitsport.com/products/en-motorcycle-pants-Sand-4-H2O-Black'],['pants','REV’IT!','Philly 3 LF']
+].map(([slot,brand,model,sourceUrl])=>({slot,brand,model,sourceUrl}));
+const names={сулайт:'sulaite',сулайте:'sulaite',скойко:'scoyco',мотовольф:'motowolf',файв:'five',арай:'arai',араи:'arai',шои:'shoei',ревит:'revit',альпинстарс:'alpinestars',лс2:'ls2',тсх:'tcx',духан:'duhan',форма:'forma',бенкиа:'benkia'};
+const canon=s=>s.toLowerCase().replace(/[а-яё0-9]+/g,t=>names[t]||t).replace(/[^a-z0-9]+/g,'');
+const latin=s=>s.replace(/[а-яё0-9]+/gi,t=>names[t.toLowerCase()]||t).replace(/[^A-Za-z0-9.+’'!&()-]+/g,' ').trim();
+const rows=[];
+let active,runId=0;
+async function read(url){try{const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(3200)});if(r.ok)return await r.json()}catch{}return null}
+const ready=read('../motorpg-kit-8f31/data/boots.v1.json').then(catalog=>{
+  for(const item of catalog?.items||[])rows.push({slot:'boots',brand:item.brand,model:item.model,sourceUrl:item.sources[0].url});
+  rows.push(...extras);suggestions();
 });
-$('query').addEventListener('input',()=>{if(!pending)$('results').hidden=true});
-$('cancel').addEventListener('click',()=>$('choice').close());
-$('confirm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const brand=$('brand').value.trim(),model=$('model').value.trim();
+function items(){return rows.filter(x=>x.slot===$('slot').value)}
+function suggestions(){
+  $('num').textContent=bySlot[$('slot').value];
+  const list=items();
+  $('models').replaceChildren();$('examples').replaceChildren();$('directory').open=false;
+  $('directory').hidden=!list.length;
+  $('directory').querySelector('summary').textContent='Все модели в подборке · '+list.length;
+  function run(text){$('query').value=text;$('directory').open=false;$('search').requestSubmit()}
+  for(const x of list)$('models').append(btn(titleOf(x),()=>run(titleOf(x)),'pick'));
+  const options=$('slot').value==='boots'?['Кажется, Sailun','SULAITE B1','TCX Street 3 WP','Alpinestars SMX-6 V3']:list.slice(0,3).map(titleOf);
+  for(const s of options)$('examples').append(btn(s,()=>run(s),'pick'));
+}
+function local(q){
+  const query=canon(q);if(!query)return [];
+  const list=items(),exact=list.filter(v=>[titleOf(v),v.model].some(t=>canon(t)===query));
+  if(exact.length)return exact;
+  const direct=list.filter(v=>canon(v.brand)===query||canon(v.model).startsWith(query)&&query.length>=3&&!/\d/.test(query));
+  return direct.slice(0,3);
+}
+function manual(x={}){
+  $('brand').value=x.brand||'';$('model').value=x.model||'';
+  $('sourceName').textContent=x.title||'Сохраните своё название, даже если фотографий нет.';
+  $('choice').showModal();
+}
+function transfer(x){
+  const params=new URLSearchParams({motorpg:'1',slot:$('slot').value,brand:x.brand,model:x.model});
+  location.assign('../motorpg-kit-8f31/?'+params);
+}
+function choose(x){if($('lightbox').open)$('lightbox').close();if(x.brand&&x.model)transfer(x);else manual(x)}
+function action(x){return btn('Это моя вещь',()=>choose(x),'primary select')}
+const photoOK=s=>{try{const u=new URL(s);return u.origin==='https://cdn.shopify.com'&&!u.username&&!u.password}catch{return false}};
+function source(item){
+  const a=ext(item.url,item.seller+' ↗','seller');
+  a.setAttribute('aria-label','Открыть товар в магазине '+item.seller);return a;
+}
+function viewer(row,item,pics,initial=0,big=false){
+  const root=el('div','','viewer'),frame=el('div','','frame'),strip=el('div','','thumbs');
+  const name=titleOf(row),image=el('img'),count=el('span','','counter');
+  image.alt=name; image.referrerPolicy='no-referrer';image.draggable=false;
+  const opener=big?el('div','','photo'):btn('',openLarge,'photo');
+  if(!big)opener.setAttribute('aria-label','Увеличить фото '+name);
+  opener.append(image);frame.append(opener,count);
+  let index=initial;
+  function size(s,n){const u=new URL(s);u.searchParams.set('width',String(n));return u.href}
+  function render(to){
+    index=(to+pics.length)%pics.length;image.src=size(pics[index],big?1500:850);
+    image.alt=name+' · фото '+(index+1);count.textContent=(index+1)+' / '+pics.length;
+    [...strip.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===index)));
+  }
+  image.onerror=()=>{if(image.src!==pics[index]){image.src=pics[index];return}
+    if(pics.length>1){pics.splice(index,1);thumbnails();render(0);return}
+    root.replaceChildren(ext(item.url,'Посмотреть фото у продавца ↗','more'));
+  };
+  function openLarge(){
+    const modal=$('lightbox');$('zoomName').textContent=name;
+    $('zoomTarget').replaceChildren(viewer(row,item,[...pics],index,true));
+    $('zoomActions').replaceChildren(source(item),action(row));
+    modal.showModal();
+  }
+  function thumbnails(){
+    strip.replaceChildren();strip.hidden=pics.length<2;
+    pics.forEach((s,k)=>{
+      const b=btn('',()=>render(k));b.setAttribute('aria-label','Фото '+(k+1));
+      const t=el('img');t.alt='';t.referrerPolicy='no-referrer';t.src=size(s,134);
+      t.onerror=()=>{if(t.src!==s)t.src=s;else b.replaceChildren(el('span',String(k+1)))};
+      b.append(t);strip.append(b);
+    });
+  }
+  const step=d=>render(index+d);
+  if(pics.length>1){
+    for(const d of [-1,1]){
+      const b=btn(d<0?'‹':'›',()=>step(d),'arrow '+(d<0?'prev':'next'));
+      b.setAttribute('aria-label',d<0?'Предыдущее фото':'Следующее фото');frame.append(b);
+    }
+    let x=0,y=0;
+    frame.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
+    frame.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-x;if(Math.abs(dx)>43&&Math.abs(dx)>Math.abs(t.clientY-y)*1.4)step(dx<0?1:-1)},{passive:true});
+  }
+  if(!big){const z=btn('⤢',openLarge,'expand');z.setAttribute('aria-label','На весь экран');frame.append(z)}
+  thumbnails();root.append(frame,strip);render(index);return root;
+}
+$('exit').onclick=()=>$('lightbox').close();
+$('lightbox').addEventListener('close',()=>{$('zoomTarget').replaceChildren();$('zoomActions').replaceChildren()});
+document.addEventListener('keydown',e=>{
+ if(!['ArrowRight','ArrowLeft'].includes(e.key)||!$('lightbox').open)return;
+ $('zoomTarget').querySelector(e.key==='ArrowLeft'?'.prev':'.next')?.click();
+});
+$('manual').onclick=()=>manual();
+$('cancel').onclick=()=>$('choice').close();
+$('confirm').onsubmit=e=>{
+  e.preventDefault();const brand=$('brand').value.trim(),model=$('model').value.trim();
   if(!brand||!model||/[<>\x00-\x1f\x7f]/.test(brand+model)){$('sourceName').textContent='Проверьте марку и модель.';return}
-  const p=new URLSearchParams({motorpg:'1',slot:'boots',brand,model});
-  $('choice').close();location.assign('../motorpg-kit-8f31/?'+p.toString());
-});
+  transfer({brand,model});
+};
+async function service(path,payload,signal){
+  try{
+    const r=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal,body:JSON.stringify(payload)});
+    return await r.json();
+  }catch{return {error:'network'}}
+}
+function log(s){$('trace').append(el('p',s))}
+async function card(row,slot,id,signal){
+  const name=row.brand&&row.model?titleOf(row):row.title;
+  const node=el('article'),text=el('div','','copy'),head=el('h3',name),preview=el('div','','preview');
+  const note=el('p','Ищем фотографии у продавцов…','wait');
+  preview.append(note);text.append(head);node.append(preview,text);$('cards').append(node);
+  const answer=row.brand&&row.model?await service('photos',{brand:row.brand.replace(/!/g,''),model:row.model,slot},signal):{};
+  if(id!==runId)return;
+  if(answer.stats)log(name+' · '+Object.entries(answer.stats).map(([k,v])=>k+' — '+v).join(' · '));
+  const item=answer.listing,urls=(item?.photos||[]).filter(photoOK);
+  const controls=el('div','','links');
+  if(urls.length){
+    preview.replaceChildren(viewer(row,item,urls));
+    text.append(el('p',item.title,'shop-title'),source(item));node.classList.add('has-pics');
+    controls.append(action(row));
+  }else{
+    preview.remove();node.classList.add('without');
+    const note=answer.error==='photo_limit'?'На сегодня лимит поиска фото исчерпан. Обновление в 03:00 по Москве.':
+      answer.error==='network'?'Сервис фотографий не ответил.':'Фотографии точной модели не получены.';
+    text.append(el('p',note));
+    if(row.sourceUrl)text.append(ext(row.sourceUrl,'Открыть источник ↗','more'));
+    if(row.sourceUrl&&row.brand&&row.model){
+      const direct=await read('./verified-photos.json');
+      if(id!==runId)return;
+      const entry=direct?.sources?.find(x=>x.page.split('?')[0]===row.sourceUrl.split('?')[0]);
+      if(entry){const links=el('div','','shots');links.append(el('span','У продавца'));entry.links.filter(photoOK).forEach((u,i)=>links.append(ext(u,(i+1)+' ↗')));text.append(links);log('Для этого товара есть прямые ссылки, проверенные вручную.')}
+    }
+    if(!row.typed)controls.append(action(row));else controls.append(btn('Ввести вручную',()=>manual(row)));
+    controls.append(ext('https://yandex.ru/images/search?'+new URLSearchParams({text:name+' motorcycle '+slot}),'Искать фото ↗','btn'));
+  }
+  if(row.brand&&row.model&&!row.typed)controls.append(btn('Уточнить название',()=>manual(row),'plain'));
+  text.append(controls);return Boolean(urls.length);
+}
+function clear(){
+  active?.abort();runId++;$('results').hidden=true;$('find').disabled=false;$('cards').replaceChildren();
+}
+$('edit').onclick=()=>{$('query').focus();$('query').select()};
+$('query').oninput=clear;
+$('slot').onchange=()=>{clear();$('query').value='';suggestions()};
+$('search').onsubmit=async e=>{
+  e.preventDefault();clear();
+  const q=$('query').value.trim(),slot=$('slot').value,id=runId;
+  const ctrl=active=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),30000);
+  $('results').hidden=false;$('trace').replaceChildren();$('audit').open=false;
+  $('heading').textContent='Ищем варианты…';$('find').disabled=true;
+  const state=$('state');state.textContent='Подбираем модели по названию.';let list=[];
+  try{
+    if(!q||/https?:|www\.|@|(?:\d[ -]?){9}/i.test(q)){state.textContent='Укажите только название или описание без личных данных.';return}
+    await ready;if(id!==runId)return;
+    list=local(q);let reason='';
+    if(list.length){log('Названия из проверенной подборки Оружейной. Фотографии запрашиваются отдельно.')}
+    else if(slot==='boots'&&q.length>=4){
+      const data=await service('web',{query:q,slot,rank:false},ctrl.signal);
+      if(id!==runId)return;
+      list=data.candidates||[];
+      log('Веб-поиск Parallel. Проверено записей — '+(data.examined||0)+'.');
+      if(data.error)reason=data.error==='web_limit'?'Дневной лимит веб-поиска исчерпан.':'Веб-поиск не ответил.';
+      if(!list.length&&/sailun|сайлун|саилун/i.test(q)){
+        list=items().filter(x=>['SULAITE B1','SCOYCO MT069'].includes(titleOf(x)));
+        reason+=' Возможные варианты из подборки на букву S.';
+      }
+    }
+    if(!list.length){
+      const parts=latin(q).split(/\s+/);
+      if(parts.length>=2&&/^[A-Za-z0-9]/.test(parts[0]))list=[{brand:parts[0],model:parts.slice(1).join(' '),typed:true}];
+    }
+    if(!list.length){state.textContent=(reason+' Укажите марку и модель или выберите вариант из подборки.').trim();return}
+    $('heading').textContent='Сверьте модель';state.textContent=reason||'Проверяем фотографии…';
+    log('Для каждого источника указаны количество товаров, совпадений и снимков. Отдельный запрос к карточке отмечен стрелкой.');
+    const work=list.slice(0,3).map(x=>card(x,slot,id,ctrl.signal));
+    if(innerWidth<740)$('results').scrollIntoView({block:'start'});
+    const ok=await Promise.all(work);
+    if(id!==runId)return;
+    const count=ok.filter(Boolean).length;
+    state.textContent=(reason+' '+(count?'Нажмите на фото, чтобы рассмотреть крупнее.':'Можно сверить вещь у источника или ввести своё название.')).trim();
+  }catch{if(id===runId)state.textContent='Не удалось получить фото. Попробуйте уточнить название.'}
+  finally{clearTimeout(timeout);if(id===runId){$('find').disabled=false;if(!list.length)$('heading').textContent='Уточните запрос'}}
+};
+const entry=new URLSearchParams(location.search);
+if(Object.hasOwn(bySlot,entry.get('slot')))$('slot').value=entry.get('slot');
+else $('query').value='Китайские мотоботинки, кажется, Sailun';
