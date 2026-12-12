@@ -74,6 +74,14 @@ function navHeader(){
 function controls(){
  return '<div class="utilities"><div id="saveBox" class="save"><i></i><span id="saveState" role="status"></span></div><div class="tools">'+button("share","Поделиться","primary",garage.items.length?"":"disabled")+button("backup","Скачать копию","secondary")+button("transfer","Перенос и хранение","plain")+'</div></div><button id="recover" data-act="recover" class="plain" hidden>Загрузить сохранённую версию</button>';
 }
+// A rerender can move the selected set outside a long, scrollable list.
+function revealActiveSet(){
+ const active=main.querySelector(".hy-sets .hy-active");
+ if(!active)return;
+ const list=active.parentElement,box=list.getBoundingClientRect(),item=active.getBoundingClientRect();
+ if(item.top<box.top)list.scrollTop+=item.top-box.top;
+ else if(item.bottom>box.bottom)list.scrollTop+=item.bottom-box.bottom;
+}
 function render(){
  if(guest){renderGuest();return;}
  if(unreadableRaw.has(mode)){
@@ -93,7 +101,7 @@ function render(){
  '<div class="hy-layout"><div class="hy-scene-block"><section class="hy-stage"><div class="hy-stage-info"><span>'+esc(set.name)+'</span><span class="hy-state">'+count+' из 5 надето</span></div><div class="hy-character">'+sceneArt(equipped)+'</div></section>'+button("edit",'<span><small>'+bikeCaption(bike)+'</small><strong>'+esc(bike?.name||"Выбрать мотоцикл")+'</strong></span><span class="hy-checker"></span>',"hy-bike-id",'data-slot="bike"')+'</div>'+
  '<section class="hy-rack"><div class="hy-rack-head"><h2>Экипировка</h2><span>Нажмите для примерки</span></div><div class="hy-board">'+cards+'</div></section></div>'+
  '<div class="art-legend"><span>'+(count||bike?"На персонаже показаны тип и цвет экипировки.":"Начните с названия мотоцикла или одной вещи.")+'</span>'+button("credits","Об изображениях")+'</div>'+fittingProposal()+controls();
- updateStatus();recolor(main);
+ revealActiveSet();updateStatus();recolor(main);
 }
 function originState(){return {mode,guest:guest?structuredClone(guest):null,guestSet,url:location.href};}
 async function restoreOrigin(origin){
@@ -184,7 +192,7 @@ function updateFitting(){
  if(fitting.catalogVersion!==Fitting.catalogVersion||fitting.ruleVersion!==Fitting.ruleVersion)html+='<p class="catalog-update">Сведения обновлены. Показаны действующие источники.</p>';
  if(item){html+='<div class="fit-item-card"><span class="fit-card-art">'+slotArt(item)+'</span><div><strong>'+esc(item.name)+'</strong><small>'+esc(hasPhoto(item)?"Фото модели":"Типовой образ")+'</small><small>'+esc(candidateSummary(item))+'</small></div></div>';
  if(!modelFor(item))html+='<p class="unknown-model">Модель вне каталога. Показываем типовой образ.</p>';}
- html+='<div class="fit-search-actions">'+button("fit-search",item?"Выбрать другую вещь":"Найти вещь","plain")+(!right.bike?button("fit-bike","Выбрать мотоцикл","plain"):"")+'</div>';
+ html+='<div class="fit-search-actions">'+button("fit-search",item?"Выбрать другую вещь":"Найти вещь","plain")+(editSlot!=="bike"&&!right.bike?button("fit-bike","Выбрать мотоцикл","plain"):"")+'</div>';
  if(fitSearch)html+='<label class="field">Название модели<input id="query" type="search" maxlength="155" autocomplete="off" placeholder="'+esc(records.find(m=>m.slot===editSlot)?.name||"Название вещи")+'"></label><div id="candidate-list" class="fit-options"></div><div id="custom-candidate"></div>';
  if(item){
   const swatches=Object.entries(colors).filter(([c])=>c!=="neutral").map(([k,[name,hex]])=>button("color",'<i style="--chip:'+(k==="auto"?"linear-gradient(45deg,#b4afa5 50%,#fff 50%)":k==="bw"?"linear-gradient(45deg,#232826 50%,#eee 50%)":hex)+'"></i>',"swatch",'data-color="'+k+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(item.color===k)+'"')).join("");
@@ -333,7 +341,7 @@ function renderGuest(){
  (guest.error?'<p>Снимок повреждён или имеет неизвестный формат. Попросите новую ссылку или гостевой файл.</p>':
  (guest.sets.length>1?'<div class="hy-sets">'+tabs+'</div>':'')+
  (guest.portrait&&rows.length?'<div class="scene">'+sceneArt(read)+'</div>':'')+cards(rows)+(guest.spares.length?'<h3>Запасные вещи</h3>'+cards(guest.spares):'')+'<p>Снимок на момент отправки. Вещи показаны типовыми иллюстрациями, фотографии моделей подписаны.</p>'+button("credits","Об изображениях","plain"))+'</section>';
- recolor(main);
+ revealActiveSet();recolor(main);
 }
 function oldDrafts(){
  const found=[];try{for(const key of Object.keys(localStorage).filter(k=>k.startsWith("moto.armory.draft.v1:"))){
