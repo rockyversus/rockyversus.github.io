@@ -22,7 +22,8 @@ const names={сулайт:'sulaite',сулайте:'sulaite',скойко:'scoyc
 const canon=s=>s.toLowerCase().replace(/[а-яё0-9]+/g,t=>names[t]||t).replace(/[^a-z0-9]+/g,'');
 const latin=s=>s.replace(/[а-яё0-9]+/gi,t=>names[t.toLowerCase()]||t).replace(/[^A-Za-z0-9.+’'!&()-]+/g,' ').trim();
 const rows=[];
-let active,runId=0;
+let active,runId=0,showSamples=false;
+const featured={boots:['SULAITE B1','SCOYCO MT038WP','TCX Street 3 WP'],gloves:['FIVE RFX1','Alpinestars SP-8 V3'],helmet:['Arai Quantic','Arai Tour-X5'],pants:['REV’IT! Philly 3 LF','REV’IT! Sand 4 H2O'],jacket:['REV’IT! Eclipse 2','Alpinestars T-GP Plus R V4']};
 async function read(url){try{const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(3200)});if(r.ok)return await r.json()}catch{}return null}
 const ready=read('../motorpg-kit-8f31/data/boots.v1.json').then(catalog=>{
   for(const item of catalog?.items||[])rows.push({slot:'boots',brand:item.brand,model:item.model,sourceUrl:item.sources[0].url});
@@ -37,7 +38,7 @@ function suggestions(){
   $('directory').querySelector('summary').textContent='Все модели в подборке · '+list.length;
   function run(text){$('query').value=text;$('directory').open=false;$('search').requestSubmit()}
   for(const x of list)$('models').append(btn(titleOf(x),()=>run(titleOf(x)),'pick'));
-  const options=$('slot').value==='boots'?['Кажется, Sailun','SULAITE B1','TCX Street 3 WP','Alpinestars SMX-6 V3']:list.slice(0,3).map(titleOf);
+  const options=$('slot').value==='boots'?['Кажется, Sailun','SULAITE B1','SCOYCO MT038WP','TCX Street 3 WP']:featured[$('slot').value];
   for(const s of options)$('examples').append(btn(s,()=>run(s),'pick'));
 }
 function local(q){
@@ -73,18 +74,20 @@ function viewer(row,item,pics,initial=0,big=false){
   let index=initial;
   function size(s,n){const u=new URL(s);u.searchParams.set('width',String(n));return u.href}
   function render(to){
-    index=(to+pics.length)%pics.length;image.src=size(pics[index],big?1500:850);
+    index=(to+pics.length)%pics.length;if(big)$('lightbox').dataset.view=pics[index];image.src=size(pics[index],big?1500:850);
     image.alt=name+' · фото '+(index+1);count.textContent=(index+1)+' / '+pics.length;
     [...strip.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===index)));
   }
   image.onerror=()=>{if(image.src!==pics[index]){image.src=pics[index];return}
-    if(pics.length>1){pics.splice(index,1);thumbnails();render(0);return}
+    if(pics.length>1){pics.splice(index,1);thumbnails();render(0);if(pics.length===1)frame.querySelectorAll('.arrow').forEach(a=>a.remove());return}
     root.replaceChildren(ext(item.url,'Посмотреть фото у продавца ↗','more'));
+    if(!big&&!$('cards').querySelector('.photo'))$('state').textContent='Фото не загрузились. Откройте карточку продавца.';
   };
   function openLarge(){
     const modal=$('lightbox');$('zoomName').textContent=name;
     $('zoomTarget').replaceChildren(viewer(row,item,[...pics],index,true));
     $('zoomActions').replaceChildren(source(item),action(row));
+    modal.onclose=()=>{const seen=modal.dataset.view;if(seen&&pics.includes(seen))render(pics.indexOf(seen));delete modal.dataset.view};
     modal.showModal();
   }
   function thumbnails(){
@@ -148,7 +151,7 @@ async function card(row,slot,id,signal){
     const note=answer.error==='photo_limit'?'На сегодня лимит поиска фото исчерпан. Обновление в 03:00 по Москве.':
       answer.error==='network'?'Сервис фотографий не ответил.':'Фотографии точной модели не получены.';
     text.append(el('p',note));
-    if(row.sourceUrl)text.append(ext(row.sourceUrl,'Открыть источник ↗','more'));
+    if(row.sourceUrl)text.append(ext(row.sourceUrl,'Посмотреть у источника ↗','more'));
     if(row.sourceUrl&&row.brand&&row.model){
       const direct=await read('./verified-photos.json');
       if(id!==runId)return;
@@ -158,7 +161,7 @@ async function card(row,slot,id,signal){
     if(!row.typed)controls.append(action(row));else controls.append(btn('Ввести вручную',()=>manual(row)));
     controls.append(ext('https://yandex.ru/images/search?'+new URLSearchParams({text:name+' motorcycle '+slot}),'Искать фото ↗','btn'));
   }
-  if(row.brand&&row.model&&!row.typed)controls.append(btn('Уточнить название',()=>manual(row),'plain'));
+  if(row.brand&&row.model&&(!row.typed||urls.length))controls.append(btn('Уточнить название',()=>manual(row),'plain'));
   text.append(controls);return Boolean(urls.length);
 }
 function clear(){
@@ -169,20 +172,24 @@ $('query').oninput=clear;
 $('slot').onchange=()=>{clear();$('query').value='';suggestions()};
 $('search').onsubmit=async e=>{
   e.preventDefault();clear();
-  const q=$('query').value.trim(),slot=$('slot').value,id=runId;
+  const q=$('query').value.trim(),slot=$('slot').value,id=runId,samples=showSamples;
+  showSamples=false;
   const ctrl=active=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),30000);
   $('results').hidden=false;$('trace').replaceChildren();$('audit').open=false;
   $('heading').textContent='Ищем варианты…';$('find').disabled=true;
   const state=$('state');state.textContent='Подбираем модели по названию.';let list=[];
   try{
-    if(!q||/https?:|www\.|@|(?:\d[ -]?){9}/i.test(q)){state.textContent='Укажите только название или описание без личных данных.';return}
+    if((!q&&!samples)||/https?:|www\.|@|(?:\d[ -]?){9}/i.test(q)){state.textContent='Укажите только название или описание без личных данных.';return}
     await ready;if(id!==runId)return;
-    list=local(q);let reason='';
+    list=samples?featured[slot].map(n=>items().find(x=>titleOf(x)===n)).filter(Boolean):local(q);
+    let reason=samples?'Для начала — несколько моделей из подборки.':'';
     if(list.length){log('Названия из проверенной подборки Оружейной. Фотографии запрашиваются отдельно.')}
     else if(slot==='boots'&&q.length>=4){
       const data=await service('web',{query:q,slot,rank:false},ctrl.signal);
       if(id!==runId)return;
       list=data.candidates||[];
+      const exact=list.find(x=>x.brand&&x.model&&canon(titleOf(x))===canon(q));
+      if(exact)list=[exact];
       log('Веб-поиск Parallel. Проверено записей — '+(data.examined||0)+'.');
       if(data.error)reason=data.error==='web_limit'?'Дневной лимит веб-поиска исчерпан.':'Веб-поиск не ответил.';
       if(!list.length&&/sailun|сайлун|саилун/i.test(q)){
@@ -198,14 +205,28 @@ $('search').onsubmit=async e=>{
     $('heading').textContent='Сверьте модель';state.textContent=reason||'Проверяем фотографии…';
     log('Для каждого источника указаны количество товаров, совпадений и снимков. Отдельный запрос к карточке отмечен стрелкой.');
     const work=list.slice(0,3).map(x=>card(x,slot,id,ctrl.signal));
-    if(innerWidth<740)$('results').scrollIntoView({block:'start'});
+    if(!samples)$('results').scrollIntoView({block:'start'});
     const ok=await Promise.all(work);
     if(id!==runId)return;
     const count=ok.filter(Boolean).length;
+    if(count)for(const x of [...$('cards').querySelectorAll('article.without')])$('cards').append(x);
     state.textContent=(reason+' '+(count?'Нажмите на фото, чтобы рассмотреть крупнее.':'Можно сверить вещь у источника или ввести своё название.')).trim();
   }catch{if(id===runId)state.textContent='Не удалось получить фото. Попробуйте уточнить название.'}
   finally{clearTimeout(timeout);if(id===runId){$('find').disabled=false;if(!list.length)$('heading').textContent='Уточните запрос'}}
 };
 const entry=new URLSearchParams(location.search);
-if(Object.hasOwn(bySlot,entry.get('slot')))$('slot').value=entry.get('slot');
-else $('query').value='Китайские мотоботинки, кажется, Sailun';
+if(Object.hasOwn(bySlot,entry.get('slot'))){
+ $('slot').value=entry.get('slot');
+ $('query').value=(new URLSearchParams(location.hash.slice(1)).get('q')||'').slice(0,135);
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+}
+else $('query').value='Кажется, Sailun';
+try{
+ const saved=JSON.parse(sessionStorage.getItem('kit-photo-request')||'null');
+ sessionStorage.removeItem('kit-photo-request');
+ if(saved&&entry.get('slot')===saved.slot&&saved.q===$('query').value&&Date.now()-saved.time<30000){
+  showSamples=!saved.q;
+  const form=$('search');
+  form.noValidate=true;form.requestSubmit();form.noValidate=false;
+ }
+}catch{}

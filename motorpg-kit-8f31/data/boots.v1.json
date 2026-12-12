@@ -110,6 +110,13 @@
       "factSource": "https://scoyco.com.cn/en/product/index/8",
       "sources": [
         {
+          "url": "https://www.scoyco-japan.com/product-page/mt069-grey",
+          "title": "SCOYCO Japan · MT069 Grey",
+          "kind": "manufacturer",
+          "hasProductPhotos": true,
+          "permissionToCopy": "not_verified"
+        },
+        {
           "title": "SCOYCO · Commuting",
           "url": "https://scoyco.com.cn/en/product/index/8",
           "kind": "manufacturer",
@@ -154,6 +161,13 @@
       "factSource": "https://www.motowolf.com.cn/products/",
       "sources": [
         {
+          "url": "https://www.motowolf.com.cn/products/motowolf-sh3-riding-boots/",
+          "title": "MOTOWOLF · SH3 Riding Boots",
+          "kind": "manufacturer",
+          "hasProductPhotos": true,
+          "permissionToCopy": "not_verified"
+        },
+        {
           "title": "MOTOWOLF · Products",
           "url": "https://www.motowolf.com.cn/products/",
           "kind": "manufacturer",
@@ -175,6 +189,13 @@
       "fact": "Модель HDF-SH203 представлена в разделе мотообуви производителя.",
       "factSource": "https://www.benkia.net/col.jsp?id=103",
       "sources": [
+        {
+          "url": "https://m.benkia.net/pd.jsp?pid=296",
+          "title": "BENKIA · HDF-SH203",
+          "kind": "manufacturer",
+          "hasProductPhotos": true,
+          "permissionToCopy": "not_verified"
+        },
         {
           "title": "BENKIA · Boots",
           "url": "https://www.benkia.net/col.jsp?id=103",

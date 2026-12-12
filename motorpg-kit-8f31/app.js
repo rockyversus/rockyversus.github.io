@@ -195,7 +195,10 @@ function brandStep(){
  const s=editor.slot,active=shown(s);
  const ownList=garage.items.filter(i=>i.slot===s&&i!==active&&!modePlan());
  const extras=btn('discover','Не помню название','quiet')+btn('ai-start','Найти с ChatGPT','quiet')+(active?btn('info',icon('info')+esc(active.name),'quiet',`data-slot="${s}"`):'');
- modal(labels[s]+' / 1 из 3','Производитель',searchBox('Производитель','Начните вводить марку',editor.brand,52)+extras+
+ const field=searchBox('Производитель','Начните вводить марку',editor.brand,52);
+ // Keep the photo path visible above the brand list on narrow phones.
+ const form=modePlan()?field+extras:field.replace('<div id="results"></div>',extras+'<div id="results"></div>');
+ modal(labels[s]+' / 1 из 3','Производитель',form+
  (ownList.length?`<p class="muted">Из моих вещей</p>${ownList.map(i=>btn('reuse',esc(i.name),'option',`data-id="${i.id}"`)).join('')}`:''),'',true);
  suggest();$('#query').select();
 }
@@ -205,7 +208,15 @@ function modelStep(brand){
  modal(labels[editor.slot]+' / 2 из 3','Модель '+brand,searchBox('Модель','Введите модель',editor.model,94),'brand',true);
  suggest();$('#query').select();
 }
-function discover(){
+function discover(query){
+ if(mode==='owner'&&!saveState.startsWith('Только в этой вкладке')){
+  const next=new URL('../motorpg-web-lab/',location.href);
+  next.searchParams.set('slot',editor.slot);
+  const hint=query||$('#query')?.value?.trim()||'';
+  if(hint)next.hash=new URLSearchParams({q:hint}).toString();
+  try{sessionStorage.setItem('kit-photo-request',JSON.stringify({slot:editor.slot,q:hint,time:Date.now()}))}catch{}
+  location.assign(next.href);return;
+ }
  const models=examples.filter(x=>x.slot===editor.slot);
  const ordered=editor.slot==='boots'?[...models].sort((a,b)=>Number(b.brand==='SULAITE')-Number(a.brand==='SULAITE')):models;
  choices=ordered;
@@ -257,6 +268,7 @@ function readAiReturn(){
 function showImportedGear(){
  if(!aiImportCandidate||mode!=='owner'||!mine('bike'))return;
  const item=aiImportCandidate;aiImportCandidate=null;
+ editor={slot:item.slot,brand:item.brand,model:item.model,step:'model'};
  confirmItem(fresh(item.slot,item.brand,item.model));
 }
 
@@ -295,6 +307,10 @@ function selectRow(i){
  editor.model=i.name;
  confirmItem(fresh(editor.slot,editor.brand,i.name));
 }
+function photoCheck(i){
+ if(mode!=='owner'||!i||!gear.includes(i.slot)||saveState.startsWith('Только в этой вкладке'))return '';
+ return btn('photos',icon('search')+'Найти фото модели','quiet','data-slot="'+i.slot+'"');
+}
 function art(i,showCredits=false){
  const m=spec(i),photo=m?.photo;
  return `<div class="spec-card" data-rarity="${m?.rarity||'custom'}"><span class="big-art">${slotArt(i)}</span>
@@ -309,7 +325,7 @@ function confirmItem(i,reuse=false){
  const yes=btn('equip','Надеть','primary wide');
  const controls=modePlan()?btn('want','В планы','primary wide'):isOwned?yes:preview?btn('want','В планы','primary wide')+btn('equip','Надеть','secondary wide'):yes+p;
  const old=planned(i.slot);
- modal(labels[i.slot]+' / 3 из 3','Всё верно?',art(i)+
+ modal(labels[i.slot]+' / 3 из 3','Всё верно?',art(i)+photoCheck(i)+
  (!spec(i)?'<p class="muted">Точная модель не подтверждена. Ваше название сохраним.</p><label class="shape-select">Тип изображения<select id="shape"><option value="city"'+(i.type==='city'?' selected':'')+'>Городской</option><option value="tour"'+(i.type==='tour'?' selected':'')+'>Туринговый</option><option value="sport"'+(i.type==='sport'?' selected':'')+'>Спортивный</option></select></label>':'')+
  (old&&old.name!==i.name&&!isOwned?`<p class="muted">В планах для этого слота уже есть ${esc(old.name)}. Новая покупка заменит её в плане.</p>`:'')+
  `<div class="actions">${controls}</div>`,reuse?'brand':'model');
@@ -328,7 +344,7 @@ function details(s){
  const data=m?.features||{};
  const features=[...new Set([...Object.keys(data),...metrics])].map(name=>`<div><dt>${esc(name)}</dt><dd class="${data[name]?'':'unknown'}">${esc(data[name]||'Нет данных')}</dd></div>`).join('');
  const sources=m?`<div class="sources"><h3>Источники</h3>${link(m.url,m.source)}${m.article?link(...m.article):''}</div>`:'';
- modal(p?'В планах':'Моя вещь',labels[s],art(i,true)+
+ modal(p?'В планах':'Моя вещь',labels[s],art(i,true)+photoCheck(i)+
  `<p class="details">${esc(m?.fact||'Вы ввели эту модель вручную. Проверенных данных о ней пока нет.')}</p>
  <h3>Характеристики MOTORPG</h3><dl>${features}</dl>
  <p class="muted">${m?'Сведения из источников. Цвет рамки показывает только игровую редкость.':'Без источников оценку не ставим.'}</p>
@@ -380,6 +396,11 @@ document.addEventListener('click',async e=>{
  case 'model':modelStep(editor.brand);break;
  case 'reuse':confirmItem(garage.items.find(x=>x.id===id),true);break;
  case 'equip':case 'want':await confirm(act==='want');break;
+ case 'photos':{
+  const x=editor.step==='confirm'&&editor.item?.slot===slot&&document.querySelector('[data-act="equip"]')?editor.item:shown(slot);
+  if(x){editor.slot=slot;discover(x.name)}
+  break;
+ }
  case 'info':details(slot);break;
  case 'remove':await remove(slot);break;
  case 'rarity':rarityGuide();break;

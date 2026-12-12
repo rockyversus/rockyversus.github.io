@@ -47,6 +47,8 @@ test('no web AI while paused and separate photo limits',async t=>{
 });
 test('manufacturer name may be implicit only on its own shop, not a different brand',()=>{
  const p={title:'DX-2570RR Racing and road boots'};
+ assert.ok(!related({title:'T-GP Plus R V4 Airflow Jacket'},'jacket','Alpinestars','T-GP Plus R V4','www.alpinestars.com'));
+ assert.ok(related({title:'T-GP Plus R V4 Airflow Jacket'},'jacket','Alpinestars','T-GP Plus R V4 Airflow','www.alpinestars.com'));
  assert.ok(related(p,'boots','Duhan','DX-2570RR','duhan-moto.com'));
  assert.ok(!related(p,'boots','Duhan','DX-2570RR',host));
  assert.ok(!related({title:'NOTFIVE RFX1 Gloves'},'gloves','FIVE','RFX1',host));

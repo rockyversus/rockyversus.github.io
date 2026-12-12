@@ -7,7 +7,7 @@ const globalStore='catalog.shopify.com';
 const labels={boots:'boots',helmet:'helmet',gloves:'gloves',jacket:'jacket',pants:'pants'};
 const maker={alpinestars:'www.alpinestars.com',duhan:'duhan-moto.com',revit:'revitsport.com'};
 const stores={...maker,sulaite:'www.beansmotobooth.com',forma:'shop.rideadv.com',scoyco:'online.hatoya.co.jp'};
-const categories={boots:/\b(footwear|sneakers?|shoes?|boots?|riding shoes?|botas?|botte[s]?|stiefel|bottines?|scarpe|baskets?|bottes?|baskets?|zapatillas?)\b|シューズ|ブーツ|мотообув|мотобот/i,
+const categories={boots:/\b(footwear|sneakers?|shoes?|boots?|riding shoes?|botas?|bottes?|stiefel|bottines?|scarpe|baskets?|zapatillas?)\b|シューズ|ブーツ|мотообув|мотобот/i,
  gloves:/\b(glove[s]?|guantes?|gants?|handschuhe?|guanti)\b|перчат/i,
  helmet:/\b(helmet[s]?|casco[s]?|casque[s]?|helm[s]?|integralhelm)\b|шлем/i,
  jacket:/\b(jackets?|blouson[s]?|chaqueta[s]?|giacc[ah]|jacke[s]?)\b|куртк/i,
@@ -28,7 +28,7 @@ export function related(p,slot,brand,model,store){
   if(!Object.hasOwn(categories,slot))return false;
   const title=clean(p.title,220),b=norm(brand),m=norm(model),n=norm(title);
   if(!b||!m||!n||parts.test(title))return false;
-  const context=title+' '+clean(p.product_type)+' '+clean(p.description?.plain||p.description?.html,250);
+  const context=title+' '+clean(p.product_type)+' '+clean(p.description?.plain||p.description?.html,350);
   if(Object.entries(categories).some(([s,re])=>s!==slot&&re.test(title))&&!categories[slot].test(title))return false;
   const sellerName=norm(p.variants?.[0]?.seller?.name);
   const brandOk=words(title).includes(b)||norm(p.vendor)===b||norm(p.brand?.name||p.brand)===b||
@@ -43,7 +43,7 @@ export function related(p,slot,brand,model,store){
     for(let j=k;j<tokens.length&&t.length<m.length;j++){
       t+=tokens[j];
       if(t===m){
-        if(/^(?:\d|wp$|pro$|evo$|air$|gtx$|low$|high$|v\d|drystar$|plus$|gore$|goretex$|vented$|waterproof$|mid$|flow$|ladies$|women$|woman$|stella$)/.test(tokens[j+1]||''))continue;
+        if(/^(?:\d|wp$|pro$|evo$|air$|gtx$|low$|high$|v\d|drystar$|plus$|gore$|goretex$|vented$|waterproof$|mid$|flow$|airflow$|dry$|perforated$|ladies$|women$|woman$|stella$)/.test(tokens[j+1]||''))continue;
         matched=true;
       }
     }
@@ -53,6 +53,7 @@ export function related(p,slot,brand,model,store){
   const productUrl=p.url||p.variants?.[0]?.url;
   const handle=safeUrl(productUrl)?new URL(productUrl).pathname:'';
   if(parts.test(handle)&&!categories[slot].test(title))return false;
+  if(Object.entries(categories).some(([s,re])=>s!==slot&&re.test(handle))&&!categories[slot].test(handle+' '+title))return false;
   if(categories[slot].test(context+' '+handle))return true;
   return m.length>=3&&!parts.test(context)&&/^(?:SCOYCO|DUHAN)$/i.test(brand)&&slot==='boots'&&/^(?:mt\d{3}|dx2570)/.test(m);
 }
