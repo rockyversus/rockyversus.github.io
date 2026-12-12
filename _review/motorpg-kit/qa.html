@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><title>MOTORPG · QA</title>
+<pre id="log">Running
+</pre><iframe title="Preview"></iframe><script>
+const out=t=>document.getElementById('log').textContent+=t+'\n';
+const frame=document.querySelector('iframe'), assert=(expr,msg)=>{if(!expr)throw Error(msg)};
+const next=()=>new Promise(r=>setTimeout(r,25));
+const wait=async check=>{for(let k=0;k<100;k++){if(check())return;await next()}throw Error('timeout '+check)};
+let doc;
+const el=s=>doc.querySelector(s);
+const act=(a,tail='')=>{const node=el('[data-act="'+a+'"]'+tail);assert(node,'missing '+a+' '+tail);node.click()};
+const txt=()=>el('main').innerText;
+const row=n=>{const ch=[...doc.querySelectorAll('#results button')].find(x=>x.innerText.split('\n')[0].trim()==n);assert(ch,'no '+n+' in '+el('#results').innerText);ch.click()};
+const input=q=>{const a=el('#query');a.value=q;a.dispatchEvent(new Event('input',{bubbles:true}))};
+const hidden=async()=>{await wait(()=>!el('dialog').open);await next()};
+const slot=s=>act('slot','[data-slot="'+s+'"]');
+const pick=(s,b,m)=>{slot(s);row(b);row(m);assert(el('dialog h2').textContent==='Всё верно?','no confirmation')};
+const done=async(a='equip')=>{act(a);await hidden()};
+const load=async()=>{
+ await new Promise(resolve=>{frame.onload=resolve;frame.src='index.html'});
+ doc=frame.contentDocument;await doc.fonts.ready;await next();
+};
+const fit=async name=>{
+ await next();const issues=[];
+ for(const x of doc.querySelectorAll('html,main,.hy-board,.hy-tile,.switch,.hy-bike-id,.route,.hy-item-text,dialog,.option,.fact,.hy-intro,header,.notes,.big-art,.spec-card')){
+  if(x.clientWidth&&x.scrollWidth>x.clientWidth+2)issues.push([x.className||x.tagName,x.scrollWidth-x.clientWidth]);
+ }
+ assert(!issues.length,name+' '+frame.width+' '+JSON.stringify(issues));
+};
+(async()=>{
+const sizes=[[320,568],[360,640],[375,667],[390,844],[412,915],[430,932],[568,320],[768,1024],[1024,768],[1366,768],[1440,900]];
+const widths=async label=>{for(const [w,h] of sizes){frame.width=w;frame.height=h;await fit(label)}out(label+' OK '+sizes.length)};
+await load();await wait(()=>el('h1'));
+if(!el('.welcome'))act('home');
+await widths('home');
+act('owner');await wait(()=>el('#query'));input('триумф');row('Triumph Speed Triple 1050 R, 2016');await hidden();
+assert(el('[data-bike=road]')&&doc.querySelectorAll('[data-key=starter]').length===5,'starter');
+await widths('starter');
+frame.width=390;frame.height=844;
+slot('gloves');input('файв');row('FIVE');input('rfx-1');row('RFX1');await done('close');
+assert(!txt().includes('FIVE'),'cancel');
+const all=[
+ ['helmet','Arai','Quantic'],['helmet','Arai','Tour-X5'],['helmet','SHOEI','XR-1100 Symmetry TC-5'],
+ ['jacket','LS2','Apex'],['jacket','Alpinestars','T-GP Plus R V4'],['jacket','REV’IT!','Eclipse 2'],
+ ['gloves','FIVE','RFX1'],['gloves','FIVE','RFX1 EVO'],['gloves','FIVE','RSX'],['gloves','Alpinestars','SP-8 V3'],
+ ['pants','LS2','MP156 Travel'],['pants','REV’IT!','Philly 3 LF'],['pants','REV’IT!','Sand 4 H2O'],
+ ['boots','TCX','Street 3 WP'],['boots','TCX','S-TR1 WP']];
+for(const [s,b,m] of all){
+ pick(s,b,m);await fit(m+' preview');await done(m==='Street 3 WP'?'want':'equip');assert(el('#fact').innerText.includes(m),'fact '+m);
+ assert(el('[data-part='+s+']').dataset.key!=='starter','unchanged '+m);
+ act('info','[data-slot='+s+']');assert(el('dialog a[href^="https:"]')&&el('dialog dl'),'source '+m);await fit(m+' info');await done('close');
+}
+out(all.length+' confirmations, facts, sources and updates OK');
+await widths('full');
+frame.width=360;frame.height=640;
+act('plans');assert(txt().includes('Street 3 WP'),'missing plan');act('owned');assert(txt().includes('S-TR1 WP')&&!txt().includes('Street 3 WP'),'plan overwrote inventory');
+await load();await wait(()=>el('.hy-rack'));assert(txt().includes('S-TR1 WP'),'restore');
+act('plans');assert(txt().includes('Street 3 WP'),'lost plan');
+act('owned');slot('helmet');input('Новый <бренд>');act('choice');input('M-'+('long').repeat(20));act('choice');await done();
+assert(txt().includes('Новый <бренд>')&&!el('#fact a'),'custom');await widths('long');
+act('bike');input('Неизвестная 650');act('choice');act('type','[data-type=adv]');await hidden();
+assert(el('[data-bike=adv]')&&txt().includes('Неизвестная 650'),'bike fallback');
+act('home');act('beginner');await wait(()=>el('dialog[open] [data-type=cruiser]'));act('type','[data-type=cruiser]');await hidden();
+pick('gloves','Alpinestars','SP-8 V3');assert(!el('dialog [data-act=equip]'),'beginner can own');await done('want');
+assert(txt().includes('В планах')&&!txt().includes('S-TR1 WP'),'beginner');
+act('home');act('owner');await wait(()=>el('.hy-rack'));assert(txt().includes('S-TR1 WP'),'lost owner set');
+out('PASS · custom names, cancel, plans, local restore, unknown motorcycle and beginner isolation');
+})().catch(e=>out('FAIL '+e.stack))
+</script>
