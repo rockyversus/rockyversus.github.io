@@ -26,6 +26,10 @@ const words = new Map();
 for(const [name,variants] of Object.entries({...names,...parts})){
   for(const v of [name,...variants.split('|')])words.set(v.toLowerCase(),name);
 }
+// Skip conversational words only when an explicit brand and a second term
+// remain. Preserve a vague input like "Кажется, Sailun" for web search.
+const intro=/^(?:кажется|вроде|называется|называются|линейка|серия|ищу|фирма|фирмы|марки|модели|название|бренд|бренда)$/u;
+const brands=new Set(Object.keys(names).map(t=>t.toLowerCase()));
 const filler=/^(?:мотоботинки|мотоботы|ботинки|мотокеды|кеды|мотосапоги|сапоги|мотообувь|мотошлем|шлем|мотоперчатки|перчатки|мотокуртка|куртка|мотоштаны|штаны|мотобрюки|брюки|мотоджинсы|джинсы|мото|модель|марка|белый|белые|белая|черный|черная|черные|городские|туристические|водостойкие|летние|размер)$/u;
 export const key = s=>s.toLowerCase().replace(/[^a-zа-яё0-9]+/gu,'');
 export function normalizeName(raw) {
@@ -36,7 +40,7 @@ export function normalizeName(raw) {
     .replace(/([а-я])[-‐‑–](?=[а-я])/g,'$1 ')
     .replace(/([а-я])[-‐‑–](?=\d)/g,'$1 -')
     .split(/[\s,;:!?()"«»]+/u).filter(Boolean);
-  const out=[];
+  const out=[];let hasIntro=false;
   for(let i=0;i<input.length;){
     let match;
     for(let n=Math.min(4,input.length-i);n>0;n--){
@@ -45,10 +49,12 @@ export function normalizeName(raw) {
     }
     if(match){out.push(match);continue}
     const t=input[i++];
+    if(intro.test(t)){hasIntro=true;continue}
     if(filler.test(t))continue;
     if(!/^[a-z0-9.’'&+-]+$/i.test(t))return raw;
     out.push(t.toUpperCase());
   }
+  if(hasIntro&&(out.length<2||!brands.has(out[0].toLowerCase())))return raw;
   if(!out.length||!out.some(t=>/[a-z]/i.test(t)))return raw;
   return out.join(' ').replace(/\b(MT|SH|RFX|TFX|MP|K|DX|B|V) (\d+)/g,'$1$2')
     .replace(/\b(MT\d+) (WP|RR)\b/g,'$1$2')

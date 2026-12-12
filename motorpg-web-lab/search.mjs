@@ -1,4 +1,4 @@
-import {key} from './names.mjs';
+import {key} from './names.mjs?v=2';
 const gemini='https://motorpg-gemini-search-spike.rockyversus.workers.dev/';
 const ordinary='https://motorpg-qwen-lookup.prius-842.workers.dev/web';
 

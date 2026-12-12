@@ -36,6 +36,8 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  quota=true;await p.goto(base);await p.check('#gemini');await p.fill('#query','некая модель');await p.click('#find');
  await p.locator('article h3').waitFor();assert.match(await p.textContent('#state'),/лимит Gemini/i);
  mode='region';await p.goto(base);await p.locator('#availability').waitFor();assert.equal(await p.isVisible('#gemini'),false);
+ await p.fill('#query','Мотокеды, кажется ти си икс, линейка стрит 3 вп');await p.click('#find');
+ await p.getByRole('heading',{name:'TCX Street 3 WP'}).waitFor();assert.equal(calls,7);
  await p.fill('#query','пример 123');await p.click('#find');await p.locator('article h3').waitFor();assert.equal(calls,7);
  await p.setViewportSize({width:320,height:675});await p.goto(new URL('../motorpg-gemini-spike/',base).href);
  await p.locator('#cases button').first().click();await p.locator('article').waitFor();await check();assert.equal(calls,7);

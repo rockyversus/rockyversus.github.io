@@ -1,5 +1,5 @@
-import {availability,searchBoots,messages} from './search.mjs?v=3';
-import {key as canon,normalizeName} from './names.mjs';
+import {availability,searchBoots,messages} from './search.mjs?v=4';
+import {key as canon,normalizeName} from './names.mjs?v=2';
 const $=id=>document.getElementById(id);
 const base='https://motorpg-qwen-lookup.prius-842.workers.dev/';
 const bySlot={boots:'05',helmet:'01',jacket:'02',gloves:'03',pants:'04'};

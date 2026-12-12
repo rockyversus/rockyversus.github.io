@@ -1,5 +1,5 @@
-import {availability,searchBoots,messages,inTitle} from '../motorpg-web-lab/search.mjs?v=3';
-import {key} from '../motorpg-web-lab/names.mjs';
+import {availability,searchBoots,messages,inTitle} from '../motorpg-web-lab/search.mjs?v=4';
+import {key} from '../motorpg-web-lab/names.mjs?v=2';
 const $=id=>document.getElementById(id);
 const tag=(name,text)=>{const e=document.createElement(name);e.textContent=text;return e};
 const buttons=[],counts={tried:0,received:0,plain:0,combined:0,valid:0};
