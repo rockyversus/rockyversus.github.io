@@ -1,0 +1,116 @@
+// MOTORPG — Qwen catalog ranking. No Google API, no paid keys, no internet search.
+const ORIGIN = "https://rockyversus.github.io";
+const CATALOG_URL = ORIGIN + "/motorpg-qwen-spike/boots.json";
+const MODEL = "@cf/qwen/qwen3.8-27b";
+const LIMIT = 10;
+const AI_MAX_TOKENS = 300;
+
+function reply(payload, status = 200, origin = "") {
+  const headers = {"Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff", "Vary":"Origin"};
+  if (origin === ORIGIN) headers["Access-Control-Allow-Origin"] = ORIGIN;
+  return new Response(JSON.stringify(payload), {status, headers});
+}
+function isSafeUrl(url) {
+  try { const u=new URL(url);return u.protocol==="https:"&&!(u.username||u.password); } catch {return false;}
+}
+function cleanItems(body) {
+  const items = Array.isArray(body?.items) ? body.items : [];
+  const found = new Set();
+  return items.filter(v => {
+    if (v?.slot!=="boots" || typeof v.id!=="string" || !/^[a-z0-9-]{2,72}$/.test(v.id) || found.has(v.id)) return false;
+    if (typeof v.brand!=="string" || typeof v.model!=="string" || v.brand.length>60 || v.model.length>90) return false;
+    const link=v.sources?.[0]?.url;
+    if (!isSafeUrl(link)) return false;
+    found.add(v.id);return true;
+  }).slice(0,20);
+}
+async function loadCatalog() {
+  const r=await fetch(CATALOG_URL,{redirect:"error",cf:{cacheEverything:true,cacheTtl:900}});
+  if (!r.ok) throw new Error("catalog_http");
+  const text=await r.text();
+  if (text.length>50000)throw new Error("catalog_large");
+  const items=cleanItems(JSON.parse(text));
+  if(items.length<10)throw new Error("catalog_incomplete");
+  return items;
+}
+function makePrompt(description, items) {
+  const options = items.map(i => ({id:i.id,name:i.name,type:i.type,note:i.fact}));  
+  return [
+    {role:"system",content:"Ты помогаешь мотоциклисту вспомнить СВОЮ обувь. Это задача сопоставления с закрытым проверенным каталогом, а НЕ интернет-поиск. Ни одну новую модель создавать нельзя. Название может быть ошибочным. Не выдавай рейтинг защиты или сертификацию. Ответ ТОЛЬКО JSON {\"ids\":[\"id1\",\"id2\"]} — от 0 до 3 ID из списка, в порядке вероятности. Если сведений недостаточно, верни [] без уверенных утверждений."},
+    {role:"user",content:"Описание: "+description+"\nКаталог: "+JSON.stringify(options)+"\nНайди наиболее подходящие реальные модели в этом списке. Не придумывай id."}
+  ];
+}
+function parseIds(raw, allowed) {
+  const content=raw?.choices?.[0]?.message?.content ?? raw?.response ?? raw?.result ?? "";
+  const asText=typeof content==="string"?content:(typeof content==="object"?JSON.stringify(content):"");
+  const scrub=asText.trim().replace(/^`{1,3}(?:json)?\s*/i,"").replace(/\s*`{1,3}$/,"");
+  const start=scrub.indexOf("{"),end=scrub.lastIndexOf("}");
+  if(start<0||end<=start || end-start>4000) return [];
+  let obj;try{obj=JSON.parse(scrub.slice(start,end+1))}catch{return []}
+  if(!Array.isArray(obj?.ids))return [];
+  const known=new Set(allowed.map(i=>i.id)),used=new Set();
+  return obj.ids.filter(id=>typeof id==="string"&&known.has(id)&&!used.has(id)&&(used.add(id),true)).slice(0,3);
+}
+
+export class DailyQuota {
+  constructor(state){this.state=state}
+  async fetch(request) {
+    if(new URL(request.url).pathname!=="/claim"||request.method!=="POST")return new Response("Not found",{status:404});
+    const day=new Date().toISOString().slice(0,10);
+    const allowed=await this.state.storage.transaction(async tx=>{
+      const key="requests:"+day;
+      const used=Number(await tx.get(key)||0);
+      if(used>=LIMIT)return false;
+      await tx.put(key,used+1);
+      return true;
+    });
+    return new Response(JSON.stringify({allowed}),{headers:{"Content-Type":"application/json"}});
+  }
+}
+export default {
+  async fetch(request,env) {
+    const origin=request.headers.get("Origin")||"";
+    const path=new URL(request.url).pathname;
+    if(request.method==="OPTIONS")return origin===ORIGIN
+      ?new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"POST,GET,OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Max-Age":"600","Vary":"Origin"}})
+      :new Response(null,{status:403});
+    if(path==="/health"&&request.method==="GET")
+      return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only"},200,origin);
+    if(path!=="/search"||request.method!=="POST")return reply({error:"not_found"},404,origin);
+    if(origin!==ORIGIN)return reply({error:"origin_forbidden"},403);
+    if(env.PILOT_ENABLED!=="true"||!env.AI||!env.QUOTA)return reply({error:"not_configured"},503,origin);
+    if(!(request.headers.get("Content-Type")||"").toLowerCase().startsWith("application/json"))
+      return reply({error:"json_required"},415,origin);
+    const body=await request.text();if(body.length>2048)return reply({error:"too_large"},413,origin);
+    let params;try{params=JSON.parse(body)}catch{return reply({error:"invalid_json"},400,origin)}
+    const q=typeof params?.query==="string"?params.query.trim():"";
+    if(params?.slot!=="boots"||q.length<4||q.length>180||/[\u0000-\u001f\u007f]/.test(q))
+      return reply({error:"invalid_query"},400,origin);
+    let items;
+    try{items=await loadCatalog()}catch{return reply({error:"catalog_unavailable"},503,origin)}
+    const gate=env.QUOTA.get(env.QUOTA.idFromName("all-clients"));
+    let grant;
+    try{grant=await gate.fetch("https://quota.internal/claim",{method:"POST"})}catch{return reply({error:"quota_unavailable"},503,origin)}
+    if(!grant.ok||!(await grant.json()).allowed)return reply({error:"daily_limit",limitPerDay:LIMIT},429,origin);
+    let ai;
+    try{
+      ai=await env.AI.run(MODEL,{
+        messages:makePrompt(q,items),
+        temperature:0,
+        reasoning_effort:"low",
+        max_completion_tokens:AI_MAX_TOKENS,
+        stream:false
+      });
+    }catch(error){
+      const message=String(error?.message||"");
+      return reply({error:/quota|neurons|429/i.test(message)?"ai_quota":"ai_unavailable"},503,origin);
+    }
+    const ids=parseIds(ai,items);
+    const byId=new Map(items.map(item=>[item.id,item]));
+    const candidates=ids.map(id=>{
+      const item=byId.get(id);
+      return {id:item.id,brand:item.brand,model:item.model,name:item.name,sourceUrl:item.sources[0].url,sourceTitle:item.sources[0].title,sourceKind:item.sources[0].kind};
+    });
+    return reply({mode:"qwen_catalog",category:"boots",candidates,note:"Варианты из каталога, не подтверждение владения или характеристик."},200,origin);
+  }
+};
