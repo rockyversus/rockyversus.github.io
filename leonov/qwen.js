@@ -45,6 +45,12 @@ export function attach({input,results,topics,search,home,check}) {
   label.setAttribute('aria-live','polite');
   response.setAttribute('aria-labelledby',label.id);
   const content = el('div');
+  const localHeading = results.getAttribute('aria-labelledby');
+  function updateHeading(useModel) {
+    const onlyModel = useModel && !!results.querySelector('.empty:not([hidden])');
+    results.classList.toggle('has-picks',onlyModel);
+    results.setAttribute('aria-labelledby',onlyModel ? label.id : localHeading);
+  }
   response.hidden = true;
   response.append(label,content);
   results.prepend(response);
@@ -65,7 +71,7 @@ export function attach({input,results,topics,search,home,check}) {
     hint.textContent = '';
     response.hidden = true;
     content.replaceChildren();
-    results.classList.remove('has-picks');
+    updateHeading(false);
   }
   function status(text) {
     response.hidden = false;
@@ -88,7 +94,7 @@ export function attach({input,results,topics,search,home,check}) {
       list.append(li);
     }
     content.append(list);
-    if (results.querySelector('.empty:not([hidden])')) results.classList.add('has-picks');
+    updateHeading(true);
   }
 
   async function request(body) {
@@ -113,11 +119,12 @@ export function attach({input,results,topics,search,home,check}) {
       input.focus();
       return;
     }
-    search(q);
+    search(q, true);
     const turn = generation;
     pending = ask.disabled = true;
     ask.textContent = 'Ищем видео…';
     status('Qwen подбирает видео…');
+    updateHeading(true);
     label.focus({preventScroll:true});
     try {
       const data = await lookup(q);
@@ -127,6 +134,7 @@ export function attach({input,results,topics,search,home,check}) {
       cache.set(q,data);
     } catch (error) {
       if (turn === generation) {
+        updateHeading(false);
         status(errors[error.message] || errors.unavailable);
         content.append(info.cloneNode(true));
       }

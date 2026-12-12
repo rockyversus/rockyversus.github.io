@@ -89,10 +89,10 @@ function setupSearch(results, home = false) {
     for (const topic of visible) results.append(topic.panel);
   }
 
-  function search(value) {
+  function search(value, usingModel = false) {
     input.value = value;
     render(true);
-    if (home) heading.focus({ preventScroll: true });
+    if (home && !usingModel) heading.focus({ preventScroll: true });
     if (results.getBoundingClientRect().top > window.innerHeight * 0.5) {
       results.scrollIntoView({block: 'start'});
     }
@@ -122,7 +122,7 @@ function setupSearch(results, home = false) {
     if (!pilot || semantic || loading) return;
     loading = true;
     try {
-      const { attach } = await import('./qwen.js?v=2');
+      const { attach } = await import('./qwen.js?v=3');
       semantic = attach({input, results, topics, search, home, check: location.hash === '#qwen-test'});
     } catch {
       const note = document.createElement('p');
