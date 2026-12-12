@@ -105,9 +105,9 @@ export async function searchWeb(q,rank,env,model,gate,reply){
     if(id&&names.has(id))continue;
     if(id)names.add(id);
     used.add(row.url);
-    final.push({title:row.title,sourceUrl:row.url,via:row.via,ai:!!row.ai,brand,model,photos:[]});
+    final.push({title:row.title,sourceUrl:row.url,via:row.via,ai:!!row.ai,brand,model,photos:row.photo && /\.(?:png|jpe?g|webp)(?:$|\?)/i.test(row.photo)?[row.photo]:[]});
     if(final.length===3)break;
   }
-  await Promise.all(final.map(async(v,i)=>{v.photos=await photoLinks({url:v.sourceUrl})}));
+  await Promise.all(final.map(async(v,i)=>{if(!v.photos.length&&i===0)v.photos=await photoLinks({url:v.sourceUrl})}));
   return reply({...meta,ai,candidates:final});
 }

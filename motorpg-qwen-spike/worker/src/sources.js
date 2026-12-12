@@ -37,70 +37,38 @@ async function jsonCall(url, payload, mcp=false) {
   }
   return JSON.parse(s);
 }
-async function keiro(query){
-  const data=await jsonCall('https://api.keirolabs.cloud/api/v2/search/lite',{query,count:8});
-  return Array.isArray(data.results)?data.results:[];
-}
-async function tavily(query){
-  const data=await jsonCall('https://api.tavily.com/search',{query,max_results:8,search_depth:'basic',include_answer:false,
-    include_raw_content:false,include_images:false,safe_search:true});
-  return Array.isArray(data.results)?data.results:[];
-}
-export function parseExa(msg) {
+export function parseParallel(msg) {
   if(msg?.error||msg?.result?.isError)throw Error('provider_error');
-  const items=msg?.result?.structuredContent?.results;
-  if(Array.isArray(items))return items;
-  const rows=[];
-  for(const part of (msg?.result?.content||[]).slice(0,12)){
-    const t=String(part?.text||'').slice(0,50000);
-    for(const chunk of t.split(/(?=^Title:\s*)/gmi)){
-      const url=chunk.match(/^URL:\s*(https:\/\/[^\s]+)/im)?.[1],title=chunk.match(/^Title:\s*([^\r\n]+)/im)?.[1];
-      if(url&&title)rows.push({url,title});
+  const results=[];
+  function collect(x,depth=0){
+    if(!x||depth>5)return;
+    if(Array.isArray(x))return x.slice(0,16).forEach(v=>collect(v,depth+1));
+    if(typeof x==='object'){
+      if(x.title&&x.url)results.push({title:x.title,url:x.url});
+      else for(const v of [x.results,x.items,x.data,x.text,x.content])collect(v,depth+1);
+    }else if(typeof x==='string'){
+      try{const data=JSON.parse(x);if(typeof data==='object')return collect(data,depth+1)}catch{}
+      for(const chunk of x.split(/(?=^Title:\s*)/gmi)){
+        const url=chunk.match(/^URL:\s*(https:\/\/[^\s]+)/im)?.[1],title=chunk.match(/^Title:\s*([^\r\n]+)/im)?.[1];
+        if(url&&title)results.push({url,title});
+      }
+      for(const m of x.matchAll(/\[([^\]\n]{3,180})\]\((https:\/\/[^)\s]{8,800})\)/g))results.push({title:m[1],url:m[2]});
     }
-    if(!rows.length)for(const m of t.matchAll(/\[([^\]\n]{3,180})\]\((https:\/\/[^)\s]{8,800})\)/g))rows.push({title:m[1],url:m[2]});
   }
-  return rows.slice(0,10);
+  collect(msg?.result?.structuredContent);
+  if(!results.length)collect(msg?.result?.content);
+  if(!results.length)throw Error('format');
+  return results.slice(0,12);
 }
-async function exa(query){
-  return parseExa(await jsonCall('https://mcp.exa.ai/mcp',{jsonrpc:'2.0',id:1,method:'tools/call',
-    params:{name:'web_search_exa',arguments:{query,numResults:8}}},true));
+async function parallel(query){
+  const result=await jsonCall('https://mcp.parallel.ai/mcp',{jsonrpc:'2.0',id:1,method:'tools/call',
+    params:{name:'web_search',arguments:{objective:'Find product pages for motorcycle boots or riding shoes with exact model names and photos. A rider might misspell a brand. Ignore tires. '+query,search_queries:[query]}}},true);
+  return parseParallel(result);
 }
-const sections={
-  booth:'https://www.beansmotobooth.com/collections/motorcycle-boots',
-  touring:'https://scoyco.com.cn/en/product/index/10',
-  street:'https://scoyco.com.cn/en/product/index/8'
-};
-export function sectionItem(key,href,title) {
-  const root=new URL(sections[key]);
-  let u;try{u=new URL(href,root)}catch{return null}
-  const store=key==='booth';
-  if(u.hostname.replace(/^www\./,'')!==root.hostname.replace(/^www\./,'')||!safeUrl(u.href))return null;
-  if(store?!/^(?:\/collections\/motorcycle-boots)?\/products\/[^/]+\/?$/.test(u.pathname):!/^\/en\/product\/\d+\/?$/.test(u.pathname))return null;
-  let label=clean(title,128);
-  if(!label||!/boot|shoe|sneaker|footwear|\bMT\d+/i.test(label)||/covers?|overshoes?|accessories|protectors|shift pad|bag |jackets?|gloves?|helmet/i.test(label))return null;
-  if(!store)label='SCOYCO '+label.replace(/([A-Z0-9])(?=MT\d+)/g,'$1 ').replace(/\s+(Men.s |Women.s |Motorcycle ).*/i,'');
-  u.search='';u.hash='';return {url:u.href,title:label};
-}
-// Fetch only fixed HTTPS pages. Search-result URLs are never arbitrary Worker fetch targets.
-async function category(key){
-  const root=sections[key];
-  const res=await fetch(root,{redirect:'manual',headers:{Accept:'text/html'},signal:AbortSignal.timeout(5500),
-    cf:{cacheTtl:900,cacheEverything:true}});
-  if(!res.ok||!res.headers.get('content-type')?.includes('text/html')){await res.body?.cancel();throw Error('http_'+res.status)}
-  const results=new Map(), selector=key==='booth'?'a[href*="/products/"]':'a[href*="/product/"]';
-  let current=null;
-  const add=()=>{
-    if(!current||results.size>=40)return;
-    const row=sectionItem(key,current.href,current.text)||sectionItem(key,current.href,current.title);
-    if(row&&!results.has(row.url))results.set(row.url,row);
-    current=null;
-  };
-  const rewriter=new HTMLRewriter().on(selector,{
-    element(el){current={href:el.getAttribute('href'),title:el.getAttribute('title'),text:''};el.onEndTag(add)},
-    text(t){if(current&&current.text.length<256)current.text+=t.text}
-  });
-  await rewriter.transform(res).body.pipeTo(new WritableStream({write(){}}));
-  return Array.from(results.values());
+async function firecrawl(query) {
+  const result=await jsonCall('https://api.firecrawl.dev/v2/search',{query,limit:7,sources:['web','images'],timeout:5900});
+  const {web=[],images=[]}=result?.data||{};
+  return [...web,...images].map(row=>({title:row.title,url:row.url,photo:row.imageUrl}));
 }
 export function externalQuery(q) {
   const latin=q.match(/[a-z0-9][a-z0-9.+-]*/gi)?.filter(s=>s.length>1||/\d/.test(s))||[];
@@ -112,7 +80,7 @@ export async function discover(q) {
   async function run(label,fn) {
     try{
       const raw=await fn();
-      const rows=raw.slice(0,35).map(x=>({url:safeUrl(x.url),title:clean(x.title),via:label}))
+      const rows=raw.slice(0,35).map(x=>({url:safeUrl(x.url),title:clean(x.title),via:label,photo:safeUrl(x.photo)}))
         .filter(x=>x.url&&x.title.length>3);
       stats[label]=rows.length; return rows;
     }catch(e){
@@ -121,11 +89,9 @@ export async function discover(q) {
     }
   }
   const general=async(text,suffix='')=>{
-    const a=await run('Tavily'+suffix,()=>tavily(text));
+    const a=await run('Firecrawl'+suffix,()=>firecrawl(text));
     if(a.length)return a;
-    const b=await run('Exa'+suffix,()=>exa(text));
-    if(b.length)return b;
-    return run('Keiro'+suffix,()=>keiro(text));
+    return run('Parallel'+suffix,()=>parallel(text));
   };
   const jobs=[general(query)];
   if(/китай|chin[ae]|не помню|забыл|кажется|вроде/i.test(q)){

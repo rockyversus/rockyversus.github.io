@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker,{DailyQuota} from './src/index.js';
 import {readRank,shortlist} from './src/web.js';
-import {safeUrl,sectionItem,parseExa} from './src/sources.js';
+import {safeUrl,externalQuery,parseParallel} from './src/sources.js';
 import {productPage} from './src/photos.js';
 const origin='https://rockyversus.github.io';
 const sample={title:'Example ZB-404 Street Motorcycle Shoes',url:'https://example.org/boots/404'};
@@ -20,13 +20,8 @@ test('reject unsafe links and never fetch arbitrary result pages',()=>{
   assert.equal(productPage('https://www.beansmotobooth.com.bad.org/products/example'),false);
   assert.equal(productPage('https://www.beansmotobooth.com/products/example'),true);
 });
-test('live sections accept footwear only',()=>{
-  assert.equal(sectionItem('booth','/products/q','Example Rain Shoe Covers'),null);
-  assert.equal(sectionItem('booth','/products/q','Zed™ X1 Motorcycle Shoes').title,'Zed X1 Motorcycle Shoes');
-  assert.equal(sectionItem('booth','https://example.org/products/q','Example Motorcycle Shoes'),null);
-});
-test('MCP results retain the source',()=>{
-  assert.deepEqual(parseExa({result:{content:[{text:'Title: '+sample.title+'\nURL: '+sample.url+'\nText: abc'}]}}),[sample]);
+test('a misspelling stays in the live query and no model hint is injected',()=>{
+  assert.equal(externalQuery('Китайские мотоботинки, кажется, Falsum'),'Falsum motorcycle boots Chinese riding shoes');
 });
 test('unknown model is accepted only from a retrieved title',()=>{
   assert.equal(shortlist('Example ZB-404',[sample]).length,1);
@@ -46,7 +41,7 @@ test('origin, privacy, switch and backward compatibility',async()=>{
 });
 test('one shared AI quota; web continues if exhausted; no catalog leak to model',async t=>{
   const {invoke,env}=setup();let calls=0;
-  t.mock.method(globalThis,'fetch',async()=>Response.json({results:[sample]}));
+  t.mock.method(globalThis,'fetch',async()=>Response.json({data:{web:[sample]}}));
   env.AI.run=async(model,{messages})=>{
     calls++;
     const sent=JSON.parse(messages[1].content);
@@ -68,4 +63,10 @@ test('provider outage does not spend an AI call or substitute local records',asy
   t.mock.method(globalThis,'fetch',async()=>new Response('not available',{status:403}));
   const res=await invoke();const x=await res.json();
   assert.equal(res.status,503);assert.equal(x.error,'sources_offline');assert.deepEqual(x.candidates,[]);assert.equal(counts.size,1);
+});
+
+test('Parallel MCP text and structured responses',()=>{
+  const content=[{text:JSON.stringify({results:[sample]})}];
+  assert.deepEqual(parseParallel({result:{content}}),[sample]);
+  assert.deepEqual(parseParallel({result:{structuredContent:{results:[sample]}}}),[sample]);
 });
