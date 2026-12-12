@@ -14,7 +14,14 @@ test('Одна форма на обеих страницах, предупреж
     assert.equal(form.match(/type="submit"/g).length,1);
     assert.doesNotMatch(form,/\sname=/);
     assert.match(form,/aria-describedby="search-privacy"/);
-    assert.match(html,/id="search-privacy">[^<]*Qwen[^<]*Cloudflare/);
+    const help=html.match(/<details class="search-help">[\s\S]*?<\/details>/)?.[0];
+    assert.ok(help, name);
+    assert.match(help,/<summary>Как работает поиск<\/summary>/);
+    assert.match(help,/Найти видео» или Enter[^<]*Qwen через Cloudflare/);
+    const visible=html.replace(help,'');
+    assert.match(visible,/id="search-privacy">Не указывайте личные данные\./);
+    assert.doesNotMatch(visible,/Qwen|Cloudflare/);
+    assert.equal(Number(visible.match(/(\d+) публикаци[йи] .*?Telegram-канал/)?.[1]), allowed.size);
   }
 });
 test('В ответах нет внешних адресов, повторов или постов за пределами видеотеки',async()=>{

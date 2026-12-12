@@ -297,7 +297,9 @@ test('На главной есть поиск, четыре примера и с
   assert.match(block, /<input id="query" type="search"/);
   const version = home.match(/src="search\.js\?v=school-(\d+)"/)[1];
   assert.ok(block.includes('href="search.html?v=' + version + '"'), 'Видеотека должна обновляться вместе с поиском');
-  assert.ok(!block.includes('<details'));
+  // The privacy disclosure lives on the homepage, the eight lesson panels
+  // still have a single source in search.html.
+  assert.deepEqual(block.match(/<details\b[^>]*>/g), ['<details class="search-help">']);
   const examples = [...block.matchAll(/<button type="button">([^<]+)<\/button>/g)];
   assert.deepEqual(examples.map(([, query]) => ids(query)[0]), ['line', 'slow', 'yard', 'stop']);
   assert.equal(ids('Боюсь наклонять мотоцикл')[0], 'lean');

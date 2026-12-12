@@ -254,6 +254,8 @@ function setupSearch(results, home = false) {
     }
     input.value = q;
     input.blur();
+    // Leave room for the actual video links on small screens.
+    controls.querySelector('.search-help')?.removeAttribute('open');
     render(true);
     const current = turn;
     const preset = examples.some(b=>normalize(b.textContent)===normalized);
@@ -301,7 +303,7 @@ function setupSearch(results, home = false) {
     }
     if (turn !== current) return;
     if (showPicks(ids)) {
-      complete('Видео подобраны с помощью Qwen');
+      complete('Видео подобраны с помощью ИИ.');
     } else {
       complete(hasSuggestions ? 'Точного совпадения нет. Попробуйте материалы по близкой теме.' : '');
     }

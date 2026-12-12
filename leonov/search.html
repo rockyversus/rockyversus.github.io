@@ -10,8 +10,8 @@
   <meta name="description" content="Подберите видео Фёдора Леонова по ситуации на дороге. Повороты, развороты в тесном дворе и равновесие в пробке.">
   <link rel="icon" href="assets/logo.webp" type="image/webp">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="search.css?v=school-8">
-  <script src="search.js?v=school-8" defer></script>
+  <link rel="stylesheet" href="search.css?v=school-9">
+  <script src="search.js?v=school-9" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
@@ -31,6 +31,7 @@
   <section aria-labelledby="question">
     <p class="over">Видеотека Фёдора Леонова</p>
     <h1 id="question">Что хотите <em>отработать?</em></h1>
+    <p class="library-intro">Опишите ситуацию своими словами. В подборке 24 публикации из Telegram-канала школы.</p>
     <div id="controls" hidden>
       <form role="search">
         <input id="query" type="search" autocomplete="off" maxlength="200" enterkeyhint="search"
@@ -38,7 +39,12 @@
         <button type="button" id="reset" aria-label="Очистить запрос" hidden>×</button>
         <button type="submit" id="find" aria-describedby="search-privacy"><span aria-hidden="true"></span>Найти видео</button>
       </form>
-      <p id="search-privacy">Новые вопросы отправляем в Qwen через Cloudflare только по кнопке или Enter. Не указывайте личные данные.</p>
+      <p id="search-privacy">Не указывайте личные данные.</p>
+      <details class="search-help">
+        <summary>Как работает поиск</summary>
+        <p>Пока вы печатаете или выбираете готовый пример, вопрос остаётся на вашем устройстве.</p>
+        <p>Если нажать «Найти видео» или Enter, сайт может передать текст вопроса модели Qwen через Cloudflare. Она выбирает до трёх роликов из видеотеки школы. Если модель недоступна, поиск по темам продолжает работать.</p>
+      </details>
       <div class="examples" role="group" aria-label="Примеры запросов">
         <button>Повороты</button>
         <button>Не вписываюсь во дворе</button>
@@ -46,7 +52,7 @@
         <button>Боюсь наклонять мотоцикл</button>
       </div>
     </div>
-    <p class="notes">В подборке 24 публикации. Видео открываются в Telegram.</p>
+    <p class="notes">Видео открываются в Telegram.</p>
     <div class="photo">
       <div class="rider-window"><img src="assets/fedor.webp" width="600" height="800" alt=""></div>
     </div>
