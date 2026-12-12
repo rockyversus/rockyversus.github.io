@@ -112,17 +112,29 @@ footer :focus-visible { outline-color: #f1c6a7; }
 }
 
 @media (min-width: 90rem) and (min-aspect-ratio: 2/1) {
-  .home .bar { min-height: 4rem; }
+  /* On panoramic displays, size the page by height too. More content can still scroll. */
+  html.home { font-size: clamp(100%, min(73% + .3vw, 1.75vh), 137.5%); }
+  .home body { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+  .home main { display: flex; flex-direction: column; justify-content: space-evenly; }
+  .home .bar { min-height: 3.25rem; }
   .home .intro {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: .5rem 2rem;
-    padding-block: 1.8rem;
+    padding-block: .9rem;
   }
-  .home h1 { font-size: 6.8rem; }
+  .home h1 { font-size: clamp(4.5rem, 9.5vh, 6.8rem); }
   .home .motto { margin: 0; font-size: 1.65rem; }
+  .home .section-title { margin-bottom: .75rem; }
+  .home .collection { margin-bottom: 1rem; }
+  .home .project-copy { padding-top: .75rem; line-height: 1.45; }
+  .home .project-articles, .home .action { margin-top: .35rem; }
+  .home .project h3 a { padding-block: .25rem .4rem; }
+  .home .footer { padding-block: .6rem; }
+  .home .footer > div { display: flex; align-items: baseline; gap: 1rem; }
+  .home .footer p { margin: 0; }
 }
 
 @media (max-width: 56rem) and (min-width: 42.01rem) {
