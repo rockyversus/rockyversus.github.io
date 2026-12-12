@@ -103,6 +103,28 @@ footer { background: var(--ink); color: var(--paper); }
 .footer a:hover { color: #f1c6a7; }
 footer :focus-visible { outline-color: #f1c6a7; }
 
+@media (min-width: 90rem) {
+  html.home { font-size: clamp(100%, 73% + .3vw, 137.5%); }
+  .home .shell { width: min(52rem + 31.25vw, 92rem); }
+  .home .intro { padding-block: 3rem 2.5rem; }
+  .home .collection { margin-bottom: 3.5rem; }
+  .home .project .description { flex: none; min-height: 3lh; max-width: none; }
+}
+
+@media (min-width: 90rem) and (min-aspect-ratio: 2/1) {
+  .home .bar { min-height: 4rem; }
+  .home .intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 2rem;
+    padding-block: 1.8rem;
+  }
+  .home h1 { font-size: 6.8rem; }
+  .home .motto { margin: 0; font-size: 1.65rem; }
+}
+
 @media (max-width: 56rem) and (min-width: 42.01rem) {
   .project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
