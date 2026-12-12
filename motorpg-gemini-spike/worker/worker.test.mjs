@@ -58,7 +58,7 @@ test('only the description is submitted, never an answer URL, private fields or 
   assert.equal(requests.length,10);
   const {url,opts}=requests[0],data=JSON.parse(opts.body);
   assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/interactions');
-  assert.equal(opts.redirect,'error');assert.equal(opts.headers['x-goog-api-key'],env.GEMINI_API_KEY);
+  assert.equal(opts.redirect,'manual');assert.equal(opts.headers['x-goog-api-key'],env.GEMINI_API_KEY);
   assert.deepEqual(JSON.parse(data.input),{description:'ти си икс стрит три вп'});
   assert.equal(data.store,false);assert.equal(data.tools,undefined);
 });
@@ -79,4 +79,14 @@ test('upstream error counts, no error body or retry, D1 failure blocks the provi
   env.QUOTA.batch=async()=>{throw new Error('private')};
   assert.deepEqual(await (await post('ти си икс стрит')).json(),{state:'unavailable'});
   assert.equal(calls,1);
+});
+test('refuse redirects without sending a key to the redirect target',async t=>{
+  const {post}=setup();let requests=0;
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    requests++;
+    assert.equal(opts.redirect,'manual');
+    return Response.redirect('https://example.org',302);
+  });
+  assert.deepEqual(await (await post('TCX Street 3 WP')).json(),{state:'unavailable'});
+  assert.equal(requests,1);
 });

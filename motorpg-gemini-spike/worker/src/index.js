@@ -53,7 +53,7 @@ export async function correct(q,secret,claim){
     return {state:'skipped'};
   try{
     if(!await claim())return {state:'limit'};
-    const res=await fetch(API,{method:'POST',redirect:'error',signal:AbortSignal.timeout(5600),
+    const res=await fetch(API,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(6800),
       headers:{'Content-Type':'application/json','x-goog-api-key':secret,'Api-Revision':'2026-05-20'},
       body:JSON.stringify({model:GEMINI_MODEL,store:false,system_instruction:instruction,
         input:JSON.stringify({description:q}),response_format:format,
@@ -102,7 +102,7 @@ export default {
     const send=(state,code=200,extra={})=>Response.json({state,...extra},{status:code,headers});
     const status=geminiStatus(request,env);
     if(path==='/health'&&request.method==='GET')
-      return send(status,200,{model:GEMINI_MODEL,limit:GEMINI_LIMIT,version:2});
+      return send(status,200,{model:GEMINI_MODEL,limit:GEMINI_LIMIT,version:2,revision:3});
     if(path!=='/search')return send('not_found',404);
     if(origin!==ORIGIN)return send('forbidden',403);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,
