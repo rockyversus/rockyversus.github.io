@@ -1,3 +1,4 @@
+import { searchWeb } from "./web.js";
 import { CATALOG } from "./catalog.js";
 // MOTORPG — Qwen catalog ranking. Offline snapshot bundled with Worker.
 const ORIGIN = "https://rockyversus.github.io";
@@ -51,12 +52,13 @@ function parseIds(raw, allowed) {
 export class DailyQuota {
   constructor(state){this.state=state}
   async fetch(request) {
-    if(new URL(request.url).pathname!=="/claim"||request.method!=="POST")return new Response("Not found",{status:404});
+    const path=new URL(request.url).pathname;
+    if(!["/claim","/web"].includes(path)||request.method!=="POST")return new Response("Not found",{status:404});
     const day=new Date().toISOString().slice(0,10);
     const allowed=await this.state.storage.transaction(async tx=>{
-      const key="requests:"+day;
+      const key=(path==="/web"?"web:":"requests:")+day;
       const used=Number(await tx.get(key)||0);
-      if(used>=LIMIT)return false;
+      if(used>=(path==="/web"?40:LIMIT))return false;
       await tx.put(key,used+1);
       return true;
     });
@@ -71,8 +73,8 @@ export default {
       ?new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"POST,GET,OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Max-Age":"600","Vary":"Origin"}})
       :new Response(null,{status:403});
     if(path==="/health"&&request.method==="GET")
-      return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only"},200,origin);
-    if(path!=="/search"||request.method!=="POST")return reply({error:"not_found"},404,origin);
+      return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only",web:{path:"/web",version:1,limitPerDay:40,aiLimitShared:true}},200,origin);
+    if((path!=="/search"&&path!=="/web")||request.method!=="POST")return reply({error:"not_found"},404,origin);
     if(origin!==ORIGIN)return reply({error:"origin_forbidden"},403);
     if(env.PILOT_ENABLED!=="true"||!env.AI||!env.QUOTA)return reply({error:"not_configured"},503,origin);
     if(!(request.headers.get("Content-Type")||"").toLowerCase().startsWith("application/json"))
@@ -82,6 +84,12 @@ export default {
     const q=typeof params?.query==="string"?params.query.trim():"";
     if(params?.slot!=="boots"||q.length<4||q.length>180||/[\u0000-\u001f\u007f]/.test(q))
       return reply({error:"invalid_query"},400,origin);
+    if(path==="/web"){
+      try{
+        const gate=env.QUOTA.get(env.QUOTA.idFromName("all-clients"));
+        return await searchWeb(q,params.rank!==false,env,MODEL,gate,(payload,status=200)=>reply(payload,status,origin));
+      }catch{return reply({error:"web_unavailable"},503,origin)}
+    }
     let items;
     try{items=await loadCatalog()}catch{return reply({error:"catalog_unavailable"},503,origin)}
     const gate=env.QUOTA.get(env.QUOTA.idFromName("all-clients"));
