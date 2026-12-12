@@ -28,20 +28,19 @@ function header(inside){
  const logo='<span class="emblem" aria-hidden="true"><i></i><i></i><i></i></span><span>MOTO<b>RPG</b></span>';
  topbar.innerHTML=`<div class="topinner">${btn('home',logo,'brand','aria-label="MOTORPG · к выбору задачи"')}
  <span class="prototype"><i></i>Прототип</span>
- ${inside?btn('home',icon('back')+'К началу','top-link'):'<span class="checker"></span>'}</div>`;
+ ${inside?btn('home',icon('back')+'Назад','top-link'):'<span class="checker"></span>'}</div>`;
 }
 function home(){
  header(false);applyTheme(null);
- const demo={bike:bikeIndex[3],helmet:newItem('helmet','Arai Quantic'),jacket:newItem('jacket','Rebelhorn Vandal II'),gloves:newItem('gloves','FIVE RFX1 EVO'),pants:newItem('pants','REV’IT! Apex'),boots:newItem('boots','TCX S-TR1 WP')};
- demo.helmet.color='auto';
- main.innerHTML=`<section class="welcome">
- <div class="lead"><p class="hy-kicker"><i></i>Персонаж мотоциклиста</p>
- <h1>Оружейная</h1><p class="intro-copy">Посмотрите, как ваш комплект выглядит вместе с мотоциклом.</p></div>
- <div class="cover">${sceneArt(s=>demo[s],true)}<div class="plate"><span class="checker"></span>Типовой образ</div></div>
- <div class="routes">
- ${btn('owner',icon('helmet')+'<span><strong>Улучшить свой комплект</strong><small>У меня уже есть экипировка</small></span>'+icon('right'),'route owner')}
- ${btn('beginner',icon('stack')+'<span><strong>Собрать первый комплект</strong><small>Пока выбираю, что купить</small></span>'+icon('right'),'route')}
- </div></section>`;
+ const owner={bike:bikeIndex[3],helmet:newItem('helmet','Arai Quantic'),jacket:newItem('jacket','Rebelhorn Vandal II'),gloves:newItem('gloves','FIVE RFX1 EVO'),pants:newItem('pants','REV’IT! Apex'),boots:newItem('boots','TCX S-TR1 WP')};
+ const beginner={bike:{slot:'bike',name:'Типовой нейкед',type:'road',color:'auto'}};
+ const portrait=read=>sceneArt(read,true).replace('class="atelier-scene"','class="atelier-scene" preserveAspectRatio="xMinYMid slice"');
+ main.innerHTML=`<section class="character-select">
+  <header class="select-head"><p class="hy-kicker"><i></i>Выбор пути</p><h1>Твоя Оружейная</h1><p>Выбери, с чего начать.</p></header>
+  <div class="select-characters">
+   ${btn('owner',`<span class="choice-art">${portrait(s=>owner[s])}</span><span class="choice-name"><small>01 · УЖЕ ЕЗЖУ</small><strong>Улучшить комплект</strong><span>Моя экипировка</span></span>`,'choice-character current')}
+   ${btn('beginner',`<span class="choice-art">${portrait(s=>beginner[s])}</span><span class="choice-name"><small>02 · НАЧИНАЮ</small><strong>Первый комплект</strong><span>Выбор экипировки</span></span>`,'choice-character')}
+  </div></section>`;
  window.scrollTo(0,0);
 }
 function modal(kicker,heading,html,back='',autofocus=false){
@@ -174,10 +173,10 @@ function render(){
  header(true);
  const b=shown('bike'),n=count(mine),future=count(planned);
  applyTheme(b);
- try{localStorage.setItem('kit-8f31-mode',mode)}catch{}
- const toggle=modePlan()?'<span class="only-plan">План покупок</span>':`<div class="switch">${btn('owned','Мои вещи','',`aria-pressed="${!preview}"`)}${btn('plans','Планирую'+(future?' · '+future:''),'',`aria-pressed="${preview}"`)}</div>`;
+ try{localStorage.setItem('kit-8f31-v2-mode',mode)}catch{}
+ const toggle=modePlan()?'<span class="only-plan">Первый комплект</span>':preview?btn('owned','← К комплекту','view-switch'):future?btn('plans','Сохранённый вариант','view-switch'):'';
  const start=gear.some(s=>!shown(s));
- const note=start?'Серые вещи — шутка на старте. Они не для езды и не числятся вашими.':'';
+ const note=start?'Серое — стартовый образ, не для езды.':'';
  main.innerHTML=`<div class="hy-intro"><h1>${title()}</h1>${toggle}</div>
  <div class="hy-layout"><div class="hy-scene-block"><div class="portrait">${sceneArt(shown)}</div>
  ${btn('bike',`<span><small>Типовой образ · ${bikeTypes[b.type]}</small><strong>${esc(b.name)}</strong></span>${icon('edit')}`,'hy-bike-id','aria-label="Изменить мотоцикл"')}</div>
@@ -202,7 +201,7 @@ function brandStep(){
  editor.step='brand';
  const s=editor.slot,active=shown(s);
  const ownList=garage.items.filter(i=>i.slot===s&&i!==active&&!modePlan());
- const extras=active?btn('info',icon('info')+esc(active.name),'quiet',`data-slot="${s}"`):'';
+ const extras=btn('discover','Не помню название','quiet')+(active?btn('info',icon('info')+esc(active.name),'quiet',`data-slot="${s}"`):'');
  modal(labels[s]+' / 1 из 3','Производитель',searchBox('Производитель','Начните вводить марку',editor.brand,52)+extras+
  (ownList.length?`<p class="muted">Из моих вещей</p>${ownList.map(i=>btn('reuse',esc(i.name),'option',`data-id="${i.id}"`)).join('')}`:''),'',true);
  suggest();$('#query').select();
@@ -213,9 +212,19 @@ function modelStep(brand){
  modal(labels[editor.slot]+' / 2 из 3','Модель '+brand,searchBox('Модель','Введите модель',editor.model,94),'brand',true);
  suggest();$('#query').select();
 }
+function discover(){
+ const models=examples.filter(x=>x.slot===editor.slot);
+ const ordered=editor.slot==='boots'?[...models].sort((a,b)=>Number(b.brand==='SULAITE')-Number(a.brand==='SULAITE')):models;
+ choices=ordered;
+ const html='<p class="muted">Ищите по виду. Изображения здесь типовые; точные фото — по ссылкам.</p>'+
+  '<div class="discover-grid">'+ordered.map((m,k)=>'<div class="discover-card"><span class="discover-art">'+slotArt({slot:m.slot,name:m.name,type:m.type,color:"auto"})+'</span><strong>'+esc(m.name)+'</strong>'+
+  (m.url?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener noreferrer">Фото модели ↗</a>':'')+
+  btn('discover-choice','Выбрать','secondary',`data-choice="${k}"`)+'</div>').join('')+'</div>';
+ modal(labels[editor.slot],'Узнаёте вещь?',html,'brand');
+}
 function suggest(){
  const step=editor.step,s=editor.slot,q=$('#query').value.trim(),query=keyFor(q);
- const brandsHere=[...new Set(examples.filter(i=>i.slot===s).map(i=>i.brand))];
+ const brandsHere=[...new Set([...examples.filter(i=>i.slot===s).map(i=>i.brand),...brandDirectory.filter(b=>b.slots.includes(s)).map(b=>b.name)])];
  const modelList=examples.filter(i=>i.slot===s&&i.brand===canonical(editor.brand));
  let exact=false;
  if(step==='bike'){
@@ -224,6 +233,7 @@ function suggest(){
   exact=choices.some(b=>b.names.includes(normQ));
  }else if(step==='brand'){
   choices=brandsHere.filter(b=>[b,...aliases[b]||[]].some(n=>keyFor(n).includes(query))).map(name=>({name}));
+   if(s==='boots'&&['sailun','сайлун','саилун'].includes(query)&&!choices.some(x=>x.name==='SULAITE'))choices.unshift({name:'SULAITE',maybe:true});
   exact=brandsHere.includes(canonical(q));
  }else{
   choices=modelList.filter(i=>keyFor(i.model).includes(query)||keyFor(i.name).includes(query)).map(i=>({name:i.model}));
@@ -232,7 +242,7 @@ function suggest(){
  if(q&&!exact)choices.push({name:q,custom:true});
  const list=choices.map((i,k)=>{
   const bike=!i.custom&&step==='bike';
-  const label=i.custom?(step==='bike'?'Выбрать тип вручную':step==='brand'?'Ввести свою марку':'Сохранить своё название'):bike?bikeTypes[i.type]:'';
+  const label=i.maybe?'Возможно, SULAITE · проверьте модель':i.custom?(step==='bike'?'Выбрать тип вручную':step==='brand'?'Ввести свою марку':'Сохранить своё название'):bike?bikeTypes[i.type]:'';
   return btn('choice',`${bike?'<span class="mini">'+slotArt(i)+'</span>':''}<span>${esc(i.name)}${label?'<small>'+label+'</small>':''}</span>${icon('right')}`,'option'+(i.custom?' manual':''),`data-choice="${k}"`);
  });
  $('#results').innerHTML=list.join('')||'<p class="muted">Этой марки пока нет в каталоге. Укажите модель вручную.</p>';
@@ -247,22 +257,22 @@ function selectRow(i){
  editor.model=i.name;
  confirmItem(fresh(editor.slot,editor.brand,i.name));
 }
-function art(i){
+function art(i,showCredits=false){
  const m=spec(i),photo=m?.photo;
  return `<div class="spec-card" data-rarity="${m?.rarity||'custom'}"><span class="big-art">${slotArt(i)}</span>
  <div><small>${photo?'Фото модели':'Типовой образ'}${m?'':' · Вне каталога'}</small><h3>${esc(i.name)}</h3>
  ${m?`<span class="sample"><i></i>${rarityNames[m.rarity]} · демо</span>`:'<small>Без оценки редкости</small>'}</div></div>
- ${photo?`<p class="credits">${link(photo.url,photo.author)} · ${link(photo.licenseURL,photo.license)} · уменьшено, WebP. На райдере типовой образ.</p>`:''}`;
+ ${photo&&showCredits?`<p class="credits">Фото: ${link(photo.url,photo.author)} · ${link(photo.licenseURL,photo.license)}</p>`:photo?`<p class="photo-credit">${link(photo.url,'© Фото')}</p>`:''}`;
 }
 function confirmItem(i,reuse=false){
  editor.item=i;editor.step='confirm';
  const isOwned=garage.items.some(o=>o.name===i.name&&o.slot===i.slot);
- const p=btn('want',planned(i.slot)?'Заменить в планах':'Добавить в планы','secondary wide');
- const yes=btn('equip',isOwned?'Надеть свою вещь':'У меня есть · надеть','primary wide');
- const controls=modePlan()?btn('want','Добавить в планы','primary wide'):isOwned?yes:preview?btn('want','Добавить в планы','primary wide')+btn('equip','У меня есть · надеть','secondary wide'):yes+p;
+ const p=btn('want','В планы','secondary wide');
+ const yes=btn('equip','Надеть','primary wide');
+ const controls=modePlan()?btn('want','В планы','primary wide'):isOwned?yes:preview?btn('want','В планы','primary wide')+btn('equip','Надеть','secondary wide'):yes+p;
  const old=planned(i.slot);
  modal(labels[i.slot]+' / 3 из 3','Всё верно?',art(i)+
- (!spec(i)?'<p class="muted">Точного совпадения нет. Сохраним ваше название без характеристик.</p>':'')+
+ (!spec(i)?'<p class="muted">Точная модель не подтверждена. Ваше название сохраним.</p><label class="shape-select">Тип изображения<select id="shape"><option value="city"'+(i.type==='city'?' selected':'')+'>Городской</option><option value="tour"'+(i.type==='tour'?' selected':'')+'>Туринговый</option><option value="sport"'+(i.type==='sport'?' selected':'')+'>Спортивный</option></select></label>':'')+
  (old&&old.name!==i.name&&!isOwned?`<p class="muted">В планах для этого слота уже есть ${esc(old.name)}. Новая покупка заменит её в плане.</p>`:'')+
  `<div class="actions">${controls}</div>`,reuse?'brand':'model');
 }
@@ -280,7 +290,7 @@ function details(s){
  const data=m?.features||{};
  const features=[...new Set([...Object.keys(data),...metrics])].map(name=>`<div><dt>${esc(name)}</dt><dd class="${data[name]?'':'unknown'}">${esc(data[name]||'Нет данных')}</dd></div>`).join('');
  const sources=m?`<div class="sources"><h3>Источники</h3>${link(m.url,m.source)}${m.article?link(...m.article):''}</div>`:'';
- modal(p?'В планах':'Моя вещь',labels[s],art(i)+
+ modal(p?'В планах':'Моя вещь',labels[s],art(i,true)+
  `<p class="details">${esc(m?.fact||'Вы ввели эту модель вручную. Проверенных данных о ней пока нет.')}</p>
  <h3>Характеристики MOTORPG</h3><dl>${features}</dl>
  <p class="muted">${m?'Сведения из источников. Цвет рамки показывает только игровую редкость.':'Без источников оценку не ставим.'}</p>
@@ -293,7 +303,14 @@ async function remove(s){
  if(!await write(makePlan(g,changes)))return;
  closeModal();focusSlot='';render();
 }
-panel.addEventListener('input',e=>{if(e.target.id==='query')suggest()});
+panel.addEventListener('input',e=>{
+ if(e.target.id==='query')suggest();
+ if(e.target.id==='shape'&&editor.item){
+  editor.item.type=e.target.value;
+  const artBox=panel.querySelector('.big-art');
+  if(artBox){artBox.innerHTML=slotArt(editor.item);recolor(artBox);}
+ }
+});
 panel.addEventListener('keydown',e=>{
  if(e.target.id==='query'&&!e.isComposing){
   if(e.key==='Enter'&&choices.length){e.preventDefault();selectRow(choices[0]);}
@@ -317,6 +334,8 @@ document.addEventListener('click',async e=>{
  case 'owned':case 'plans':preview=act==='plans';focusSlot='';render();break;
  case 'slot':case 'replace':beginSlot(slot);break;
  case 'brand':brandStep();break;
+  case 'discover':discover();break;
+  case 'discover-choice':{const match=choices[Number(choice)];if(match)confirmItem(fresh(editor.slot,match.brand,match.model));break;}
  case 'model':modelStep(editor.brand);break;
  case 'reuse':confirmItem(garage.items.find(x=>x.id===id),true);break;
  case 'equip':case 'want':await confirm(act==='want');break;
@@ -329,7 +348,7 @@ document.addEventListener('click',async e=>{
 async function init(){
  if(history.state?.kitPanel)history.replaceState(null,'');
  let last;
- try{last=localStorage.getItem('kit-8f31-mode')}catch{}
+ try{last=localStorage.getItem('kit-8f31-v2-mode')}catch{}
  if(['owner','beginner'].includes(last))await start(last,true);else home();
 }
 init();

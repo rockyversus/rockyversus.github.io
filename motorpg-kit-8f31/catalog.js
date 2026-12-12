@@ -86,3 +86,31 @@ const fresh=(s,brand,model)=>{
  item.type=known?.type||'city';
  return item;
 };
+
+/* Separate real brand directory from verified model cards. */
+const brandDirectory=[
+ {name:"SULAITE",slots:["boots","gloves","jacket"]},
+ {name:"SCOYCO",slots:["boots","gloves","helmet","jacket","pants"]},
+ {name:"BENKIA",slots:["boots","gloves","jacket","pants"]},
+ {name:"MOTOWOLF",slots:["boots","gloves","jacket","pants"]},
+ {name:"DUHAN",slots:["boots","gloves","jacket","pants"]},
+ {name:"WOSAWE",slots:["boots","gloves","jacket","pants"]},
+ {name:"INBIKE",slots:["gloves","jacket","pants"]},
+ {name:"YOHE",slots:["helmet"]}
+];
+aliases.SULAITE=["сулайт","сулайте","суляйт"];
+aliases.SCOYCO=["скойко","скойкоу"];
+aliases.BENKIA=["бенкиа"];
+aliases.MOTOWOLF=["мотовольф"];
+aliases.DUHAN=["духан"];
+aliases.WOSAWE=["восаве"];
+aliases.INBIKE=["инбайк"];
+aliases.YOHE=["йохе"];
+examples.push({
+ slot:"boots",brand:"SULAITE",model:"B1",name:"SULAITE B1",type:"city",
+ rarity:"white",fact:"Высокие мотокеды со шнуровкой, боковой молнией и фиксирующим ремешком.",
+ features:{"Конструкция":"Мотокеды с высоким голенищем","Застёжка":"Шнурки, молния и ремешок","Защита":"Продавец заявляет усиления; независимые испытания не подтверждены","Стандарт":"Сертификация EN 13634 не подтверждена"},
+ url:"https://www.beansmotobooth.com/products/sulaite%E2%84%A2-b1-summer-protective-riding-shoes",
+ source:"Bean's Moto Booth · SULAITE B1",
+ article:["https://moto-depo.com/product/motoboty-sulaite-b1-chyornye-42","Фото модели · Moto-Depo"]
+});

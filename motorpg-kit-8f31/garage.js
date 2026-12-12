@@ -110,7 +110,7 @@ function readGarage(raw){
 let dbPromise;
 function openDB(){
  if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-   const request=indexedDB.open("motorpg-kit-8f31",1);
+   const request=indexedDB.open("motorpg-kit-8f31-v2",1);
    request.onupgradeneeded=()=>request.result.createObjectStore("garages");
    request.onerror=()=>reject(request.error);
    request.onblocked=()=>reject(Error("Закройте вторую вкладку Оружейной."));
