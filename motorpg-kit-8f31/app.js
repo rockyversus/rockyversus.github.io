@@ -155,12 +155,11 @@ async function setBike(b){
 function slotCard(s){
  const i=shown(s),m=spec(i),p=preview&&planned(s),name=i?.name||starters[s];
  const rarity=i?m?.rarity||'custom':'gray';
- const caption=i?p?'В планах':'Моя вещь':'Старт';
+ const status=i?(p?'В планах':'Моя вещь'):'Стартовый образ, не для езды';
  const info=i?btn('info',icon('info'),'info',`data-slot="${s}" aria-label="Подробнее · ${esc(name)}"`):'';
  return `<div class="tile-wrap ${s===focusSlot?'fresh':''}" data-rarity="${rarity}">
  ${btn('slot',`<span class="hy-illustration">${i?slotArt(i):starterIcon(s)}</span>
- <span class="hy-item-text"><small>${labels[s]}</small><strong>${esc(name)}</strong>
- <span class="tag ${p?'planned':''}">${caption}${!i?'':m?'':' · Свой ввод'}</span></span>${i?'':icon('plus')}`,'hy-tile',`data-slot="${s}" aria-label="${labels[s]} · ${esc(name)} · ${caption}"`)}
+ <span class="hy-item-text"><small>${labels[s]}</small><strong>${esc(name)}</strong></span>${i?'':icon('plus')}`,'hy-tile',`data-slot="${s}" aria-label="${labels[s]} · ${esc(name)} · ${status}"`)}
  ${info}</div>`;
 }
 function revealFact(){
@@ -171,28 +170,19 @@ function revealFact(){
 }
 function render(){
  header(true);
- const b=shown('bike'),n=count(mine),future=count(planned);
+ const b=shown('bike'),future=count(planned);
  applyTheme(b);
  try{localStorage.setItem('kit-8f31-v2-mode',mode)}catch{}
  const toggle=modePlan()?'<span class="only-plan">Первый комплект</span>':preview?btn('owned','← К комплекту','view-switch'):future?btn('plans','Сохранённый вариант','view-switch'):'';
- const start=gear.some(s=>!shown(s));
- const note=start?'Серое — стартовый образ, не для езды.':'';
  main.innerHTML=`<div class="hy-intro"><h1>${title()}</h1>${toggle}</div>
  <div class="hy-layout"><div class="hy-scene-block"><div class="portrait">${sceneArt(shown)}</div>
  ${btn('bike',`<span><small>Типовой образ · ${bikeTypes[b.type]}</small><strong>${esc(b.name)}</strong></span>${icon('edit')}`,'hy-bike-id','aria-label="Изменить мотоцикл"')}</div>
- <section class="hy-rack"><div class="hy-rack-head"><h2>${preview?'Примерка':'Экипировка'}</h2><span>${preview?future+' в планах':'Свои вещи · '+n+' из 5'}</span></div>
+ <section class="hy-rack"><div class="hy-rack-head"><h2>${preview?'Примерка':'Экипировка'}</h2></div>
  <div id="fact" aria-live="polite">${revealFact()}</div>
  <div class="hy-board">${gear.map(slotCard).join('')}</div></section></div>
- <div class="notes">${note?`<p>${note}</p>`:''}<p>${btn('rarity','Цвет рамки — игровая редкость (демо)','legend')}</p></div>
  <footer><span id="saving" role="status">${saveState}</span>${btn('download',icon('download')+'Скачать копию','quiet')}</footer>`;
  recolor(main);window.scrollTo(0,0);
 }
-function rarityGuide(){
- modal('Демонстрация','Редкость предметов',`<p>Рамки выбраны вручную для примера. Они ничего не говорят о защите, цене или качестве.</p>
- <div class="scale">${Object.entries(rarityNames).map(([r,t])=>`<span data-rarity="${r}"><i></i>${t}</span>`).join('')}</div>
- <p class="muted">Пунктиром отмечены вещи, которые вы ввели сами. Им редкость не назначена.</p>`);
-}
-
 function beginSlot(s){
  editor={slot:s,brand:'',model:'',step:'brand'};
  brandStep();
