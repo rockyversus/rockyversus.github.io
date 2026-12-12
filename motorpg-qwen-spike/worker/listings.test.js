@@ -45,3 +45,25 @@ test('no web AI while paused and separate photo limits',async t=>{
  assert.equal((await (await invoke('SCOYCO','MT038WP','web')).json()).ai,'off');assert.equal(env.AI.run.mock.callCount(),0);
  counts.set('photos:'+new Date().toISOString().slice(0,10),120);assert.equal((await invoke()).status,429);
 });
+test('manufacturer name may be implicit only on its own shop, not a different brand',()=>{
+ const p={title:'DX-2570RR Racing and road boots'};
+ assert.ok(related(p,'boots','Duhan','DX-2570RR','duhan-moto.com'));
+ assert.ok(!related(p,'boots','Duhan','DX-2570RR',host));
+ assert.ok(!related({title:'NOTFIVE RFX1 Gloves'},'gloves','FIVE','RFX1',host));
+ assert.ok(!related({title:'FIVE RFX1 EVO Racing Gloves'},'gloves','FIVE','RFX1',host));
+ assert.ok(!related({title:'Arai Quantic Replacement Visor'},'helmet','Arai','Quantic',host));
+ assert.ok(related({title:'REV’IT! Sand 4 H2O Pants'},'pants','REVIT','Sand 4 H2O',host));
+ assert.ok(!related({title:'REV’IT! Sand 4 H2O Jacket'},'pants','REVIT','Sand 4 H2O',host));
+});
+test('get_product may enrich an exact search result only by matching identifier',async t=>{
+ const {invoke}=mock();let same=true;
+ const stub={id:'gid://shopify/p/1',title:'Apex AA11 Motorcycle Boots',variants:[{url,seller:{name:'Riding shop'}}],media:store.media.slice(0,1)};
+ t.mock.method(globalThis,'fetch',async (host,opts)=>{
+  const {name}=JSON.parse(opts.body).params;
+  const data=name==='search_catalog'?{products:[stub]}:{product:{...stub,id:same?stub.id:'gid://shopify/p/2',media:store.media}};
+  return Response.json({result:{structuredContent:data}});
+ });
+ const check=async()=>await (await invoke('Apex','AA11')).json();
+ let a=await check();assert.equal(a.listing.photos.length,4);assert.equal(a.listing.url,url);
+ same=false;a=await check();assert.equal(a.listing.photos.length,1);
+});

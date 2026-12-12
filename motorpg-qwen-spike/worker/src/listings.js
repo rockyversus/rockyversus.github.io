@@ -4,7 +4,9 @@ import {clean,safeUrl} from './sources.js';
 // Use Shopify's published tutorial profile for capability negotiation. No identities or access tokens.
 const profile = 'https://shopify.dev/ucp/agent-profiles/examples/2026-08-25/valid-with-capabilities.json';
 const globalStore='catalog.shopify.com';
-const stores={sulaite:'www.beansmotobooth.com',alpinestars:'www.alpinestars.com',forma:'shop.rideadv.com',duhan:'duhan-moto.com',scoyco:'online.hatoya.co.jp'};
+const labels={boots:'boots',helmet:'helmet',gloves:'gloves',jacket:'jacket',pants:'pants'};
+const maker={alpinestars:'www.alpinestars.com',duhan:'duhan-moto.com',revit:'revitsport.com'};
+const stores={...maker,sulaite:'www.beansmotobooth.com',forma:'shop.rideadv.com',scoyco:'online.hatoya.co.jp'};
 const categories={boots:/\b(footwear|sneakers?|shoes?|boots?|riding shoes?|botas?|botte[s]?|stiefel|bottines?|scarpe|baskets?|bottes?|baskets?|zapatillas?)\b|シューズ|ブーツ|мотообув|мотобот/i,
  gloves:/\b(glove[s]?|guantes?|gants?|handschuhe?|guanti)\b|перчат/i,
  helmet:/\b(helmet[s]?|casco[s]?|casque[s]?|helm[s]?|integralhelm)\b|шлем/i,
@@ -28,8 +30,11 @@ export function related(p,slot,brand,model,store){
   if(!b||!m||!n||parts.test(title))return false;
   const context=title+' '+clean(p.product_type)+' '+clean(p.description?.plain||p.description?.html,250);
   if(Object.entries(categories).some(([s,re])=>s!==slot&&re.test(title))&&!categories[slot].test(title))return false;
-  const brandOk=n.includes(b)||norm(p.vendor)===b||norm(p.brand?.name||p.brand)===b||
-    (store!=='catalog.shopify.com'&&store==='www.alpinestars.com'&&b==='alpinestars');
+  const sellerName=norm(p.variants?.[0]?.seller?.name);
+  const brandOk=words(title).includes(b)||norm(p.vendor)===b||norm(p.brand?.name||p.brand)===b||
+    (b==='revit'&&/\brev[’' -]?it\b/i.test(title))||
+    (Object.hasOwn(maker,b)&&(maker[b]===store||sellerName===b))||
+    (b.length>3&&words(p.handle).includes(b));
   if(!brandOk)return false;
   const tokens=words(title);
   let matched=false;
@@ -44,7 +49,12 @@ export function related(p,slot,brand,model,store){
     }
   }
   if(!matched)return false;
-  return categories[slot].test(context)||(!parts.test(context)&&m.length>=3);
+  // A matching brand by itself cannot turn a helmet part or a hoodie into gear.
+  const productUrl=p.url||p.variants?.[0]?.url;
+  const handle=safeUrl(productUrl)?new URL(productUrl).pathname:'';
+  if(parts.test(handle)&&!categories[slot].test(title))return false;
+  if(categories[slot].test(context+' '+handle))return true;
+  return m.length>=3&&!parts.test(context)&&/^(?:SCOYCO|DUHAN)$/i.test(brand)&&slot==='boots'&&/^(?:mt\d{3}|dx2570)/.test(m);
 }
 function listing(p,origin,slot,brand,model){
   if(!p||typeof p!=='object'||!related(p,slot,brand,model,origin))return;
@@ -86,10 +96,7 @@ async function ask(host,tool,catalog){
     // Classify protocol errors locally. Never forward the provider's body or a visitor query.
     if([400,422].includes(res.status)){
       const e=(await res.text()).slice(0,3500);
-      const code=(e.match(/"code"\s*:\s*"?([a-z0-9_-]{1,50})/i)||[])[1]||'bad';
-      const terms=['profile','ip','not found','content','version','fetch','domain','not supported','resolve','agent','capabilit','validation','schema','catalog','pagination','query','invalid','json','limit','meta','language','context','API key','authentication','params','endpoint','signature','url','required','denied','HTTPS','host','type','extension','format'];
-      const flags=terms.filter(t=>e.toLowerCase().includes(t.toLowerCase())).join('_').replace(/ /g,'');
-      throw Error('http_'+res.status+'_'+code+'_'+flags);
+      throw Error('http_'+res.status+(/profile/i.test(e)?'_profile':'_request'));
     }
     await res.body?.cancel();throw Error('http_'+res.status)
   }
@@ -110,7 +117,10 @@ async function ask(host,tool,catalog){
 async function lookup(host,slot,brand,model,stats){
   const channel=host===globalStore?'Shopify':host;
   try{
-    const query=host==='www.alpinestars.com'?model:brand+' '+model;
+    const b=norm(brand),own=Object.hasOwn(maker,b)&&host===maker[b];
+    const normalized=b==='revit'?'Revit':brand;
+    const term=b==='revit'||b==='duhan'||b==='alpinestars'||b==='ls2'?(' '+labels[slot]):'';
+    const query=own?(b==='revit'?model+term:model):normalized+' '+model+(host===globalStore?term:'');
     const data=await ask(host,'search_catalog',{query,pagination:{limit:host===globalStore?3:2}});
     const rows=data.products||data.catalog?.products;
     if(!Array.isArray(rows)){stats[channel]='no_products';return}
@@ -139,7 +149,7 @@ export async function photoSearch(input,gate,respond){
   const claim=await gate.fetch('https://quota.internal/photos',{method:'POST'});
   if(!claim.ok)return respond({error:'quota_unavailable'},503);
   if(!(await claim.json()).allowed)return respond({error:'photo_limit'},429);
-  const specific=stores[norm(brand)],stats={};
+  const specific=Object.hasOwn(stores,norm(brand))?stores[norm(brand)]:null,stats={};
   let result=specific?await lookup(specific,slot,brand,model,stats):null;
   if(!result||result.photos.length<2){
     const item=await lookup(globalStore,slot,brand,model,stats);
