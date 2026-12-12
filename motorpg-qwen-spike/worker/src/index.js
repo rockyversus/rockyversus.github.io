@@ -3,7 +3,7 @@ import { CATALOG } from "./catalog.js";
 const ORIGIN = "https://rockyversus.github.io";
 const MODEL = "@cf/qwen/qwen3.8-27b";
 const LIMIT = 10;
-const AI_MAX_TOKENS = 300;
+const AI_MAX_TOKENS = 512;
 
 function reply(payload, status = 200, origin = "") {
   const headers = {"Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff", "Vary":"Origin"};
@@ -102,11 +102,21 @@ export default {
       return reply({error:/quota|neurons|429/i.test(message)?"ai_quota":"ai_unavailable"},503,origin);
     }
     const ids=parseIds(ai,items);
+    // Diagnostic metadata only: no user text, model output or reasoning is exposed.
+    const rawAnswer=ai?.choices?.[0]?.message?.content ?? ai?.response ?? ai?.result ?? "";
+    const answerText=typeof rawAnswer==="string"?rawAnswer:JSON.stringify(rawAnswer||"");
+    const diagnostic={
+      finishReason:String(ai?.choices?.[0]?.finish_reason||"unknown").slice(0,30),
+      outputChars:answerText.length,
+      jsonDetected:/"ids"\s*:/.test(answerText),
+      emptyArrayDetected:/"ids"\s*:\s*\[\s*\]/.test(answerText),
+      parsedIds:ids.length
+    };
     const byId=new Map(items.map(item=>[item.id,item]));
     const candidates=ids.map(id=>{
       const item=byId.get(id);
       return {id:item.id,brand:item.brand,model:item.model,name:item.name,sourceUrl:item.sources[0].url,sourceTitle:item.sources[0].title,sourceKind:item.sources[0].kind};
     });
-    return reply({mode:"qwen_catalog",category:"boots",candidates,note:"Варианты из каталога, не подтверждение владения или характеристик."},200,origin);
+    return reply({mode:"qwen_catalog",category:"boots",candidates,diagnostic,note:"Варианты из каталога, не подтверждение владения или характеристик."},200,origin);
   }
 };
