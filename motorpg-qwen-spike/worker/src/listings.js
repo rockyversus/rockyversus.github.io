@@ -1,6 +1,6 @@
 // Live merchant listings only. Never fetch visitor-provided hosts or proxy image bytes.
 import {clean,safeUrl} from './sources.js';
-const profile = 'https://rockyversus.github.io/motorpg-web-lab/catalog-profile.json';
+const profile = 'https://motorpg-qwen-lookup.prius-842.workers.dev/.well-known/ucp';
 const globalStore='catalog.shopify.com';
 const stores={sulaite:'www.beansmotobooth.com',alpinestars:'www.alpinestars.com',forma:'shop.rideadv.com',duhan:'duhan-moto.com',scoyco:'online.hatoya.co.jp'};
 const categories={boots:/\b(footwear|sneakers?|shoes?|boots?|riding shoes?|botas?|botte[s]?|stiefel|bottines?|scarpe|baskets?|bottes?|baskets?|zapatillas?)\b|シューズ|ブーツ|мотообув|мотобот/i,
@@ -80,7 +80,17 @@ async function ask(host,tool,catalog){
   const res=await fetch(endpoint,{method:'POST',headers:{Accept:'application/json, text/event-stream','Content-Type':'application/json'},
     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:tool,arguments:{meta:{'ucp-agent':{profile}},catalog}}}),
     signal:AbortSignal.timeout(7200),redirect:'manual'});
-  if(!res.ok){await res.body?.cancel();throw Error('http_'+res.status)}
+  if(!res.ok){
+    // Classify protocol errors locally. Never forward the provider's body or a visitor query.
+    if([400,422].includes(res.status)){
+      const e=(await res.text()).slice(0,3500);
+      const code=(e.match(/"code"\s*:\s*"?([a-z0-9_-]{1,50})/i)||[])[1]||'bad';
+      const terms=['profile','ip','not found','content','version','fetch','domain','not supported','resolve','agent','capabilit','validation','schema','catalog','pagination','query','invalid','json','limit','meta','language','context','API key','authentication','params','endpoint','signature','url','required','denied','HTTPS','host','type','extension','format'];
+      const flags=terms.filter(t=>e.toLowerCase().includes(t.toLowerCase())).join('_').replace(/ /g,'');
+      throw Error('http_'+res.status+'_'+code+'_'+flags);
+    }
+    await res.body?.cancel();throw Error('http_'+res.status)
+  }
   const reader=res.body.getReader(),decoder=new TextDecoder();let total=0,t='';
   while(true){
     const {done,value}=await reader.read();if(done)break;
@@ -116,7 +126,7 @@ async function lookup(host,slot,brand,model,stats){
       }catch{stats[channel]+=' → —'}
     }
     return best;
-  }catch(e){stats[channel]=/^(?:http_\d+|oversize|(?:ucp|profile)_[\w-]{1,42})$/.test(e.message)?e.message:e.name==='TimeoutError'?'timeout':e.name==='SyntaxError'?'format':'unavailable'}
+  }catch(e){stats[channel]=/^(?:http_\d+(?:_[a-zA-Z0-9_-]{1,230})?|oversize|(?:ucp|profile)_[\w-]{1,42})$/.test(e.message)?e.message:e.name==='TimeoutError'?'timeout':e.name==='SyntaxError'?'format':'unavailable'}
 }
 export async function photoSearch(input,gate,respond){
   const brand=clean(input.brand,54),model=clean(input.model,92),slot=input.slot;
