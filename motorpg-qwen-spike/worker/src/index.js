@@ -1,6 +1,6 @@
-// MOTORPG — Qwen catalog ranking. No Google API, no paid keys, no internet search.
+import { CATALOG } from "./catalog.js";
+// MOTORPG — Qwen catalog ranking. Offline snapshot bundled with Worker.
 const ORIGIN = "https://rockyversus.github.io";
-const CATALOG_URL = ORIGIN + "/motorpg-qwen-spike/boots.json";
 const MODEL = "@cf/qwen/qwen3.8-27b";
 const LIMIT = 10;
 const AI_MAX_TOKENS = 300;
@@ -25,11 +25,7 @@ function cleanItems(body) {
   }).slice(0,20);
 }
 async function loadCatalog() {
-  const r=await fetch(CATALOG_URL,{redirect:"error",cf:{cacheEverything:true,cacheTtl:900}});
-  if (!r.ok) throw new Error("catalog_http");
-  const text=await r.text();
-  if (text.length>50000)throw new Error("catalog_large");
-  const items=cleanItems(JSON.parse(text));
+  const items=cleanItems(CATALOG);
   if(items.length<10)throw new Error("catalog_incomplete");
   return items;
 }

@@ -1,16 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import handler,{DailyQuota} from "./src/index.js";
 
-const catalog=JSON.parse(await readFile(new URL("../boots.json",import.meta.url),"utf8"));
-let aiCalls=0,catalogCalls=0;
-const originalFetch=globalThis.fetch;
-globalThis.fetch=async (url)=>{
-  assert.equal(String(url),"https://rockyversus.github.io/motorpg-qwen-spike/boots.json");
-  catalogCalls++;
-  return Response.json(catalog);
-};
+let aiCalls=0;
 function env(){
   const state=new Map();
   const quota=new DailyQuota({storage:{transaction:async f=>f({
@@ -46,7 +38,6 @@ test("в десяти ответах нет вымышленных моделе�
  assert.equal(last.status,429);
  assert.equal((await last.json()).error,"daily_limit");
  assert.equal(aiCalls,10);
- assert.ok(catalogCalls>=10);
 });
 test("запрос с чужого сайта получает 403",async()=>{
  const res=await handler.fetch(req("https://malicious.test"),env());
@@ -75,4 +66,3 @@ test("Cloudflare AI может вернуть response вместо choices",asy
  assert.equal(res.status,200);
  assert.deepEqual((await res.json()).candidates.map(x=>x.id),["scoyco-mt069","sulaite-b1"]);
 });
-test.after(()=>{globalThis.fetch=originalFetch});
