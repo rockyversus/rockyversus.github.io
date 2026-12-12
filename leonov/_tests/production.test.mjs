@@ -82,3 +82,28 @@ test('Быстрые подборки используют только изве
     assert.ok(picks.every(n=>allowed.has(n)));
   }
 });
+
+test('Междурядье сразу даёт три открытых ролика, первым идёт перестроение',()=>{
+  for (const text of ['междурядье','Междурядье!','между рядами','езда в междурядье','Как ездить в междурядье?']) {
+    assert.equal(local.specificSkill(local.normalize(text)),'traffic',text);
+    assert.deepEqual(local.localPicks(text),[924,13,1495],text);
+  }
+  assert.deepEqual(local.localPicks('В междурядье теряю равновесие'),[13,1495]);
+  assert.deepEqual(local.localPicks('Как перестроиться из одного междурядья в другое?'),[924]);
+});
+test('Для каждой из восьми тем доступны прямые ссылки даже без ответа модели',()=>{
+  const html = readFileSync(new URL('../search.html', import.meta.url),'utf8');
+  const topics = [...html.matchAll(/<details id="([a-z]+)">([\s\S]*?)<\/details>/g)].map(([,id,body])=>({
+    id, text:local.normalize(body.replace(/<[^>]+>/g,' ')),
+    videoIds:[...body.matchAll(/<li>\s*<a href="https:\/\/t\.me\/F_L_R_S_80\/(\d+)"/g)].map(m=>Number(m[1]))
+  }));
+  assert.equal(topics.length,8);
+  for(const t of topics){
+    const results=local.topicVideos([t]);
+    assert.ok(results.length>0 && results.length<=3,t.id);
+    assert.ok(results.every(id=>allowed.has(id)&&id!==2139));
+  }
+  assert.deepEqual(local.topicVideos(local.chooseTopics('междурядье',topics)),[924,13,1495]);
+  assert.deepEqual(local.topicVideos(local.chooseTopics('купить шлем',topics)),[]);
+  assert.deepEqual(local.topicVideos([{videoIds:[13,13,1495]},{videoIds:[924,81]}]),[13,1495,924]);
+});

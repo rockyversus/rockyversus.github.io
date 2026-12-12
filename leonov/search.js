@@ -4,7 +4,7 @@
 const rules = {
   yard: /развор|разверн|во дворе|дворик|тесн.{1,6}двор|узк.{1,6}двор|^двор$|парков|стоянк|бордюр|мало места|не хватает места|тесно|в тесн|ограниченн.{0,12}пространств|узк.{1,5}улиц|пятач|в один прием|180|u turn/,
   stop: /тормоз|тормож|останов|оттормаж|стоп в повороте/,
-  slow: /пробк|затор|междуряд|между (машин|ряд)|перестро|смен.{1,6}ряд|из ряда|в другой ряд|равновес|баланс|светофор|прополз|ползти|ползу|став.{1,7}ног|выстав.{1,9}ног|опуска.{1,6}ног|отталкива.{1,9}ног|подножк|шагом|пешехо|слоу|slow ride|ног.{1,4}на (земл|асфальт)|узк.{1,4}коридор/,
+  slow: /пробк|затор|между ?ряд|между машин|перестро|смен.{1,6}ряд|из ряда|в другой ряд|равновес|баланс|светофор|прополз|ползти|ползу|став.{1,7}ног|выстав.{1,9}ног|опуска.{1,6}ног|отталкива.{1,9}ног|подножк|шагом|пешехо|слоу|slow ride|ног.{1,4}на (земл|асфальт)|узк.{1,4}коридор/,
   line: /траектор|широк|вынос|несет|сносит|встречк|встречн|вылет|впис|радиус|восьмер|апекс|паттерн [бвb]|[бвb] паттерн|(^| )дуг[еу]( |$)|соседн.{1,5}полос|^8$/,
   lean: /наклон|завал|закладыв|(заложить|положить|класть) (мот|байк)|боюсь лечь|корпус|положени[ея] тела|с телом|свешив|контр ?рул|саморул|lean out|(^| )крен/,
   country: /загород|шоссе|трасс|лесн|в лесу|(закрыт|слеп).{1,6}(поворот|вираж)|серпантин|шпильк|домба|в горах|горн.{1,4}дорог|не ви(жу|дно|ден).{0,12}(выход|дорог)|подмосков/,
@@ -53,9 +53,10 @@ function chooseTopics(text, topics) {
 // Keep related situations discoverable even when the remote ranker is unavailable.
 // Use the same 24 links as the topic list. No archived pilot answers are read here.
 function specificSkill(q) {
+  if (/^(?:(?:как )?(?:ездить|ехать|езда|движение|езжу|еду) )?(?:в |по )?между ?ряд(?:ье|ья|ью|ьи|ьях|ьям|ьями|ами|ов|ие|ия|ии)$/.test(q)) return 'traffic';
   if (/перестро|смен(а|ить|яю).{0,10}ряд|смести.{0,28}(ряд|просвет|между)|из одного междуряд|между рядами.{0,22}в другой/.test(q)) return 'lane';
   if (/развор|разверн|дуг[аеу]|вираж|поворот|сцеплен|круто[мй] подъем/.test(q)) return '';
-  const slow = /шлагбаум|очеред|затор|светофор|полз[уёе]|по (пол)?метр|еле еле|пробк|медленн|малой скорости|шагом/;
+  const slow = /шлагбаум|очеред|между ?ряд|затор|светофор|полз[уёе]|по (пол)?метр|еле еле|пробк|медленн|малой скорости|шагом/;
   const balance = /ног[аиу]|ногами|ботин|опор[ауые]|равновес|баланс|падаю|подпира|завалива|качает|шатает/;
   return slow.test(q) && balance.test(q) ? 'balance' : '';
 }
@@ -63,17 +64,25 @@ function specificSkill(q) {
 function localPicks(text) {
   const q = normalize(text);
   if (otherSubjects.some(rule => rule.test(q))) return [];
-  if (specificSkill(q)==='lane') return [924];
+  const skill = specificSkill(q);
+  if (skill === 'traffic') return [924,13,1495];
+  if (skill === 'lane') return [924];
   if (/два способа разверн/.test(q)) return [840,956];
   if (/развор|разверн|тупик|поехать обратно|уехать обратно/.test(q)) return [956,840];
   if (/(останов|тормо|встало|встал поток)/.test(q) && /(дуг|поворот|наклон|вираж)/.test(q)) return [933,1012];
-  if (specificSkill(q)==='balance' || /^равновесие$|^медленная езда$|^баланс$/.test(q)) return [13,1495];
+  if (skill==='balance' || /^равновесие$|^медленная езда$|^баланс$/.test(q)) return [13,1495];
   if (/контр ?рул/.test(q)) return [929];
   if (/радиус.{0,30}(корпус|тела)|(положен|корпус).{0,30}радиус/.test(q)) return [395,370];
   if (/траектор|не вписываюсь в поворот|выносит|выбрать линию/.test(q)) return [1456,1141];
   if (/слалом|цепочк.{1,10}конус|змейк/.test(q)) return [843,1142];
   if (/^хочу (изучать|изучить|освоить) повороты$|^повороты$/.test(q)) return [1242,1326];
   return [];
+}
+
+// A topic match must always yield playable entries, including when the model
+// returns nothing or is unavailable. The access-on-request lesson stays separate.
+function topicVideos(topics) {
+  return [...new Set(topics.flatMap(t => t.videoIds))].slice(0,3);
 }
 
 function setupSearch(results, home = false) {
@@ -89,13 +98,16 @@ function setupSearch(results, home = false) {
   const empty = results.querySelector('.empty');
   const examples = [...document.querySelectorAll('.examples button')];
   const topics = Array.from(results.querySelectorAll('details'), panel => ({
-    id: panel.id, panel, text: normalize(panel.textContent)
+    id: panel.id, panel, text: normalize(panel.textContent), videoIds: []
   }));
   const clips = new Map();
   for (const topic of topics) {
     for (const a of topic.panel.querySelectorAll('a[href]')) {
       const match = a.href.match(/^https:\/\/t\.me\/F_L_R_S_80\/(\d+)$/);
-      if (match && !clips.has(+match[1])) clips.set(+match[1], {link:a, topic});
+      if (!match) continue;
+      const id = Number(match[1]);
+      if (a.closest('li')) topic.videoIds.push(id);
+      if (!clips.has(id)) clips.set(id, {link:a, topic});
     }
   }
 
@@ -139,6 +151,7 @@ function setupSearch(results, home = false) {
   function render(showAll = false) {
     turn++;
     setPhase('editing');
+    picks.before(note);
     const value = normalize(input.value);
     selected = chooseTopics(value,topics);
     results.hidden = home && !value && !showAll;
@@ -173,7 +186,7 @@ function setupSearch(results, home = false) {
   }
 
   function showPicks(ids, title) {
-    const items = ids.map(id=>clips.get(id)).filter(Boolean);
+    const items = [...new Set(ids)].map(id=>clips.get(id)).filter(Boolean);
     if (!items.length) return false;
     picks.replaceChildren();
     const related = new Set();
@@ -185,7 +198,8 @@ function setupSearch(results, home = false) {
     }
     for (const topic of selected) related.add(topic);
     for (const topic of topics) {
-      topic.panel.hidden = !related.has(topic);
+      const more = topic.videoIds.some(id => !ids.includes(id)) || topic.panel.querySelector('.access');
+      topic.panel.hidden = !related.has(topic) || !more;
       topic.panel.open = false;
     }
     for (const topic of related) results.append(topic.panel);
@@ -208,16 +222,23 @@ function setupSearch(results, home = false) {
 
   function finish(message = '') {
     const count = picks.childElementCount;
-    const topicsCount = selected.length;
-    const found = !!(count || topicsCount);
-    if (count) heading.textContent = 'Нашли ' + count + ' видео';
-    else if (topicsCount) {
-      const noun = topicsCount === 1 ? 'тему' : topicsCount < 5 ? 'темы' : 'тем';
-      heading.textContent = 'Нашли ' + topicsCount + ' ' + noun;
-    } else heading.textContent = 'Совпадений нет';
-    empty.hidden = found;
+    heading.textContent = count ? 'Нашли ' + count + ' видео' : 'Совпадений нет';
+    empty.hidden = count > 0;
+    // Keep the count and the links together, even with a long network notice.
+    if (count) picks.after(note);
     note.textContent = message;
     setPhase('done');
+  }
+
+  function keepListInView() {
+    if (!picks.childElementCount) return;
+    const top = heading.getBoundingClientRect().top;
+    const bottom = picks.getBoundingClientRect().bottom;
+    const height = window.visualViewport?.height || window.innerHeight;
+    // If the visitor has scrolled away during a request, don't take them back.
+    if (top >= 0 && top < height && bottom > height - 14) {
+      results.scrollIntoView({block:'start'});
+    }
   }
 
   async function search(value, submit = false) {
@@ -237,13 +258,14 @@ function setupSearch(results, home = false) {
     const current = turn;
     const preset = examples.some(b=>normalize(b.textContent)===normalized);
     const quick = localPicks(q);
-    if (quick.length) showPicks(quick,'Подсказки');
+    showPicks(quick.length ? quick : topicVideos(selected),'Подсказки');
     // The model confused balancing with changing lanes. Keep the reviewed matches.
     const local = !submit || preset || otherSubjects.some(rule=>rule.test(normalized))
       || (specificSkill(normalized) && quick.length) || normalized === 'повороты';
     if (local) {
       finish();
       reveal();
+      keepListInView();
       return;
     }
 
@@ -260,24 +282,28 @@ function setupSearch(results, home = false) {
     const unavailable = 'Поиск по смыслу временно недоступен. Поиск по темам работает.';
     const ai = service || await ready;
     if (turn !== current) return;
-    if (!ai) return finish(unavailable);
+    function complete(message) {
+      finish(message);
+      if (document.activeElement === heading) keepListInView();
+    }
+    if (!ai) return complete(unavailable);
     if (!ai.canSend(q)) {
-      return finish(q.length >= 3 ? 'Для поиска по смыслу уберите контакты и ссылки. Вопрос остался на устройстве.' : '');
+      return complete(q.length >= 3 ? 'Для поиска по смыслу уберите контакты и ссылки. Вопрос остался на устройстве.' : '');
     }
     let ids;
     try {
       ids = await ai.lookup(q);
     } catch (error) {
       if (turn !== current) return;
-      return finish(error.message === 'limit'
+      return complete(error.message === 'limit'
         ? 'Лимит поиска по смыслу обновится в 03:00 по Москве. Поиск по темам работает.'
         : unavailable);
     }
     if (turn !== current) return;
     if (showPicks(ids)) {
-      finish('Видео подобраны с помощью Qwen');
+      complete('Видео подобраны с помощью Qwen');
     } else {
-      finish(hasSuggestions ? 'Точного совпадения нет. Попробуйте материалы по близкой теме.' : '');
+      complete(hasSuggestions ? 'Точного совпадения нет. Попробуйте материалы по близкой теме.' : '');
     }
   }
 
@@ -300,6 +326,11 @@ function setupSearch(results, home = false) {
     '#traffic':'В пробке ставлю ногу'
   };
   function navigate(initial = false) {
+    if (location.hash === '#lanes') {
+      // Fixed share link. No query string or external model request.
+      search('междурядье');
+      return;
+    }
     if (!home && examplesByHash[location.hash]) input.value = examplesByHash[location.hash];
     else if (!home && !location.hash) input.value = '';
     else if (!initial && location.hash !== '#qwen') return;
@@ -337,7 +368,7 @@ async function loadHomeSearch(home) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { normalize, chooseTopics, localPicks, specificSkill };
+  module.exports = { normalize, chooseTopics, localPicks, specificSkill, topicVideos };
 } else if (document.getElementById('video')) {
   loadHomeSearch(document.getElementById('video'));
 } else {

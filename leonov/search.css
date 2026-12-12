@@ -246,3 +246,14 @@ li small { display: block; color: var(--muted); font-size: .83rem; font-weight: 
   #controls[data-phase="done"] + .notes, #controls[data-phase="waiting"] + .notes { margin-top: 8px; }
   .library #results-title { font-size: clamp(1.5rem, 7.3vw, 1.85rem); }
 }
+
+/* The count is followed immediately by the links it counts. */
+#results[data-phase="done"] .suggested:not(:empty) {
+  margin: 0 0 8px;
+}
+#results[data-phase="done"] .suggested li:first-child { border-top: none; }
+#results[data-phase="done"] .suggested + .search-note:not(:empty) { margin: 8px 0 14px; }
+@media (max-width:830px) {
+  #results[data-phase="done"] .suggested li a { padding-block: 10px; }
+  #results[data-phase="done"] .suggested li:first-child a { background: #f4e8e0; padding-inline: 8px; }
+}
