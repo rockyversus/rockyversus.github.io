@@ -1,0 +1,32 @@
+:root{font:16px/1.48 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#21362a;background:#edf0e9;color-scheme:light}
+*{box-sizing:border-box}body{margin:0}main{max-width:1080px;padding:clamp(12px,3vw,26px);margin:auto}
+header{margin:10px 0 22px}.eyebrow{font-size:.77rem;letter-spacing:.11em;font-weight:800;color:#66824c}
+h1{font-size:clamp(2rem,7vw,3.8rem);line-height:1.04;letter-spacing:-.04em;margin:8px 0}h2{font-size:1.25rem;margin:0 0 14px}h2 small{font-size:.75rem;font-weight:400;color:#647467;margin-left:4px}
+.sub{color:#5d6d61;max-width:620px}
+.panel{padding:clamp(14px,2.4vw,24px);background:#fff;border:1px solid #d5ded2;border-radius:12px;margin-bottom:12px}
+label{display:block;font-weight:700;margin-bottom:7px}
+textarea,input{font:inherit;width:100%;border:1px solid #c1cdbd;background:#fff;color:#203429;border-radius:9px;padding:11px 12px}
+textarea{min-height:84px;resize:vertical}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{border:1px solid #aec5a7;background:#f0f3eb;color:#2d4536;font:700 .88rem/1.2 system-ui,sans-serif;border-radius:8px;padding:10px 14px;cursor:pointer;min-height:42px}
+button.primary{background:#304e37;color:white;border-color:#304e37}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #b0cf79;outline-offset:3px}
+.status{color:#5d7061;font-size:.81rem;margin-bottom:0}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.compare .panel{min-width:0}
+.item{border:1px solid #d9e0d4;border-radius:9px;padding:13px;margin:9px 0;display:grid;gap:7px}
+.item h3{margin:0;font-size:1rem;line-height:1.3}
+.item small{color:#6e7c6a}
+.item p{margin:0;font-size:.85rem;color:#596d5d}
+.item .item-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.item a,footer a{color:#2c633c;text-underline-offset:3px;font-size:.86rem}
+.item button{font-size:.78rem;padding:8px 12px;min-height:36px}
+.examples{display:flex;flex-wrap:wrap;gap:7px}
+.examples button{font-size:.75rem;font-weight:500;min-height:34px;padding:8px 10px}
+.setup details summary{cursor:pointer;font-weight:700}
+.setup details[open] label{margin-top:15px}
+.setup button{margin-top:10px}
+.hint{font-size:.8rem;color:#647466}
+footer{padding:18px 0}
+@media(max-width:680px){.compare{grid-template-columns:1fr}.panel{padding:13px;border-radius:9px}h1{font-size:2.1rem}}
