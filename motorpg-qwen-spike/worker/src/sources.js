@@ -20,7 +20,7 @@ export function safeUrl(raw) {
 }
 async function jsonCall(url, payload, mcp=false) {
   const res=await fetch(url,{method:'POST',headers:mcp?{...HEADERS,Accept:'application/json, text/event-stream'}:HEADERS,
-    body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(6200)});
+    body:JSON.stringify(payload),redirect:'manual',signal:AbortSignal.timeout(6200)});
   if(!res.ok){await res.body?.cancel();throw Error('http_'+res.status)}
   const rd=res.body.getReader(),decoder=new TextDecoder();
   let s='',total=0;
@@ -112,7 +112,7 @@ export async function discover(q) {
         .filter(x=>x.url&&x.title.length>3);
       stats[label]=rows.length; return rows;
     }catch(e){
-      stats[label]=/^(http_\d+|oversize|format|provider_error)$/.test(e.message)?e.message:e.name==='TimeoutError'?'timeout':'unavailable';
+      stats[label]=/^(http_\d+|oversize|format|provider_error)$/.test(e.message)?e.message:e.name==='TimeoutError'?'timeout':e.name==='SyntaxError'?'format':e.name==='TypeError'?'transport':'unavailable';
       return [];
     }
   }
