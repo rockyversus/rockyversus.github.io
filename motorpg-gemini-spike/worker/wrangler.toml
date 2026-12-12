@@ -1,18 +1,13 @@
 name = "motorpg-gemini-search-spike"
 main = "src/index.js"
-compatibility_date = "2026-12-12"
+compatibility_date = "2026-12-13"
 workers_dev = true
-
-[vars]
-PILOT_ENABLED = "false"
+preview_urls = false
 
 [secrets]
 required = ["GEMINI_API_KEY"]
 
-[[durable_objects.bindings]]
-name = "QUOTA"
-class_name = "QuotaGate"
-
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["QuotaGate"]
+[[d1_databases]]
+binding = "QUOTA"
+database_name = "motorpg-gemini-quota"
+database_id = "d8985ee3-2cf7-4cba-b665-f33e07b90385"

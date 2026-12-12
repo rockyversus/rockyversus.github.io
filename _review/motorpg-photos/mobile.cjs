@@ -5,6 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const p=await b.newPage({hasTouch:true});p.setDefaultTimeout(6800);
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e)});
  const origin={'access-control-allow-origin':'*'};
+ await p.route('https://motorpg-gemini-search-spike.rockyversus.workers.dev/**',r=>r.fulfill({headers:origin,json:{state:'off',version:2}}));
  let repeat=false;
  const url='http://127.0.0.1:8094/motorpg-web-lab/';
  // Different URLs can carry identical images. These are synthetic colour tiles.

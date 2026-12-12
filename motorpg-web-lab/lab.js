@@ -1,4 +1,5 @@
-'use strict';
+import {availability,searchBoots,messages} from './search.mjs';
+import {key as canon,normalizeName} from './names.mjs';
 const $=id=>document.getElementById(id);
 const base='https://motorpg-qwen-lookup.prius-842.workers.dev/';
 const bySlot={boots:'05',helmet:'01',jacket:'02',gloves:'03',pants:'04'};
@@ -18,9 +19,6 @@ const extras=[
  ['jacket','Alpinestars','T-GP Plus R V4','https://gb.alpinestars.com/collections/moto-jackets/products/t-gp-plus-r-v4-jacket-black-white'],['jacket','REV’IT!','Eclipse 2','https://revitsport.com/products/en-motorcycle-jacket-eclipse-2-sand'],['jacket','LS2','Apex','https://ls2helmets.com/apparel/jackets/apex'],
  ['pants','LS2','MP156 Travel'],['pants','REV’IT!','Sand 4 H2O','https://revitsport.com/products/en-motorcycle-pants-Sand-4-H2O-Black'],['pants','REV’IT!','Philly 3 LF']
 ].map(([slot,brand,model,sourceUrl])=>({slot,brand,model,sourceUrl}));
-const names={сулайт:'sulaite',сулайте:'sulaite',скойко:'scoyco',мотовольф:'motowolf',файв:'five',арай:'arai',араи:'arai',шои:'shoei',ревит:'revit',альпинстарс:'alpinestars',лс2:'ls2',тсх:'tcx',духан:'duhan',форма:'forma',бенкиа:'benkia'};
-const canon=s=>s.toLowerCase().replace(/[а-яё0-9]+/g,t=>names[t]||t).replace(/[^a-z0-9]+/g,'');
-const latin=s=>s.replace(/[а-яё0-9]+/gi,t=>names[t.toLowerCase()]||t).replace(/[^A-Za-z0-9.+’'!&()-]+/g,' ').trim();
 const rows=[];
 let active,runId=0,showSamples=false;
 const featured={boots:['SULAITE B1','SCOYCO MT038WP','TCX Street 3 WP'],gloves:['FIVE RFX1','Alpinestars SP-8 V3'],helmet:['Arai Quantic','Arai Tour-X5'],pants:['REV’IT! Philly 3 LF','REV’IT! Sand 4 H2O'],jacket:['REV’IT! Eclipse 2','Alpinestars T-GP Plus R V4']};
@@ -30,7 +28,18 @@ const ready=read('../motorpg-kit-8f31/data/boots.v1.json').then(catalog=>{
   rows.push(...extras);suggestions();
 });
 function items(){return rows.filter(x=>x.slot===$('slot').value)}
+const spoken={boots:'ти си икс стрит три вп',helmet:'арай квантик',gloves:'файв эр эф икс один',jacket:'ревит эклипс два',pants:'эл эс два мп156 тревел'};
+let status='';
+function showOption(){
+  const boots=$('slot').value==='boots';
+  $('optional').hidden=!boots||status!=='ready';
+  $('availability').hidden=!boots||!status||status==='ready'||!new URLSearchParams(location.search).has('gemini');
+  $('availability').textContent=messages[status]||messages.off;
+  if($('optional').hidden)$('gemini').checked=false;
+}
 function suggestions(){
+  showOption();
+  $('spoken').textContent='«'+spoken[$('slot').value]+'»';
   $('num').textContent=bySlot[$('slot').value];
   const list=items();
   $('models').replaceChildren();$('examples').replaceChildren();$('directory').open=false;
@@ -170,6 +179,7 @@ async function card(row,slot,id,signal){
   const node=el('article'),text=el('div','','copy'),head=el('h3',name),preview=el('div','','preview');
   const note=el('p','Ищем фотографии у продавцов…','wait');
   preview.append(note);text.append(head);node.append(preview,text);$('cards').append(node);
+  if(row.corrected)text.append(el('p','Gemini предложил название. Оно встречается в найденном источнике.'));
   const answer=row.brand&&row.model?await service('photos',{brand:row.brand.replace(/!/g,''),model:row.model,slot},signal):{};
   if(id!==runId)return;
   if(answer.stats)log(name+' · '+Object.entries(answer.stats).map(([k,v])=>k+' — '+v).join(' · '));
@@ -205,28 +215,39 @@ function clear(){
 }
 $('edit').onclick=()=>{$('query').focus();$('query').select()};
 $('query').oninput=clear;
+$('gemini').onchange=clear;
 $('slot').onchange=()=>{clear();$('query').value='';suggestions()};
 $('search').onsubmit=async e=>{
   e.preventDefault();clear();
-  const q=$('query').value.trim(),slot=$('slot').value,id=runId,samples=showSamples;
+  const raw=$('query').value.trim(),q=normalizeName(raw),slot=$('slot').value,id=runId,samples=showSamples;
   showSamples=false;
   const ctrl=active=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),30000);
   $('results').hidden=false;$('trace').replaceChildren();$('audit').open=false;
   $('heading').textContent='Ищем варианты…';$('find').disabled=true;
   const state=$('state');state.textContent='Подбираем модели по названию.';let list=[];
   try{
-    if((!q&&!samples)||/https?:|www\.|@|(?:\d[ -]?){9}/i.test(q)){state.textContent='Укажите только название или описание без личных данных.';return}
+    if((!raw&&!samples)||/https?:|www\.|@|(?:\d[ -]?){9}/i.test(raw)){state.textContent='Укажите только название или описание без личных данных.';return}
     await ready;if(id!==runId)return;
+    if(raw!==q)log('По вариантам написания — '+q+'.');
     list=samples?featured[slot].map(n=>items().find(x=>titleOf(x)===n)).filter(Boolean):local(q);
     let reason=samples?'Для начала — несколько моделей из подборки.':'';
-    if(list.length){log('Названия из проверенной подборки Оружейной. Фотографии запрашиваются отдельно.')}
+    if(list.length){
+      log('Названия из проверенной подборки Оружейной. Фотографии запрашиваются отдельно.');
+      if($('gemini').checked)log('Нашли в подборке. Запрос в Gemini не отправлялся.');
+    }
     else if(slot==='boots'&&q.length>=4){
-      const data=await service('web',{query:q,slot,rank:false},ctrl.signal);
+      const consent=status==='ready'&&$('gemini').checked;
+      if(consent)state.textContent='Проверяем название с Gemini и ищем источники…';
+      const data=await searchBoots(raw,q,consent,ctrl.signal);
       if(id!==runId)return;
       list=data.candidates||[];
       const exact=list.find(x=>x.brand&&x.model&&canon(titleOf(x))===canon(q));
       if(exact)list=[exact];
       log('Веб-поиск Parallel. Проверено записей — '+(data.examined||0)+'.');
+      if(consent){
+        reason=messages[data.gemini]||messages.unavailable;
+        log(reason);
+      }
       if(data.error)reason=data.error==='web_limit'?'Дневной лимит веб-поиска исчерпан.':'Веб-поиск не ответил.';
       if(!list.length&&/sailun|сайлун|саилун/i.test(q)){
         list=items().filter(x=>['SULAITE B1','SCOYCO MT069'].includes(titleOf(x)));
@@ -234,10 +255,11 @@ $('search').onsubmit=async e=>{
       }
     }
     if(!list.length){
-      const parts=latin(q).split(/\s+/);
+      const parts=/^[a-z0-9.+’'!&() -]+$/i.test(q)?q.split(/\s+/):[];
       if(parts.length>=2&&/^[A-Za-z0-9]/.test(parts[0]))list=[{brand:parts[0],model:parts.slice(1).join(' '),typed:true}];
     }
     if(!list.length){state.textContent=(reason+' Укажите марку и модель или выберите вариант из подборки.').trim();return}
+    if(q!==raw)reason=('Ищем «'+q+'». '+reason).trim();
     $('heading').textContent='Сверьте модель';state.textContent=reason||'Проверяем фотографии…';
     log('Для каждого источника указаны количество товаров, совпадений и снимков. Отдельный запрос к карточке отмечен стрелкой.');
     // Limit concurrent catalog traffic. Always render the first item before the next group.
@@ -264,6 +286,8 @@ if(Object.hasOwn(bySlot,entry.get('slot'))){
  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 }
 else $('query').value='Кажется, Sailun';
+$('gemini').checked=false;
+availability().then(value=>{status=value;showOption()});
 try{
  const saved=JSON.parse(sessionStorage.getItem('kit-photo-request')||'null');
  sessionStorage.removeItem('kit-photo-request');

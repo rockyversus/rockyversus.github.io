@@ -5,41 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https:; img-src 'none'; font-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
-<title>MOTORPG — эксперимент поиска мотообуви</title>
-<link rel="stylesheet" href="style.css">
-<script defer src="client.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://motorpg-qwen-lookup.prius-842.workers.dev https://motorpg-gemini-search-spike.rockyversus.workers.dev; img-src 'none'; font-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Проверка поиска мотообуви с Gemini · MOTORPG</title>
+<link rel="stylesheet" href="style.css?v=2">
+<script type="module" src="client.js?v=2"></script>
 </head>
 <body>
 <main>
-<header><small>MOTO<b>RPG</b> / ТЕХНИЧЕСКИЙ ЭКСПЕРИМЕНТ</small><h1>Поиск мотообуви</h1>
-<p>Описывайте вещь своими словами. Gemini предложит кандидатов из интернета, а вы решите, узнаёте ли свою модель.</p></header>
+<header><small>MOTO<b>RPG</b> / ПРОВЕРКА ПОИСКА</small><h1>Поможет ли Gemini найти мотоботы?</h1>
+<p>Gemini уточняет название. Parallel ищет товар в интернете. В результат попадают только варианты со ссылками. Свой комплект можно собрать в Оружейной.</p>
+<a class="primary" href="../motorpg-web-lab/?slot=boots&amp;gemini=1">Найти свою вещь по фото →</a></header>
 <section class="panel">
-<form id="search-form">
-<label for="query">Что помните?</label>
-<textarea id="query" rows="3" maxlength="180" required>Китайские мотоботинки, название вроде Sailun, точную модель не помню</textarea>
-<button type="submit" id="search" disabled>Искать онлайн</button>
-</form>
-<div id="state" role="status">Сервис не подключён.</div>
-</section>
-<section class="panel" id="results-panel" hidden>
-<h2>Похожие модели</h2><div id="results"></div>
-<p class="hint">Нажмите «Фото и источник», чтобы проверить внешний вид. Сервис не должен автоматически добавлять модель.</p>
-</section>
-<section class="panel setup">
-<details>
-<summary>Настройка тестового Worker</summary>
-<label for="endpoint">Адрес Cloudflare Worker</label>
-<input type="url" id="endpoint" autocomplete="off" spellcheck="false" inputmode="url">
-<button type="button" id="save-endpoint">Подключить</button>
-<p class="hint">Адрес служебный, без API-ключа. Ваш API-ключ хранится только в Cloudflare. Сохранение настроек — лишь в этом браузере.</p>
-</details>
-</section>
-<section class="panel">
-<h2>10 проверочных запросов</h2>
+<h2>Десять контрольных запросов</h2>
+<p>В девяти фразах модель уже указана. В первой перепутана марка. Проверяем, встречается ли нужная модель в заголовках среди трёх первых результатов. Каталог и фотографии в оценке не участвуют.</p>
+<p id="status" role="status">Проверяем доступность…</p>
 <div id="cases"></div>
+<p class="hint">Каждая кнопка отправляет одну готовую тестовую фразу. Для участников 18+. При включённом режиме Gemini текст получит Google и может использовать его для обучения. Общий лимит — 10 вызовов Gemini до 03:00 по Москве.</p>
+<p id="score" aria-live="polite"></p>
 </section>
-<footer><a href="https://rockyversus.github.io/motorpg-kit-8f31/">Вернуться в Оружейную</a></footer>
+<section id="results" hidden><h2>Результаты</h2><div id="answers"></div></section>
+<footer><a href="../motorpg-kit-8f31/">В тестовую Оружейную</a></footer>
 </main>
 </body>
 </html>
