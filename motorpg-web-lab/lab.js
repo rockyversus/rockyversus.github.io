@@ -64,6 +64,40 @@ function source(item){
   const a=ext(item.url,item.seller+' ↗','seller');
   a.setAttribute('aria-label','Открыть товар в магазине '+item.seller);return a;
 }
+// Compare small thumbnails in browser memory only. A missing CORS header must not hide a product.
+function previewURL(src,width){
+  const url=new URL(src);url.searchParams.set('width',String(width));return url.href;
+}
+async function tiny(src){
+  try{
+    const img=new Image();img.referrerPolicy='no-referrer';img.crossOrigin='anonymous';img.src=previewURL(src,134);
+    await img.decode();
+    const canvas=document.createElement('canvas');canvas.height=canvas.width=32;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,32,32);
+    const scale=32/Math.max(img.naturalWidth,img.naturalHeight);
+    const w=scale*img.naturalWidth,h=scale*img.naturalHeight;
+    ctx.drawImage(img,(32-w)/2,(32-h)/2,w,h);
+    return ctx.getImageData(0,0,32,32).data;
+  }catch{return null}
+}
+function sameView(a,b){
+  if(!a||!b)return false;
+  let delta=0,changed=0;
+  for(let i=0;i<a.length;i+=4){
+    const difference=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));
+    delta+=difference;if(difference>26)changed++;
+    if(delta>2600||changed>13)return false;
+  }
+  return true;
+}
+async function distinctMedia(urls){
+  if(urls.length<2)return urls;
+  let timeout;
+  const tinyImages=await Promise.race([Promise.all(urls.map(tiny)),new Promise(done=>timeout=setTimeout(()=>done(null),1500))]);
+  clearTimeout(timeout);
+  if(!tinyImages)return urls;
+  return urls.filter((_,i)=>!tinyImages.slice(0,i).some(other=>sameView(tinyImages[i],other)));
+}
 function viewer(row,item,pics,initial=0,big=false){
   const root=el('div','','viewer'),frame=el('div','','frame'),strip=el('div','','thumbs');
   const name=titleOf(row),image=el('img'),count=el('span','','counter');
@@ -72,9 +106,8 @@ function viewer(row,item,pics,initial=0,big=false){
   if(!big)opener.setAttribute('aria-label','Увеличить фото '+name);
   opener.append(image);frame.append(opener,count);
   let index=initial;
-  function size(s,n){const u=new URL(s);u.searchParams.set('width',String(n));return u.href}
   function render(to){
-    index=(to+pics.length)%pics.length;if(big)$('lightbox').dataset.view=pics[index];image.src=size(pics[index],big?1500:850);
+    index=(to+pics.length)%pics.length;if(big)$('lightbox').dataset.view=pics[index];image.src=previewURL(pics[index],big?1500:850);
     image.alt=name+' · фото '+(index+1);count.textContent=(index+1)+' / '+pics.length;
     [...strip.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===index)));
   }
@@ -94,7 +127,7 @@ function viewer(row,item,pics,initial=0,big=false){
     strip.replaceChildren();strip.hidden=pics.length<2;
     pics.forEach((s,k)=>{
       const b=btn('',()=>render(k));b.setAttribute('aria-label','Фото '+(k+1));
-      const t=el('img');t.alt='';t.referrerPolicy='no-referrer';t.src=size(s,134);
+      const t=el('img');t.alt='';t.referrerPolicy='no-referrer';t.src=previewURL(s,134);
       t.onerror=()=>{if(t.src!==s)t.src=s;else b.replaceChildren(el('span',String(k+1)))};
       b.append(t);strip.append(b);
     });
@@ -140,7 +173,10 @@ async function card(row,slot,id,signal){
   const answer=row.brand&&row.model?await service('photos',{brand:row.brand.replace(/!/g,''),model:row.model,slot},signal):{};
   if(id!==runId)return;
   if(answer.stats)log(name+' · '+Object.entries(answer.stats).map(([k,v])=>k+' — '+v).join(' · '));
-  const item=answer.listing,urls=(item?.photos||[]).filter(photoOK);
+  const item=answer.listing,available=(item?.photos||[]).filter(photoOK);
+  const urls=await distinctMedia(available);
+  if(id!==runId)return;
+  if(urls.length<available.length)log(name+' · повторяющихся кадров скрыто — '+(available.length-urls.length)+'.');
   const controls=el('div','','links');
   if(urls.length){
     preview.replaceChildren(viewer(row,item,urls));
@@ -204,8 +240,15 @@ $('search').onsubmit=async e=>{
     if(!list.length){state.textContent=(reason+' Укажите марку и модель или выберите вариант из подборки.').trim();return}
     $('heading').textContent='Сверьте модель';state.textContent=reason||'Проверяем фотографии…';
     log('Для каждого источника указаны количество товаров, совпадений и снимков. Отдельный запрос к карточке отмечен стрелкой.');
-    const work=list.slice(0,3).map(x=>card(x,slot,id,ctrl.signal));
+    // Limit concurrent catalog traffic. Always render the first item before the next group.
+    const queue=list.slice(0,3);
+    const work=queue.slice(0,2).map(x=>card(x,slot,id,ctrl.signal));
     if(!samples)$('results').scrollIntoView({block:'start'});
+    if(queue.length===3){
+      await Promise.race(work);
+      if(id!==runId)return;
+      work.push(card(queue[2],slot,id,ctrl.signal));
+    }
     const ok=await Promise.all(work);
     if(id!==runId)return;
     const count=ok.filter(Boolean).length;
