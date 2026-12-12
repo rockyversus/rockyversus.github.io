@@ -23,3 +23,10 @@ if(process.argv[2]){
  result.scoreQwen=score(result.qwen);
 }
 console.log(JSON.stringify(result,null,2));
+if(process.argv[2]){
+ const recorded=JSON.parse(readFileSync(process.argv[2],'utf8'));
+ assert.deepEqual(recorded.local,baseline);
+ assert.deepEqual(recorded.accepted,accepted);
+ assert.deepEqual(result.scoreQwen,{first:11,first3:11,emptyCorrect:3});
+ assert.deepEqual(result.scoreLocal,{first:4,first3:6,emptyCorrect:3});
+}

@@ -2,7 +2,7 @@
 const endpoint = 'https://motorpg-qwen-lookup.prius-842.workers.dev/leonov';
 const buttonLabel = 'Подобрать с Qwen';
 const errors = {
-  daily_limit: 'Лимит Qwen на сегодня исчерпан. Обычный поиск работает.',
+  daily_limit: 'Новые запросы к Qwen доступны с 03:00 по Москве. Обычный поиск работает.',
   invalid_query: 'Опишите ситуацию без ссылок, адресов и номеров телефонов.',
   invalid_response: 'Qwen не смог выбрать ролики. Попробуйте обычный поиск.',
   unavailable: 'Qwen сейчас недоступен. Обычный поиск работает.'
@@ -26,12 +26,16 @@ export function attach({input,results,topics,search,home,check}) {
   const box = el('div','','ai-picker');
   const ask = el('button',buttonLabel);
   ask.type = 'button';
-  const note = el('p','Только по этой кнопке текст запроса уйдёт в Cloudflare для подбора видео. Не указывайте личные данные.');
+  const note = el('p','Лупа ищет на устройстве. Кнопка Qwen отправляет новый запрос в Cloudflare. Не указывайте личные данные.');
   note.id = 'ai-info';
   ask.setAttribute('aria-describedby',note.id);
   const hint = el('p','','ai-hint');
   hint.setAttribute('role','status');
-  box.append(ask,note,hint);
+  const demo = el('a','Посмотреть 12 примеров без расхода лимита','under');
+  demo.href = 'qwen.html';
+  const info = el('p');
+  info.append(demo);
+  box.append(ask,note,hint,info);
   const controls = document.getElementById('controls');
   controls.insertBefore(box,controls.querySelector('.examples, #examples-title'));
   const response = el('section','','ai-matches');
@@ -47,6 +51,15 @@ export function attach({input,results,topics,search,home,check}) {
   let generation = 0;
   let pending = false;
   const cache = new Map();
+  const recorded = fetch('qwen-examples.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  async function lookup(query) {
+    if (cache.has(query)) return cache.get(query);
+    const data = await recorded;
+    const key = text=>text.toLowerCase().replace(/[?.!]+$/,'').trim();
+    const pos = data?.queries?.findIndex(q=>key(q)===key(query)) ?? -1;
+    if (pos >= 0) return {mode:'leonov',ids:data.answers[pos],saved:true};
+    return request({query});
+  }
   function reset() {
     generation++;
     hint.textContent = '';
@@ -59,15 +72,15 @@ export function attach({input,results,topics,search,home,check}) {
     label.textContent = text;
     content.replaceChildren();
   }
-  function show(ids) {
+  function show(ids, saved) {
     if (!Array.isArray(ids)) throw Error('invalid_response');
     const valid = [...new Set(ids.filter(id => clips.has(id)))].slice(0,3);
     if (ids.length && !valid.length) throw Error('invalid_response');
     if (!valid.length) {
-      status('Qwen не нашёл подходящего видео');
+      status(saved ? 'В сохранённом ответе нет видео' : 'Qwen не нашёл подходящего видео');
       return;
     }
-    status('Подборка Qwen');
+    status(saved ? 'Сохранённый ответ Qwen' : 'Подборка Qwen');
     const list = el('ol');
     for (const id of valid) {
       const li = el('li');
@@ -107,13 +120,16 @@ export function attach({input,results,topics,search,home,check}) {
     status('Qwen подбирает видео…');
     label.focus({preventScroll:true});
     try {
-      const data = cache.get(q) || await request({query:q});
+      const data = await lookup(q);
       if (turn !== generation) return;
       if (data?.mode !== 'leonov') throw Error('invalid_response');
-      show(data.ids);
+      show(data.ids,data.saved);
       cache.set(q,data);
     } catch (error) {
-      if (turn === generation) status(errors[error.message] || errors.unavailable);
+      if (turn === generation) {
+        status(errors[error.message] || errors.unavailable);
+        content.append(info.cloneNode(true));
+      }
     } finally {
       pending = ask.disabled = false;
       ask.textContent = buttonLabel;

@@ -122,7 +122,7 @@ function setupSearch(results, home = false) {
     if (!pilot || semantic || loading) return;
     loading = true;
     try {
-      const { attach } = await import('./qwen.js?v=1');
+      const { attach } = await import('./qwen.js?v=2');
       semantic = attach({input, results, topics, search, home, check: location.hash === '#qwen-test'});
     } catch {
       const note = document.createElement('p');
