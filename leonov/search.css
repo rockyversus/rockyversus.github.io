@@ -16,7 +16,7 @@
 #query { flex: 1; min-width: 0; padding: 0 0 0 14px; outline: 0; font-size: 1.06rem; }
 #query::-webkit-search-cancel-button { display: none; }
 #reset { width: 42px; font-size: 1.45rem; color: var(--muted); }
-#find { display: grid; place-items: center; width: 55px; color: white; background: var(--red); }
+#find { display: flex; align-items: center; gap: 11px; font-size: .96rem; font-weight: 700; padding-inline: 18px; white-space: nowrap; color: white; background: var(--red); }
 #find:hover { background: #8d201b; }
 #find span { width: 18px; height: 18px; border: 2px solid; border-radius: 50%; position: relative; transform: translate(-2px,-1px); }
 #find span::after { content: ""; position: absolute; left: 12px; top: 14px; width: 10px; height: 2px; transform: rotate(45deg); background: currentColor; }
@@ -76,7 +76,7 @@ li small { display: block; color: var(--muted); font-size: .83rem; font-weight: 
   .library h2 { font-size: 1.85rem; }
   .library .over { font-size: .73rem; letter-spacing: .065em; gap: 8px; }
   .library form { height: 50px; }
-  #find { width: 47px; }
+
   .examples { margin: 13px 0 10px; gap: 6px; }
   .examples button { font-size: .86rem; padding: 8px 10px; }
   .notes { font-size: .86rem; }
@@ -90,7 +90,7 @@ li small { display: block; color: var(--muted); font-size: .83rem; font-weight: 
 @media (max-width: 365px) {
   #query { padding-left: 9px; font-size: 1rem; }
   #reset { width: 34px; }
-  #find { width: 43px; }
+
 }
 
 /* Homepage: keep the full set of lessons out of the way until a search. */
@@ -174,26 +174,29 @@ li small { display: block; color: var(--muted); font-size: .83rem; font-weight: 
   .collection span { display: block; }
 }
 
-/* Explicit Qwen comparison links only. */
-.ai-picker { margin-top: 15px; }
-.library .ai-picker button {
-  font-size: 1rem; font-weight: 700; border-radius: 2px; padding: 10px 16px;
-  color: white; background: var(--ink); min-height: 46px;
+#search-privacy, .search-note {
+  margin-top: 9px;
+  font-size: .86rem;
+  line-height: 1.4;
+  color: var(--muted);
 }
-.library .ai-picker button:hover { background: var(--red); color: white; }
-.library .ai-picker button:disabled { opacity: .66; cursor: progress; }
-.ai-picker p { margin-top: 8px; color: var(--muted); font-size: .9rem; max-width: 54ch; }
-.ai-picker .ai-hint { color: var(--red); font-weight: 700; }
-.ai-matches { border-top: 2px solid var(--red); margin-bottom: 24px; padding-top: 12px; }
-.library #ai-heading { font-size: clamp(1.55rem,2.6vw,2.2rem); color: var(--red); line-height: 1.14; }
-.ai-matches .access { padding-inline: 10px; }
-.ai-matches .access::before, .ai-matches .access::after { display:none; }
-.ai-matches li { list-style: none; }
-.ai-matches ol { margin-top: 12px; }
-.has-picks > .empty, .has-picks > .topline { display:none; }
-.ai-report { margin-top: 20px; border-block: 1px solid var(--rule); padding-block: 18px; }
-.ai-line { padding-block: 10px; margin-top: 10px; border-top: 1px solid var(--rule); }
-.ai-line b { display: block; font-size: .93rem; margin-top: 6px; }
-@media(min-width:831px){
-  .home-search .ai-matches ol { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:24px; }
+.search-note:empty, .suggested:empty { display: none; }
+.suggested { margin-block: 10px 18px; border-bottom: 1px solid var(--rule); }
+.suggested a { min-height: 64px; }
+.suggested .access::before, .suggested .access::after { display: none; }
+.suggested .access { padding: 14px; }
+#results-title:focus { outline: none; }
+#results[aria-busy="true"] .search-note { color: var(--red); }
+@media (min-width: 831px) {
+  .home-search .suggested:not(:empty) {
+    display: grid;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:24px;
+  }
+}
+@media (max-width: 510px), (min-width: 831px) and (max-width: 1150px) {
+  .library form { display:grid; grid-template-columns: minmax(0,1fr) auto; height: auto; }
+  #query { height: 49px; width: 100%; }
+  #find { grid-column: 1 / -1; height: 46px; justify-content: center; }
+  #search-privacy { font-size: .83rem; margin-top: 8px; }
 }

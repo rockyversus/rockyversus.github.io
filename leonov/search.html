@@ -10,8 +10,8 @@
   <meta name="description" content="Подберите видео Фёдора Леонова по ситуации на дороге. Повороты, развороты в тесном дворе и равновесие в пробке.">
   <link rel="icon" href="assets/logo.webp" type="image/webp">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="search.css?v=school-3">
-  <script src="search.js?v=school-5" defer></script>
+  <link rel="stylesheet" href="search.css?v=school-6">
+  <script src="search.js?v=school-6" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
@@ -34,10 +34,11 @@
     <div id="controls" hidden>
       <form role="search">
         <input id="query" type="search" autocomplete="off" maxlength="200" enterkeyhint="search"
-               aria-label="Тема или ситуация на дороге" placeholder="Например, повороты">
+               aria-label="Тема или ситуация на дороге" aria-describedby="search-privacy" placeholder="Хочу научиться поворачивать">
         <button type="button" id="reset" aria-label="Очистить запрос" hidden>×</button>
-        <button type="submit" id="find" aria-label="Найти видео"><span aria-hidden="true"></span></button>
+        <button type="submit" id="find" aria-describedby="search-privacy"><span aria-hidden="true"></span>Найти видео</button>
       </form>
+      <p id="search-privacy">Новые вопросы отправляем в Qwen через Cloudflare только по кнопке или Enter. Не указывайте личные данные.</p>
       <div class="examples" role="group" aria-label="Примеры запросов">
         <button>Повороты</button>
         <button>Не вписываюсь во дворе</button>

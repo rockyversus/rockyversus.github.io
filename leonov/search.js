@@ -50,59 +50,187 @@ function chooseTopics(text, topics) {
   return topics.filter(topic => topic.text.includes(query));
 }
 
-function setupSearch(results, home = false) {
-  const input = document.getElementById('query');
-  const heading = document.getElementById('results-title');
-  const reset = document.getElementById('reset');
-  const all = document.getElementById('all');
-  const empty = results.querySelector('.empty');
-  const examples = document.querySelectorAll('.examples button');
-  const topics = Array.from(results.querySelectorAll('details'), panel => ({
-    id: panel.id,
-    panel,
-    text: normalize(panel.textContent)
-  }));
+// Keep related situations discoverable even when the remote ranker is unavailable.
+// Use the same 24 links as the topic list. No archived pilot answers are read here.
+function specificSkill(q) {
+  if (/перестро|смен(а|ить|яю).{0,10}ряд|смести.{0,28}(ряд|просвет|между)|из одного междуряд|между рядами.{0,22}в другой/.test(q)) return 'lane';
+  if (/развор|разверн|дуг[аеу]|вираж|поворот|сцеплен|круто[мй] подъем/.test(q)) return '';
+  const slow = /шлагбаум|очеред|затор|светофор|полз[уёе]|по (пол)?метр|еле еле|пробк|медленн|малой скорости|шагом/;
+  const balance = /ног[аиу]|ногами|ботин|опор[ауые]|равновес|баланс|падаю|подпира|завалива|качает|шатает/;
+  return slow.test(q) && balance.test(q) ? 'balance' : '';
+}
 
-  let semantic;
+function localPicks(text) {
+  const q = normalize(text);
+  if (otherSubjects.some(rule => rule.test(q))) return [];
+  if (specificSkill(q)==='lane') return [924];
+  if (/два способа разверн/.test(q)) return [840,956];
+  if (/развор|разверн|тупик|поехать обратно|уехать обратно/.test(q)) return [956,840];
+  if (/(останов|тормо|встало|встал поток)/.test(q) && /(дуг|поворот|наклон|вираж)/.test(q)) return [933,1012];
+  if (specificSkill(q)==='balance' || /^равновесие$|^медленная езда$|^баланс$/.test(q)) return [13,1495];
+  if (/контр ?рул/.test(q)) return [929];
+  if (/радиус.{0,30}(корпус|тела)|(положен|корпус).{0,30}радиус/.test(q)) return [395,370];
+  if (/траектор|не вписываюсь в поворот|выносит|выбрать линию/.test(q)) return [1456,1141];
+  if (/слалом|цепочк.{1,10}конус|змейк/.test(q)) return [843,1142];
+  if (/^хочу (изучать|изучить|освоить) повороты$|^повороты$/.test(q)) return [1242,1326];
+  return [];
+}
+
+function setupSearch(results, home = false) {
+  const byId = id => document.getElementById(id);
+  const input = byId('query');
+  const heading = byId('results-title');
+  const reset = byId('reset');
+  const all = byId('all');
+  const empty = results.querySelector('.empty');
+  const examples = [...document.querySelectorAll('.examples button')];
+  const topics = Array.from(results.querySelectorAll('details'), panel => ({
+    id: panel.id, panel, text: normalize(panel.textContent)
+  }));
+  const clips = new Map();
+  for (const topic of topics) {
+    for (const a of topic.panel.querySelectorAll('a[href]')) {
+      const match = a.href.match(/^https:\/\/t\.me\/F_L_R_S_80\/(\d+)$/);
+      if (match && !clips.has(+match[1])) clips.set(+match[1], {link:a, topic});
+    }
+  }
+
+  const note = document.createElement('p');
+  note.className = 'search-note';
+  note.setAttribute('role','status');
+  const picks = document.createElement('ol');
+  picks.className = 'suggested';
+  results.querySelector('.topline').after(note,picks);
+  heading.tabIndex = -1;
+  let turn = 0;
+  let selected = [];
+  let service;
+  const ready = import('./qwen.js?v=school-6').then(module => {
+    service = {canSend:module.canSend, lookup:module.createLookup(clips)};
+    return service;
+  }).catch(() => null);
+
   function render(showAll = false) {
-    semantic?.reset();
-    const query = normalize(input.value);
-    const selected = chooseTopics(query, topics);
-    const noMatches = selected.length === 0;
-    const visible = noMatches && !home ? topics : selected;
-    results.hidden = home && !query && !showAll;
-    empty.hidden = !noMatches;
-    all.hidden = !home && !query;
+    turn++;
+    const value = normalize(input.value);
+    selected = chooseTopics(value,topics);
+    results.hidden = home && !value && !showAll;
     reset.hidden = !input.value;
+    all.hidden = !value && !home;
+    note.textContent = '';
+    picks.replaceChildren();
+    results.removeAttribute('aria-busy');
     for (const button of examples) {
-      button.setAttribute('aria-pressed', String(query === normalize(button.textContent)));
+      button.setAttribute('aria-pressed', String(value === normalize(button.textContent)));
     }
     let title = 'Все темы';
-    if (noMatches) title = home ? 'Видео не найдено' : 'Другие темы';
-    else if (query && selected.length === 7) title = 'Повороты · 7 тем';
-    else if (query) title = selected.length === 1 ? 'С чего начать' : 'Что посмотреть';
+    if (!selected.length) title = home ? 'Нет точного совпадения' : 'Другие темы';
+    else if (value && selected.length === 7) title = 'Повороты · 7 тем';
+    else if (value) title = selected.length === 1 ? 'С чего начать' : 'Что посмотреть';
     heading.textContent = title;
+    empty.hidden = !!selected.length;
+    const visible = !selected.length && !home ? topics : selected;
     for (const topic of topics) {
       topic.panel.hidden = !visible.includes(topic);
       topic.panel.open = selected.length <= 3 && topic === selected[0];
     }
     for (const topic of visible) results.append(topic.panel);
-  }
-
-  function search(value, usingModel = false) {
-    input.value = value;
-    render(true);
-    if (home && !usingModel) heading.focus({ preventScroll: true });
-    if (results.getBoundingClientRect().top > window.innerHeight * 0.5) {
-      results.scrollIntoView({block: 'start'});
+    if (!showAll && value) {
+      const quick = localPicks(value);
+      if (quick.length) showPicks(quick,'С чего начать');
+      else if (!selected.length && !otherSubjects.some(rule=>rule.test(value)) && service?.canSend(input.value)) {
+        heading.textContent = 'Поиск по описанию';
+        empty.hidden = true;
+        note.textContent = 'Нажмите «Найти видео», чтобы поискать по смыслу.';
+      }
     }
   }
 
-  input.addEventListener('input', () => render());
+  function showPicks(ids, title) {
+    const items = ids.map(id=>clips.get(id)).filter(Boolean);
+    if (!items.length) return false;
+    picks.replaceChildren();
+    const related = new Set();
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.append(item.link.cloneNode(true));
+      picks.append(li);
+      related.add(item.topic);
+    }
+    for (const topic of selected) related.add(topic);
+    for (const topic of topics) {
+      topic.panel.hidden = !related.has(topic);
+      topic.panel.open = false;
+    }
+    for (const topic of related) results.append(topic.panel);
+    empty.hidden = true;
+    heading.textContent = title;
+    return true;
+  }
+
+  function reveal() {
+    heading.focus({preventScroll:true});
+    const y = results.getBoundingClientRect().top;
+    if (y > window.innerHeight * 0.48 || y < 0) results.scrollIntoView({block:'start'});
+  }
+
+  async function search(value, submit = false) {
+    input.value = value.trim();
+    input.blur();
+    render(true);
+    const q = input.value;
+    const normalized = normalize(q);
+    const current = turn;
+    const preset = examples.some(b=>normalize(b.textContent)===normalized);
+    const quick = localPicks(q);
+    if (quick.length) showPicks(quick,'С чего начать');
+    reveal();
+    // Examples and live typing never send any text. The server is only consulted on submit.
+    if (!submit || !normalized || preset || otherSubjects.some(rule=>rule.test(normalized))) return;
+    // The model confused balancing with changing lanes. Prefer the reviewed pair
+    // for these specific, unambiguous cases, also saving the small daily quota.
+    if ((specificSkill(normalized) && quick.length) || normalized === 'повороты') return;
+    const ai = service || await ready;
+    if (turn !== current) return;
+    if (!ai) {
+      note.textContent = 'Поиск по смыслу временно недоступен. Сейчас ищем по темам.';
+      return;
+    }
+    if (!ai.canSend(q)) {
+      if (q.length >= 3) note.textContent = 'Для поиска по смыслу уберите контакты и ссылки. Вопрос остался на устройстве.';
+      return;
+    }
+    results.setAttribute('aria-busy','true');
+    const missing = !selected.length && !picks.childElementCount;
+    const originalTitle = heading.textContent;
+    if (missing) {
+      heading.textContent = 'Подбираем видео…';
+      empty.hidden = true;
+    } else note.textContent = 'Ищем видео по смыслу…';
+    let message = '';
+    let ids = [];
+    try {
+      ids = await ai.lookup(q);
+    } catch (error) {
+      message = error.message === 'limit'
+        ? 'Поиск по смыслу снова заработает в 03:00 по Москве. Сейчас ищем по темам.'
+        : 'Поиск по смыслу временно недоступен. Сейчас ищем по темам.';
+    }
+    if (turn !== current) return;
+    results.removeAttribute('aria-busy');
+    if (showPicks(ids,'По вашему описанию')) {
+      note.textContent = 'Видео подобраны с помощью Qwen';
+    } else {
+      heading.textContent = originalTitle;
+      if (missing) empty.hidden = false;
+      note.textContent = message || (missing ? '' : 'Точного совпадения нет. Попробуйте материалы по близкой теме.');
+    }
+  }
+
+  input.addEventListener('input',()=>render());
   input.form.addEventListener('submit', event => {
     event.preventDefault();
-    input.blur();
-    search(input.value);
+    search(input.value, true);
   });
   function clearSearch() {
     input.value = '';
@@ -111,50 +239,25 @@ function setupSearch(results, home = false) {
   }
   reset.addEventListener('click', clearSearch);
   all.addEventListener('click', clearSearch);
-  for (const button of examples) {
-    button.addEventListener('click', () => search(button.textContent));
-  }
-  document.getElementById('controls').hidden = false;
-  // Only an explicit pilot link loads the extra UI. No AI requests on input.
-  let loading = false;
-  async function preparePilot() {
-    const pilot = ['#qwen', '#qwen-test'].includes(location.hash);
-    if (!pilot || semantic || loading) return;
-    loading = true;
-    try {
-      const { attach } = await import('./qwen.js?v=3');
-      semantic = attach({input, results, topics, search, home, check: location.hash === '#qwen-test'});
-    } catch {
-      const note = document.createElement('p');
-      note.textContent = 'Qwen не загрузился. Обычный поиск работает.';
-      document.getElementById('controls').append(note);
-    }
-  }
-  preparePilot();
-  window.addEventListener('hashchange',preparePilot);
-  if (home) {
-    render();
-    return;
-  }
-
-  // Shared examples refer only to predefined topics. Free-form queries stay on the device.
+  for (const button of examples) button.addEventListener('click',()=>search(button.textContent));
+  byId('controls').hidden = false;
   const examplesByHash = {
-    '#turns': 'Хочу изучать повороты',
-    '#courtyard': 'Не вписываюсь во дворе',
-    '#traffic': 'В пробке ставлю ногу'
+    '#turns':'Хочу изучать повороты', '#courtyard':'Не вписываюсь во дворе',
+    '#traffic':'В пробке ставлю ногу'
   };
-  function showExample() {
-    input.value = examplesByHash[location.hash] || '';
+  function navigate(initial = false) {
+    if (!home && examplesByHash[location.hash]) input.value = examplesByHash[location.hash];
+    else if (!home && !location.hash) input.value = '';
+    else if (!initial && location.hash !== '#qwen') return;
     render();
+    if (home && location.hash === '#qwen') byId('video').scrollIntoView({block:'start'});
   }
-  window.addEventListener('hashchange', () => {
-    if (examplesByHash[location.hash] || !location.hash) showExample();
-  });
-  showExample();
+  navigate(true);
+  window.addEventListener('hashchange',()=>navigate());
 }
 
 // The standalone page is the single source for titles, descriptions and links.
-// This fetch only reads static HTML. The optional Qwen pilot has a separate submit button.
+// This fetch only reads static HTML. Typing never sends a query to the server.
 async function loadHomeSearch(home) {
   const link = home.querySelector('.collection a');
   try {
@@ -180,7 +283,7 @@ async function loadHomeSearch(home) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { normalize, chooseTopics };
+  module.exports = { normalize, chooseTopics, localPicks, specificSkill };
 } else if (document.getElementById('video')) {
   loadHomeSearch(document.getElementById('video'));
 } else {
