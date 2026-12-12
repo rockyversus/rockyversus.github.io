@@ -77,10 +77,48 @@ h3 { font: 400 clamp(1.65rem, 2.7vw, 2.65rem)/1.13 var(--serif); letter-spacing:
 .workshop-stages img { display: block; width: 100%; aspect-ratio: 1.55; object-fit: cover; }
 .workshop-stages strong { display: block; margin: .65rem 0 .2rem; font: 600 1.15rem/1.35 var(--serif); }
 .workshop-stages p { color: var(--copy); line-height: 1.5; }
-.ride-intro .series-lead { max-width: 49ch; }
+.ride-intro { padding-block: clamp(.6rem, 2vw, 1.75rem) clamp(2rem, 4vw, 3.5rem); }
+.ride-welcome { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 3%; }
+.ride-welcome > div { container-type: inline-size; }
+.ride-welcome h1 { font-size: clamp(2rem, 6.3vw, 5.5rem); font-size: max(2rem, 13cqi); }
+.ride-welcome img { display: block; width: 100%; max-width: 810px; height: auto; justify-self: center; }
+.ride-intro .series-lead { font-size: clamp(1.05rem, 1.5vw, 1.3rem); max-width: 48ch; margin-top: 1.1rem; }
+.ride-questions { font: italic clamp(1.3rem, 1.85vw, 1.7rem)/1.3 var(--serif); margin-block: 1.15rem 1.55rem; text-wrap: pretty; overflow-wrap: anywhere; }
+.moto-channel {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .7rem;
+  max-width: 100%;
+  padding: 1rem 1.55rem;
+  background: #11688b;
+  color: #fff;
+  font: bold 1.12rem/1.35 var(--sans);
+  text-decoration: none;
+  border-radius: .45rem;
+}
+.moto-channel svg { width: 1.45em; height: 1.45em; flex: none; }
+.moto-channel:is(:hover, :focus-visible) { background: #0b506c; color: #fff; }
+.ride-armory, .ride-feed { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; }
+.ride-armory { margin-top: .55rem; }
+.ride-feed { margin-top: 1rem; font-size: .94rem; color: var(--copy); }
+.ride-invite { border-block: 1px solid var(--rule); padding-block: 1.5rem; margin: 1.8rem 0 1.1rem; }
+.ride-invite p { margin-bottom: 1rem; font: italic 1.5rem/1.35 var(--serif); }
+@media (max-width: 54rem) {
+  .ride-welcome { grid-template-columns: 1fr; gap: 1rem; }
+  .ride-welcome > div { width: 100%; max-width: 38rem; justify-self: center; }
+  .ride-welcome img { max-width: min(77%, 22rem); }
+  .ride-intro .series-lead { margin-top: .75rem; }
+  .ride-questions { margin-block: .85rem 1.15rem; }
+}
+@media (max-width: 30rem) {
+  .moto-channel { width: 100%; font-size: 1rem; padding-inline: .6rem; gap: .5rem; }
+  .ride-armory { margin-inline: auto; }
+  .ride-invite p { font-size: 1.32rem; }
+}
 .ride-card .issue-cover { aspect-ratio: 1.5; }
-.ride-card h2 { margin: .55rem 0 .8rem; font: 400 clamp(1.7rem, 3.1vw, 3rem)/1.12 var(--serif); letter-spacing: -.03em; }
-.ride-card h2 a { text-decoration: none; }
+.ride-card h3 { margin: .55rem 0 .8rem; font: 400 clamp(1.7rem, 3.1vw, 3rem)/1.12 var(--serif); letter-spacing: -.03em; }
+.ride-card h3 a { text-decoration: none; }
 .ride { max-width: 67rem; margin-inline: auto; padding: clamp(1rem, 3vw, 2.5rem) 0 clamp(2.5rem, 6vw, 5rem); }
 .ride-header { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: clamp(1.25rem, 4vw, 4rem); padding-block: 1rem 1.6rem; border-bottom: 1px solid var(--rule); }
 .ride h1 { font: 400 clamp(2.1rem, 4.15vw, 4.4rem)/1.08 var(--serif); letter-spacing: -.04em; }
@@ -104,8 +142,8 @@ footer { background: var(--ink); color: var(--paper); }
 footer :focus-visible { outline-color: #f1c6a7; }
 
 @media (min-width: 90rem) {
-  html.home { font-size: clamp(100%, 73% + .3vw, 137.5%); }
-  .home .shell { width: min(52rem + 31.25vw, 92rem); }
+  html.home, html.moto-index { font-size: clamp(100%, 73% + .3vw, 137.5%); }
+  .home .shell, .moto-index .shell { width: min(52rem + 31.25vw, 92rem); }
   .home .intro { padding-block: 3rem 2.5rem; }
   .home .collection { margin-bottom: 3.5rem; }
   .home .project .description { flex: none; min-height: 3lh; max-width: none; }

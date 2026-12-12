@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="moto-index">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,24 +29,34 @@
     <nav aria-label="Навигация сайта"><a href="/#projects">Проекты</a><a href="#contacts">Контакты</a></nav>
   </div></header>
   <main class="shell" id="main">
-    <div class="intro series-intro ride-intro">
+    <div class="ride-intro">
       <a class="back" href="/#projects">Все проекты</a>
-      <h1>Мото RPG | R&amp;D</h1>
-      <p class="series-lead">Я Вадим. Езжу на Triumph Speed Triple 1050R и собираю экипировку, как персонажа в RPG. Вот что выясняется за рулём.</p>
-      <nav aria-label="Оружейная и подписка на мотоблог">
-        <a class="action" href="/moto/armory/">Оружейная rocky_versus</a>
-        <a class="action" href="https://t.me/s/motorpg">Мой канал в Telegram</a>
-        <a class="action" href="/moto/feed.xml">Подписаться по RSS</a>
-      </nav>
+      <div class="ride-welcome">
+        <div>
+          <h1>Мото RPG | R&amp;D</h1>
+          <p class="series-lead">Я Вадим. Езжу на Triumph Speed Triple 1050R и собираю экипировку, как персонажа в RPG.</p>
+          <p class="ride-questions">Почему в Arai советуют мыть визор шлема за 50 тысяч рублей водой с мягким мылом? И зачем японцы сделали розовые мотокеды на семисантиметровой платформе?</p>
+          <a class="moto-channel" href="https://t.me/motorpg">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M2 10.6 20.6 3c1.2-.5 1.8.1 1.6 1.6l-3 15.1c-.2 1.2-1 1.6-2 1l-6.4-4.8c-.6-.4-.6-.9-.1-1.4l7.2-7c.5-.5.1-.8-.5-.4l-9.6 6.1c-.5.3-1 .4-1.6.2l-4.1-1.3c-1.2-.4-1.2-1 0-1.5Z"/>
+            </svg>
+            Читать мотоблог в Telegram
+          </a>
+          <a class="ride-armory" href="/moto/armory/">Заглянуть в мою Оружейную</a>
+        </div>
+        <img src="/moto/armory/starter-triumph.webp" width="810" height="573" alt="Белый Triumph Speed Triple 1050 R с красной рамой" fetchpriority="high">
+      </div>
     </div>
-    <div class="collection issues">
+    <section class="collection" aria-labelledby="rides-title">
+      <h2 class="section-title" id="rides-title">Статьи</h2>
+      <div class="issues">
       <article class="issue ride-card">
         <a class="issue-cover" href="/moto/five-rfx1/" aria-label="FIVE RFX1 в городе — первые две поездки">
           <img src="/assets/five-rfx1.jpg" alt="Чёрно-белая перчатка FIVE RFX1 на руке, видны накладки на костяшках и длинная манжета." width="600" height="800">
         </a>
         <div class="issue-copy">
           <time class="meta" datetime="2026-12-07">7 декабря 2026</time>
-          <h2><a href="/moto/five-rfx1/">FIVE RFX1 в городе — первые две поездки</a></h2>
+          <h3><a href="/moto/five-rfx1/">FIVE RFX1 в городе — первые две поездки</a></h3>
           <p class="description">Размер L/10 сел впритык, длинная манжета налезла на рукав LS2 Apex. Как ощущаются газ и рычаги в гоночных FIVE RFX1 после коротких Held Sambia?</p>
           <a class="action" href="/moto/five-rfx1/">Читать статью</a>
         </div>
@@ -57,16 +67,18 @@
         </a>
         <div class="issue-copy">
           <time class="meta" datetime="2026-12-07">7 декабря 2026</time>
-          <h2><a href="/moto/five-stunt-evo-2/">FIVE Stunt Evo 2 — почему в магазине я выбрал XXL, а через час на руле пожалел</a></h2>
+          <h3><a href="/moto/five-stunt-evo-2/">FIVE Stunt Evo 2 — почему в магазине я выбрал XXL, а через час на руле пожалел</a></h3>
           <p class="description">У меня узкая ладонь и длинные пальцы. В магазине XXL сел свободно. Через час езды лишняя кожа собралась в складку под ручкой газа.</p>
           <a class="action" href="/moto/five-stunt-evo-2/">Читать статью</a>
         </div>
       </article>
-    </div>
+      </div>
+      <a class="ride-feed" href="/moto/feed.xml">Подписаться по RSS</a>
+    </section>
   </main>
   <footer id="contacts"><div class="shell footer">
     <div><h2>Контакты</h2><p>Вадим Ступников</p></div>
-    <nav aria-label="Связаться с Вадимом"><a href="https://t.me/rocky_versus">Telegram</a><a href="mailto:prius@mail.ru">prius@mail.ru</a><a href="https://max.ru/u/f9LHodD0cOIbhEYvxvJa8rJXdcarjG2_3bxZ1BCzIOcfJnWY7x3UOKe7Xhc">MAX</a></nav>
+    <nav aria-label="Связаться с Вадимом"><a href="https://t.me/rocky_versus">Личный Telegram</a><a href="mailto:prius@mail.ru">prius@mail.ru</a><a href="https://max.ru/u/f9LHodD0cOIbhEYvxvJa8rJXdcarjG2_3bxZ1BCzIOcfJnWY7x3UOKe7Xhc">MAX</a></nav>
   </div></footer>
 </body>
 </html>

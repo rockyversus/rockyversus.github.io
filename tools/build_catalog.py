@@ -14,6 +14,7 @@ SITE = "https://rockyversus.github.io/"
 SIGNATURE = "vadim.v.stupnikov"
 MOTO_FEED = "/moto/feed.xml"
 MOTO_ARMORY = "/moto/armory/"
+MOTO_CHANNEL = "https://t.me/motorpg"
 MAX_PROFILE = "https://max.ru/u/f9LHodD0cOIbhEYvxvJa8rJXdcarjG2_3bxZ1BCzIOcfJnWY7x3UOKe7Xhc"
 
 
@@ -84,12 +85,14 @@ def webtoon_card(item):
 
 def page(*, title, description, path, preview, preview_alt, content, og_type="website"):
     url = urljoin(SITE, path)
-    home_class = ' class="home"' if path == "/" else ""
+    page_class = {"/": ' class="home"', "/moto/": ' class="moto-index"'}.get(path, "")
+    contact_label = "Telegram"
     feed_link = ""
     if path.startswith("/moto/"):
+        contact_label = "Личный Telegram"
         feed_link = f'\n  <link rel="alternate" type="application/rss+xml" title="Мото RPG | R&amp;D" href="{urljoin(SITE, MOTO_FEED)}">'
     return f'''<!doctype html>
-<html lang="ru"{home_class}>
+<html lang="ru"{page_class}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -122,7 +125,7 @@ def page(*, title, description, path, preview, preview_alt, content, og_type="we
   </main>
   <footer id="contacts"><div class="shell footer">
     <div><h2>Контакты</h2><p>Вадим Ступников</p></div>
-    <nav aria-label="Связаться с Вадимом"><a href="https://t.me/rocky_versus">Telegram</a><a href="mailto:prius@mail.ru">prius@mail.ru</a><a href="{MAX_PROFILE}">MAX</a></nav>
+    <nav aria-label="Связаться с Вадимом"><a href="https://t.me/rocky_versus">{contact_label}</a><a href="mailto:prius@mail.ru">prius@mail.ru</a><a href="{MAX_PROFILE}">MAX</a></nav>
   </div></footer>
 </body>
 </html>
@@ -184,6 +187,15 @@ def webtoons_page(webtoons):
     )
 
 
+def channel_link(label):
+    return f'''<a class="moto-channel" href="{MOTO_CHANNEL}">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M2 10.6 20.6 3c1.2-.5 1.8.1 1.6 1.6l-3 15.1c-.2 1.2-1 1.6-2 1l-6.4-4.8c-.6-.4-.6-.9-.1-1.4l7.2-7c.5-.5.1-.8-.5-.4l-9.6 6.1c-.5.3-1 .4-1.6.2l-4.1-1.3c-1.2-.4-1.2-1 0-1.5Z"/>
+            </svg>
+            {escape(label)}
+          </a>'''
+
+
 def moto_page(articles):
     cards = []
     for article in articles:
@@ -194,26 +206,37 @@ def moto_page(articles):
         </a>
         <div class="issue-copy">
           <time class="meta" datetime="{a['date']}">{a['date_label']}</time>
-          <h2><a href="{a['url']}">{a['title']}</a></h2>
+          <h3><a href="{a['url']}">{a['title']}</a></h3>
           <p class="description">{a['description']}</p>
           <a class="action" href="{a['url']}">Читать статью</a>
         </div>
       </article>''')
-    intro = f'''    <div class="intro series-intro ride-intro">
+    intro = f'''    <div class="ride-intro">
       <a class="back" href="/#projects">Все проекты</a>
-      <h1>Мото RPG | R&amp;D</h1>
-      <p class="series-lead">Я Вадим. Езжу на Triumph Speed Triple 1050R и собираю экипировку, как персонажа в RPG. Вот что выясняется за рулём.</p>
-      <nav aria-label="Оружейная и подписка на мотоблог">
-        <a class="action" href="{MOTO_ARMORY}">Оружейная rocky_versus</a>
-        <a class="action" href="https://t.me/s/motorpg">Мой канал в Telegram</a>
-        <a class="action" href="{MOTO_FEED}">Подписаться по RSS</a>
-      </nav>
+      <div class="ride-welcome">
+        <div>
+          <h1>Мото RPG | R&amp;D</h1>
+          <p class="series-lead">Я Вадим. Езжу на Triumph Speed Triple 1050R и собираю экипировку, как персонажа в RPG.</p>
+          <p class="ride-questions">Почему в Arai советуют мыть визор шлема за 50 тысяч рублей водой с мягким мылом? И зачем японцы сделали розовые мотокеды на семисантиметровой платформе?</p>
+          {channel_link("Читать мотоблог в Telegram")}
+          <a class="ride-armory" href="{MOTO_ARMORY}">Заглянуть в мою Оружейную</a>
+        </div>
+        <img src="{MOTO_ARMORY}starter-triumph.webp" width="810" height="573" alt="Белый Triumph Speed Triple 1050 R с красной рамой" fetchpriority="high">
+      </div>
     </div>'''
+    stories = '\n'.join(cards)
     return page(
         title="Мото RPG | R&D — мотоблог Вадима Ступникова",
         description="Примерки и поездки на Triumph Speed Triple 1050R. Вадим Ступников о том, как ведёт себя мотоэкипировка за рулём.",
         path="/moto/", preview="/assets/moto-arai.webp", preview_alt="Шлем Arai и два распылителя для ухода за визором.",
-        content=intro + '\n    <div class="collection issues">\n' + "\n".join(cards) + '\n    </div>',
+        content=intro + f'''
+    <section class="collection" aria-labelledby="rides-title">
+      <h2 class="section-title" id="rides-title">Статьи</h2>
+      <div class="issues">
+{stories}
+      </div>
+      <a class="ride-feed" href="{MOTO_FEED}">Подписаться по RSS</a>
+    </section>''',
     )
 
 
@@ -240,6 +263,10 @@ def moto_article(article):
       </header>
       <div class="ride-text">
 {body}
+        <aside class="ride-invite" aria-label="Мотоблог в Telegram">
+          <p>В Telegram я выкладываю фото с примерок и рассказываю, что выяснилось за рулём.</p>
+          {channel_link("Подписаться в Telegram")}
+        </aside>
         <a class="action" href="/moto/">← Все записи мотоблога</a>
       </div>
     </article>''',
