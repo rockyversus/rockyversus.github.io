@@ -94,6 +94,9 @@ def page(*, title, description, path, preview, preview_alt, content, og_type="we
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f5ee">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <title>{escape(title)}</title>
   <meta name="description" content="{escape(description)}">
   <meta name="robots" content="index, follow, max-image-preview:large">
