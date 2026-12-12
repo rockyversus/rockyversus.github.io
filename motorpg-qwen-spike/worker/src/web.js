@@ -1,9 +1,9 @@
 import {discover,clean} from './sources.js';
-import {photoLinks} from './photos.js';
+import {photoLinks,productPage} from './photos.js';
 
 const words=t=>clean(t,230).toLowerCase().match(/[a-z0-9]+/g)||[];
 const key=t=>words(t).join('');
-const generic=/^(?:men|women|black|white|shoes?|boots?|riding|chinese|china|bike|motorcycle|moto|motorbike|motorcycles|waterproof|protective|touring|summer|sneakers?)$/i;
+const generic=/^(?:slip|anti|summer|men|women|high|low|black|white|shoes?|boots?|riding|chinese|china|bike|motorcycle|moto|motorbike|motorcycles|waterproof|protective|touring|summer|sneakers?)$/i;
 const footwear=/boots?|shoes?|footwear|sneaker|бот|обув|кед|bottes|scarpe|stiefel|botas|bota\b|chaussure|\bMT\d{3}/i;
 function sound(t){return t.slice(0,1)+t.slice(1).replace(/[aeiouy]/g,'').replace(/(.)\1+/g,'$1')}
 function tokens(q){
@@ -21,18 +21,18 @@ function evidence(q,x) {
   for(const t of terms){
     if(w.includes(t))s+=4;
     else if(t.length>=2&&k.includes(t))s+=3;
-    else if(t.length>=4&&w.some(a=>a.length>=4&&sound(a).length>=2&&sound(a).slice(0,2)===sound(t).slice(0,2)))s+=2;
+    else if(t.length>=4&&w.some(a=>!generic.test(a)&&a.length>=4&&sound(a).length>=2&&sound(a).slice(0,2)===sound(t).slice(0,2)))s+=2;
   }
   if(terms.length&&s===0)return 0;
   if(!terms.length){
     const initial=q.match(/(?:на|букв[аыу])\s+([a-z])\b/i)?.[1]?.toLowerCase();
     if(initial&&!w.some(t=>t.startsWith(initial)&&!generic.test(t)))return 0;
-    if(x.via==='booth'&&!initial)return 0;
+    if(!initial&&x.via?.includes('мотообувь')&&!/китай/i.test(q))return 0;
   }
   if(terms.length&&k.includes(terms.join('')))s+=6;
   if(terms.some(t=>/^[a-z]{1,4}\d{2,}[a-z]*$/.test(t)&&new RegExp(t+'[- ]?\\d','i').test(title)))s-=2;
   if(/\b[A-Z]{1,6}[- ]?\d/i.test(title))s+=1;
-  if(x.via==='booth'||x.via==='street'||x.via==='touring')s+=2;
+  if(x.via?.includes('мотообувь'))s+=1;
   return Math.max(1,s);
 }
 export function shortlist(q,rows){
@@ -105,9 +105,13 @@ export async function searchWeb(q,rank,env,model,gate,reply){
     if(id&&names.has(id))continue;
     if(id)names.add(id);
     used.add(row.url);
-    final.push({title:row.title,sourceUrl:row.url,via:row.via,ai:!!row.ai,brand,model,photos:row.photo && /\.(?:png|jpe?g|webp)(?:$|\?)/i.test(row.photo)?[row.photo]:[]});
+    final.push({title:row.title,sourceUrl:row.url,via:row.via,ai:!!row.ai,brand,model,photos:[]});
     if(final.length===3)break;
   }
-  await Promise.all(final.map(async(v,i)=>{if(!v.photos.length&&i===0)v.photos=await photoLinks({url:v.sourceUrl})}));
+  const item=final.find(v=>productPage(v.sourceUrl));
+  if(item){
+    try{item.photos=await photoLinks(item);meta.photoLookup=item.photos.length}
+    catch{meta.photoLookup='unavailable'}
+  }
   return reply({...meta,ai,candidates:final});
 }

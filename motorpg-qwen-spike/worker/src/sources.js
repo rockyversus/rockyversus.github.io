@@ -18,9 +18,9 @@ export function safeUrl(raw) {
     return u.href;
   } catch {return ''}
 }
-async function jsonCall(url, payload, mcp=false) {
+export async function jsonCall(url, payload, mcp=false) {
   const res=await fetch(url,{method:'POST',headers:mcp?{...HEADERS,Accept:'application/json, text/event-stream'}:HEADERS,
-    body:JSON.stringify(payload),redirect:'manual',signal:AbortSignal.timeout(6200)});
+    body:JSON.stringify(payload),redirect:'manual',signal:AbortSignal.timeout(9500)});
   if(!res.ok)throw Error('http_'+res.status);
   const rd=res.body.getReader(),decoder=new TextDecoder();
   let s='',total=0;
@@ -65,11 +65,6 @@ async function parallel(query){
     params:{name:'web_search',arguments:{objective:'Find product pages for motorcycle boots or riding shoes with exact model names and photos. A rider might misspell a brand. Ignore tires. '+query,search_queries:[query]}}},true);
   return parseParallel(result);
 }
-async function firecrawl(query) {
-  const result=await jsonCall('https://api.firecrawl.dev/v2/search',{query,limit:7,sources:['web','images'],timeout:5900});
-  const {web=[],images=[]}=result?.data||{};
-  return [...web,...images].map(row=>({title:row.title,url:row.url,photo:row.imageUrl}));
-}
 export function externalQuery(q) {
   const latin=q.match(/[a-z0-9][a-z0-9.+-]*/gi)?.filter(s=>s.length>1||/\d/.test(s))||[];
   const terms=latin.length?latin.join(' '):q;
@@ -80,7 +75,7 @@ export async function discover(q) {
   async function run(label,fn) {
     try{
       const raw=await fn();
-      const rows=raw.slice(0,35).map(x=>({url:safeUrl(x.url),title:clean(x.title),via:label,photo:safeUrl(x.photo)}))
+      const rows=raw.slice(0,35).map(x=>({url:safeUrl(x.url),title:clean(x.title),via:label}))
         .filter(x=>x.url&&x.title.length>3);
       stats[label]=rows.length; return rows;
     }catch(e){
@@ -89,13 +84,11 @@ export async function discover(q) {
     }
   }
   const general=async(text,suffix='')=>{
-    const a=await run('Firecrawl'+suffix,()=>firecrawl(text));
-    if(a.length)return a;
     return run('Parallel'+suffix,()=>parallel(text));
   };
   const jobs=[general(query)];
   if(/китай|chin[ae]|не помню|забыл|кажется|вроде/i.test(q)){
-    const first=q.match(/[a-z]{3,}/i)?.[0]?.[0]?.toUpperCase();
+    const first=q.match(/[a-z]{3,}/i)?.[0]?.[0]?.toUpperCase()||q.match(/на ([a-z])\b/i)?.[1]?.toUpperCase();
     const extra='Chinese motorcycle riding shoes '+(first?'brands starting with '+first+' ':'')+'site:beansmotobooth.com/products/';
     jobs.push(general(extra,' · мотообувь'));
   }

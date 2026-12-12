@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import worker,{DailyQuota} from './src/index.js';
 import {readRank,shortlist} from './src/web.js';
 import {safeUrl,externalQuery,parseParallel} from './src/sources.js';
-import {productPage} from './src/photos.js';
+import {productPage,mediaFor} from './src/photos.js';
 const origin='https://rockyversus.github.io';
 const sample={title:'Example ZB-404 Street Motorcycle Shoes',url:'https://example.org/boots/404'};
 function setup() {
@@ -41,7 +41,7 @@ test('origin, privacy, switch and backward compatibility',async()=>{
 });
 test('one shared AI quota; web continues if exhausted; no catalog leak to model',async t=>{
   const {invoke,env}=setup();let calls=0;
-  t.mock.method(globalThis,'fetch',async()=>Response.json({data:{web:[sample]}}));
+  t.mock.method(globalThis,'fetch',async()=>Response.json({result:{structuredContent:{results:[sample]}}}));
   env.AI.run=async(model,{messages})=>{
     calls++;
     const sent=JSON.parse(messages[1].content);
@@ -69,4 +69,11 @@ test('Parallel MCP text and structured responses',()=>{
   const content=[{text:JSON.stringify({results:[sample]})}];
   assert.deepEqual(parseParallel({result:{content}}),[sample]);
   assert.deepEqual(parseParallel({result:{structuredContent:{results:[sample]}}}),[sample]);
+});
+
+test('photos must be matched by exact product URL and authorised source host',()=>{
+  const base='https://www.beansmotobooth.com/products/',raw='https://cdn.shopify.com/s/files/1/test.jpg';
+  const products=[{url:base+'demo',media:[{type:'image',url:raw},{type:'image',url:'https://other.org/x.jpg'}]}];
+  assert.deepEqual(mediaFor(base+'diff',products),[]);
+  assert.deepEqual(mediaFor(base+'demo',products),[raw]);
 });
