@@ -1,0 +1,120 @@
+'use strict';
+
+// Match a rider's description even when the Telegram caption omits the name of the skill.
+const rules = {
+  yard: /развор|разверн|во дворе|дворик|тесн.{1,6}двор|узк.{1,6}двор|^двор$|парков|стоянк|бордюр|мало места|не хватает места|тесно|в тесн|ограниченн.{0,12}пространств|узк.{1,5}улиц|пятач|в один прием|180|u turn/,
+  stop: /тормоз|тормож|останов|оттормаж|стоп в повороте/,
+  slow: /пробк|междуряд|между машин|перестро|смен.{1,6}ряд|из ряда|в другой ряд|равновес|баланс|светофор|прополз|ползти|ползу|став.{1,7}ног|выстав.{1,9}ног|подножк|шагом|пешехо|слоу|слоур|slow ride|ног.{1,4}на (земл|асфальт)|узк.{1,4}коридор/,
+  line: /траектор|широк|вынос|несет|сносит|встречк|встречн|вылет|впис|радиус|восьмер|апекс|паттерн [бвb]|[бвb] паттерн|по дуге|^8$/,
+  lean: /наклон|завал|закладыв|заложить мот|положить мот|боюсь лечь|корпус|положени[ея] тела|свешив|контр ?рул|саморул|lean out|кренить/,
+  country: /загород|шоссе|трасс|лесн|в лесу|закрыт.{1,5}поворот|слеп.{1,5}поворот|серпантин|шпильк|домба|в горах|горн.{1,4}дорог|не вижу выход|подмосков/,
+  city: /коротк.{1,5}поворот|городск.{1,5}поворот|в городе|слалом|змейк|перекрест|у дома|между конус|объе[хз]|обьез|въез[дж]|заеха|свернут|во двор( |$)|узкий проезд|направо|налево|(прав|лев).{1,5}поворот|90 градус/,
+  start: /перв.{1,6}поворот|основ.{1,5}поворот|после мотошкол|мало опыта|ученик|паттерн [аa]|[аa] паттерн|белорусск|mt 07|57 мин|^новичок$|^с нуля$/
+};
+
+function normalize(text) {
+  return text.toLowerCase().replace(/ё/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim().replace(/за город/g, 'загород');
+}
+
+function chooseTopics(text, topics) {
+  const query = normalize(text);
+  if (!query) return topics;
+  const turns = /пов[оа]рот|пов[оа]рачив|повернут|вираж|поворта|поворты/.test(query);
+  if (!turns && /на прямой|по прямой|экстренн.{1,5}тормож|аварийн.{1,5}тормож/.test(query)) return [];
+  const slowSpeed = /медлен|мал(ой|ых|енькой|еньких|ая) скорост|низк.{1,4}скорост/.test(query);
+  const matches = new Set();
+  if (turns && slowSpeed) matches.add('city');
+  if (slowSpeed && !turns) matches.add('slow');
+  if (turns && /начинающ|с чего нач|базов|с нул|нович/.test(query)) matches.add('start');
+  for (const [id, rule] of Object.entries(rules)) {
+    if (rule.test(query)) matches.add(id);
+  }
+  if (slowSpeed) matches.add('slow');
+  if (matches.size) return [...matches].map(id => topics.find(topic => topic.id === id));
+  if (turns || /паттерн|джимхан/.test(query)) {
+    return topics.filter(topic => topic.id !== 'slow');
+  }
+  if (/фазер|фз6|f[zз] ?6/.test(query)) return topics.filter(topic => topic.text.includes('fz6'));
+  return topics.filter(topic => topic.text.includes(query));
+}
+
+function setupSearch() {
+  const input = document.getElementById('query');
+  const results = document.getElementById('results');
+  const heading = document.getElementById('results-title');
+  const reset = document.getElementById('reset');
+  const all = document.getElementById('all');
+  const empty = results.querySelector('.empty');
+  const examples = document.querySelectorAll('.examples button');
+  const topics = Array.from(results.querySelectorAll('details'), panel => ({
+    id: panel.id,
+    panel,
+    text: normalize(panel.textContent)
+  }));
+
+  function render() {
+    const query = normalize(input.value);
+    const selected = chooseTopics(query, topics);
+    const noMatches = selected.length === 0;
+    const visible = noMatches ? topics : selected;
+    empty.hidden = !noMatches;
+    all.hidden = !query;
+    reset.hidden = !input.value;
+    for (const button of examples) {
+      button.setAttribute('aria-pressed', String(query === normalize(button.textContent)));
+    }
+    let title = 'Все темы';
+    if (noMatches) title = 'Другие темы';
+    else if (query && selected.length === 7) title = 'Повороты · 7 тем';
+    else if (query) title = selected.length === 1 ? 'С чего начать' : 'Что посмотреть';
+    heading.textContent = title;
+    for (const topic of topics) {
+      topic.panel.hidden = !visible.includes(topic);
+      topic.panel.open = selected.length <= 3 && topic === selected[0];
+    }
+    for (const topic of visible) results.append(topic.panel);
+  }
+
+  function search(value) {
+    input.value = value;
+    render();
+    if (results.getBoundingClientRect().top > window.innerHeight * 0.5) {
+      results.scrollIntoView({block: 'start'});
+    }
+  }
+
+  input.addEventListener('input', render);
+  input.form.addEventListener('submit', event => {
+    event.preventDefault();
+    input.blur();
+    search(input.value);
+  });
+  function clearSearch() {
+    input.value = '';
+    render();
+    input.focus();
+  }
+  reset.addEventListener('click', clearSearch);
+  all.addEventListener('click', clearSearch);
+  for (const button of examples) {
+    button.addEventListener('click', () => search(button.textContent));
+  }
+
+  // Shared examples refer only to predefined topics. Free-form queries stay on the device.
+  const examplesByHash = {
+    '#turns': 'Хочу изучать повороты',
+    '#courtyard': 'Не вписываюсь во дворе',
+    '#traffic': 'В пробке ставлю ногу'
+  };
+  function showExample() {
+    input.value = examplesByHash[location.hash] || '';
+    render();
+  }
+  document.getElementById('controls').hidden = false;
+  window.addEventListener('hashchange', () => {
+    if (examplesByHash[location.hash] || !location.hash) showExample();
+  });
+  showExample();
+}
+
+setupSearch();

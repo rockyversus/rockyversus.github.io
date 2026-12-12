@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f7f5ee">
+  <title>Поиск видео по темам · Мотошкола Фёдора Леонова</title>
+  <meta name="description" content="Подберите видео Фёдора Леонова по ситуации на дороге. Повороты, развороты в тесном дворе и равновесие в пробке.">
+  <link rel="icon" href="assets/logo.webp" type="image/webp">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="search.css">
+  <script src="search.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="bar">
+  <div class="frame">
+    <a class="brand" href="./" aria-label="Мотошкола Фёдора Леонова, главная">
+      <img src="assets/logo.webp" width="40" height="40" alt="">
+      <span>Fedor Leonov<br>Riding School</span>
+    </a>
+    <nav class="navlinks" aria-label="По сайту">
+      <a href="./">Главная</a>
+      <a href="./#razovoe">Занятия</a>
+    </nav>
+  </div>
+</header>
+<main class="frame library" id="main">
+  <section aria-labelledby="question">
+    <p class="over">Видеотека Фёдора Леонова</p>
+    <h1 id="question">Что хотите <em>отработать?</em></h1>
+    <div id="controls" hidden>
+      <form role="search">
+        <input id="query" type="search" autocomplete="off" maxlength="200" enterkeyhint="search"
+               aria-label="Тема или ситуация на дороге" placeholder="Например, повороты">
+        <button type="button" id="reset" aria-label="Очистить запрос" hidden>×</button>
+        <button type="submit" id="find" aria-label="Найти видео"><span aria-hidden="true"></span></button>
+      </form>
+      <div class="examples" role="group" aria-label="Примеры запросов">
+        <button>Повороты</button>
+        <button>Не вписываюсь во дворе</button>
+        <button>В пробке ставлю ногу</button>
+        <button>Боюсь наклонять мотоцикл</button>
+      </div>
+    </div>
+    <p class="notes">В подборке 24 публикации. Видео открываются в Telegram.</p>
+    <div class="photo">
+      <div class="rider-window"><img src="assets/fedor.webp" width="600" height="800" alt=""></div>
+    </div>
+  </section>
+  <section aria-labelledby="results-title" id="results">
+    <div class="topline">
+      <h2 id="results-title" aria-live="polite">Все темы</h2>
+      <button type="button" id="all" hidden>Все темы</button>
+    </div>
+    <p class="empty" hidden>По этому запросу в подборке пока ничего нет. Выберите тему ниже или откройте <a href="https://t.me/F_L_R_S_80/1611" target="_blank" rel="noopener noreferrer">указатель Фёдора</a>.</p>
+    <details id="start">
+      <summary>Первые повороты</summary>
+      <p>Сравните первую попытку ученика на площадке с тем, как выглядит этот манёвр на московской улице.</p>
+      <ol>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1242" target="_blank" rel="noopener noreferrer">
+            <span><small>Первый опыт</small>Ученик впервые пробует поворот по схеме А</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1031" target="_blank" rel="noopener noreferrer">
+            <span><small>Тренировка</small>Егор пробует разные варианты на Yamaha FZ6</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1326" target="_blank" rel="noopener noreferrer">
+            <span><small>В городе</small>Поворот на Белорусском</span>
+          </a>
+        </li>
+      </ol>
+      <a class="access" href="https://t.me/F_L_R_S_80/2139" target="_blank" rel="noopener noreferrer">
+        <strong>Урок о поворотах · 57 минут</strong>
+        Доступ по запросу. В публикации указано, для кого урок бесплатный.
+      </a>
+    </details>
+    <details id="city">
+      <summary>Короткие повороты в городе</summary>
+      <p>Как слалом пригодится в городе? Сравните два проезда на площадке с тремя короткими поворотами у дома.</p>
+      <ol>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1142" target="_blank" rel="noopener noreferrer">
+            <span><small>На площадке</small>Что общего у слалома и короткого поворота</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/843" target="_blank" rel="noopener noreferrer">
+            <span><small>Сравнение</small>Слалом в исполнении инструктора и ученика</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/315" target="_blank" rel="noopener noreferrer">
+            <span><small>В городе</small>Три коротких поворота у дома</span>
+          </a>
+        </li>
+      </ol>
+    </details>
+    <details id="yard">
+      <summary>Разворот в тесном дворе</summary>
+      <p>Сравните два способа развернуться во дворе. Затем посмотрите, как мы отрабатываем разворот на площадке.</p>
+      <ol>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/840" target="_blank" rel="noopener noreferrer">
+            <span><small>Во дворе</small>Два способа развернуться</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/956" target="_blank" rel="noopener noreferrer">
+            <span><small>Разбор манёвра</small>Разворот в ограниченном пространстве</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/81" target="_blank" rel="noopener noreferrer">
+            <span><small>В городе</small>Разворот на 180° после тренировок на площадке</span>
+          </a>
+        </li>
+      </ol>
+    </details>
+    <details id="line">
+      <summary>Почему поворот получается широким</summary>
+      <p>По каким траекториям можно пройти одну и ту же восьмёрку? Сравните два варианта в третьем ролике.</p>
+      <ol>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1456" target="_blank" rel="noopener noreferrer">
+            <span><small>Объяснение</small>Как формируется траектория поворота</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1141" target="_blank" rel="noopener noreferrer">
+            <span><small>Замедленная съёмка</small>Траектория поворота по схеме B</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/939" target="_blank" rel="noopener noreferrer">
+            <span><small>Сравнение</small>Одна восьмёрка, два варианта прохождения</span>
+          </a>
+        </li>
+      </ol>
+    </details>
+    <details id="lean">
+      <summary>Наклон мотоцикла и положение тела</summary>
+      <p>Сначала сравним наклон мотоцикла с наклоном корпуса. Затем посмотрим, как меняется радиус поворота.</p>
+      <ol>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/370" target="_blank" rel="noopener noreferrer">
+            <span><small>На тренировке</small>Наклон корпуса и наклон мотоцикла</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/395" target="_blank" rel="noopener noreferrer">
+            <span><small>Сравнение</small>Положение тела и радиус поворота</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/929" target="_blank" rel="noopener noreferrer">
+            <span><small>Подробнее</small>Контрруление и саморуление</span>
+          </a>
+        </li>
+      </ol>
+    </details>
+    <details id="stop">
+      <summary>Остановка в повороте</summary>
+      <p>Сначала посмотрим остановку на площадке и попытку ученика, потом — эпизод на серпантине.</p>
+      <ol>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/933" target="_blank" rel="noopener noreferrer">
+            <span><small>Показ</small>Как выглядит остановка в повороте</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1012" target="_blank" rel="noopener noreferrer">
+            <span><small>Ученик</small>Попытка остановиться в наклоне</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1219" target="_blank" rel="noopener noreferrer">
+            <span><small>На дороге</small>Шпильки и остановка на серпантине в Домбае</span>
+          </a>
+        </li>
+      </ol>
+    </details>
+    <details id="country">
+      <summary>Повороты за городом</summary>
+      <p>Здесь можно сравнить закрытые повороты в подмосковном лесу, загородную дорогу и горный серпантин.</p>
+      <ol>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/952" target="_blank" rel="noopener noreferrer">
+            <span><small>В лесу</small>Закрытые повороты в Подмосковье</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/942" target="_blank" rel="noopener noreferrer">
+            <span><small>На дороге</small>Загородные повороты на FZ6</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1219" target="_blank" rel="noopener noreferrer">
+            <span><small>В горах</small>Серпантин в Домбае с пассажиром</span>
+          </a>
+        </li>
+      </ol>
+    </details>
+    <details id="slow">
+      <summary>Равновесие в пробке</summary>
+      <p>В канале мы называем медленную езду «слоу райд». На первом видео видно, как этот навык пригодился при перестроении.</p>
+      <ol>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/924" target="_blank" rel="noopener noreferrer">
+            <span><small>В городе</small>Перестроение в пробке на FZ6</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/13" target="_blank" rel="noopener noreferrer">
+            <span><small>Упражнение</small>Езда со скоростью пешехода в узком коридоре</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://t.me/F_L_R_S_80/1495" target="_blank" rel="noopener noreferrer">
+            <span><small>У светофора</small>70 секунд медленной езды</span>
+          </a>
+        </li>
+      </ol>
+    </details>
+  </section>
+</main>
+<footer class="foot">
+  <div class="frame">
+    <a href="./#praktika" class="under">С площадки в город</a>
+    <nav aria-label="Материалы школы">
+      <a href="https://t.me/F_L_R_S_80/1611" target="_blank" rel="noopener noreferrer">Указатель Фёдора</a>
+      <a href="https://t.me/F_L_R_S_80" target="_blank" rel="noopener noreferrer">Канал в Telegram</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

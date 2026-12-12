@@ -258,3 +258,16 @@ h3 { font: 700 clamp(1.45rem, 2.05vw, 2.05rem)/1.1 var(--display); }
   .btn { padding-inline: 13px; }
 }
 @media(prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.video-link { color: var(--red); font-weight: 700; }
+.home-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.manual-head .video-link { display: inline-block; padding-block: 8px; }
+@media (max-width: 410px) {
+  .home-links { gap: 9px; }
+  .home-links a { font-size: .825rem; }
+}
+@media (max-width: 355px) {
+  .home-bar .brand span { display: none; }
+  .home-links { gap: 14px; }
+  .home-links a { font-size: .875rem; }
+}
