@@ -1,6 +1,8 @@
 // Live merchant listings only. Never fetch visitor-provided hosts or proxy image bytes.
 import {clean,safeUrl} from './sources.js';
-const profile = 'https://motorpg-qwen-lookup.prius-842.workers.dev/.well-known/ucp';
+// Anonymous read-only pilot. The merchant cannot retrieve our hosted profile.
+// Use Shopify's published tutorial profile for capability negotiation. No identities or access tokens.
+const profile = 'https://shopify.dev/ucp/agent-profiles/examples/2026-08-25/valid-with-capabilities.json';
 const globalStore='catalog.shopify.com';
 const stores={sulaite:'www.beansmotobooth.com',alpinestars:'www.alpinestars.com',forma:'shop.rideadv.com',duhan:'duhan-moto.com',scoyco:'online.hatoya.co.jp'};
 const categories={boots:/\b(footwear|sneakers?|shoes?|boots?|riding shoes?|botas?|botte[s]?|stiefel|bottines?|scarpe|baskets?|bottes?|baskets?|zapatillas?)\b|シューズ|ブーツ|мотообув|мотобот/i,

@@ -77,7 +77,7 @@ export default {
     if(path==="/.well-known/ucp"&&["GET","HEAD"].includes(request.method))
       return new Response(request.method==="HEAD"?null:JSON.stringify(shopProfile),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=900"}});
     if(path==="/health"&&request.method==="GET")
-      return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only",web:{path:"/web",version:7,limitPerDay:40,ai:false},photos:{path:"/photos",limitPerDay:120}},200,origin);
+      return reply({ok:true,provider:"Cloudflare Workers AI",model:MODEL,enabled:env.PILOT_ENABLED==="true"&&!!env.AI&&!!env.QUOTA,limitPerDay:LIMIT,scope:"catalog_only",web:{path:"/web",version:8,limitPerDay:40,ai:false},photos:{path:"/photos",limitPerDay:120}},200,origin);
     if((path!=="/search"&&path!=="/web"&&path!=="/photos")||request.method!=="POST")return reply({error:"not_found"},404,origin);
     if(origin!==ORIGIN)return reply({error:"origin_forbidden"},403);
     if(env.PILOT_ENABLED!=="true"||(path==="/search"&&!env.AI)||!env.QUOTA)return reply({error:"not_configured"},503,origin);
