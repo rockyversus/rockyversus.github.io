@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://motorpg-qwen-lookup.prius-842.workers.dev https://motorpg-gemini-search-spike.rockyversus.workers.dev; img-src 'none'; font-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Проверка поиска мотообуви с Gemini · MOTORPG</title>
 <link rel="stylesheet" href="style.css?v=2">
-<script type="module" src="client.js?v=4"></script>
+<script type="module" src="client.js?v=5"></script>
 </head>
 <body>
 <main>
@@ -17,8 +17,9 @@
 <a class="primary" href="../motorpg-web-lab/?slot=boots&amp;gemini=1">Найти фото по названию →</a></header>
 <section class="panel">
 <h2>Десять контрольных запросов</h2>
-<p>В девяти фразах модель уже указана. В первой перепутана марка. Проверяем, встречается ли нужная модель в заголовках среди трёх первых результатов. Марку сверяем по заголовку или домену производителя. Каталог и фотографии в оценке не участвуют. Если один из сервисов недоступен, запрос отмечается отдельно.</p>
+<p>В девяти фразах модель уже указана. В первой перепутана марка. Проверяем, встречается ли нужная модель в заголовках среди трёх первых результатов. Марку сверяем по заголовку или домену производителя. Каталог и фотографии в оценке не участвуют. Совпадение текста Gemini с эталоном отмечаем отдельно. При сбое веб-поиска можно один раз повторить только его.</p>
 <p id="status" role="status">Проверяем доступность…</p>
+<p><a id="ordinary" hidden href="?mode=web">Проверить только веб-поиск без расхода квоты Gemini</a></p>
 <div id="cases"></div>
 <p class="hint">Каждая кнопка отправляет одну готовую тестовую фразу. Для участников 18+. В режиме сравнения Google получит фразу и может использовать её для обучения. Общий лимит — 10 вызовов Gemini до 03:00 по Москве.</p>
 <p id="score" aria-live="polite"></p>

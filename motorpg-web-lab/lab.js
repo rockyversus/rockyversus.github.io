@@ -1,4 +1,4 @@
-import {availability,searchBoots,messages} from './search.mjs?v=4';
+import {availability,searchBoots,messages,sourceStatus} from './search.mjs?v=5';
 import {key as canon,normalizeName} from './names.mjs?v=2';
 const $=id=>document.getElementById(id);
 const base='https://motorpg-qwen-lookup.prius-842.workers.dev/';
@@ -262,7 +262,7 @@ $('search').onsubmit=async e=>{
         log(reason);
       }
       if(data.error){
-        const why=data.error==='web_limit'?'Лимит веб-поиска исчерпан до 03:00 по Москве.':'Веб-поиск не ответил.';
+        const why=sourceStatus(data);
         log(why);if(!list.length)reason=why;
       }
       if(!list.length&&/sailun|сайлун|саилун/i.test(q)){

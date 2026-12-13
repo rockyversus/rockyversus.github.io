@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeName} from '../../motorpg-web-lab/names.mjs';
-import {inTitle,searchBoots} from '../../motorpg-web-lab/search.mjs';
+import {inTitle,searchBoots,sourceStatus} from '../../motorpg-web-lab/search.mjs';
 const cases=[
   ['ти си икс стрит три вп','TCX Street 3 WP'],['шлем арай квантик белый','Arai Quantic'],
   ['файв эр эф икс один','FIVE RFX1'],['куртка ревит эклипс два','REV’IT! Eclipse 2'],
@@ -68,4 +68,20 @@ test('merchant/catalog fallback is separate from blind benchmark and does not le
   assert.deepEqual((await run(()=>null)).candidates,[]);
   const result=await run(h=>{assert.deepEqual(h,hint);return row});
   assert.equal(result.gemini,'catalog');assert.deepEqual(result.regular,[]);assert.deepEqual(result.candidates,[row]);
+});
+
+test('a web retry in the comparison keeps its original correction and honours consent',async t=>{
+  const attempt={};let google=0,web=0;
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.endsWith('/search')){google++;return Response.json({state:'parsed',hint})}
+    web++;
+    return web===1?Response.json({error:'sources_offline',providers:{Parallel:'http_429'}},{status:503}):
+      Response.json({candidates:[row]});
+  });
+  const run=(q,opt)=>searchBoots(q,q,opt,new AbortController().signal,undefined,attempt);
+  const a=await run('SCOYCO MT038WP',true);assert.match(sourceStatus(a),/429/);
+  const b=await run('SCOYCO MT038WP',true);
+  assert.equal(google,1);assert.equal(web,2);assert.equal(b.gemini,'verified');
+  const c=await run('SCOYCO MT038WP',false);assert.equal(c.provider,undefined);assert.equal(google,1);
+  await run('SCOYCO MT038WP-2',true);assert.equal(google,2);
 });

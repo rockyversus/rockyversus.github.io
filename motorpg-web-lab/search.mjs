@@ -60,10 +60,24 @@ async function post(url,payload,signal,ms){
     return await resp.json();
   }catch{return {error:'network',state:'unavailable'}}
 }
-export async function searchBoots(raw,normalized,consent,signal,backup){
+// A comparison can retry an interrupted web lookup without a second Google call.
+// Only the fixed benchmark keeps responses, only in this document's memory.
+export function sourceStatus(data){
+  const states=Object.values(data?.providers||{}).filter(t=>typeof t==='string');
+  if(states.some(s=>s==='http_429'))return 'Parallel временно ограничил запросы (429).';
+  if(states.some(s=>s==='http_403'||s==='http_401'))return 'Parallel отклонил запрос.';
+  if(states.includes('timeout'))return 'Parallel не ответил вовремя.';
+  if(states.includes('provider_error'))return 'Parallel сообщил об ошибке поиска.';
+  if(states.includes('format'))return 'Parallel не вернул читаемых результатов.';
+  if(data?.error==='web_limit')return 'Лимит веб-поиска исчерпан до 03:00 по Москве.';
+  return 'Веб-поиск не ответил.';
+}
+export async function searchBoots(raw,normalized,consent,signal,backup,attempt){
   const web=q=>post(ordinary,{query:q,slot:'boots',rank:false},signal,12200);
+  const prior=consent&&attempt?.query===raw&&attempt?.normalized===normalized?attempt.gem:null;
   const [base,gem]=await Promise.all([web(normalized),consent?
-    post(gemini+'search',{query:raw,slot:'boots',optIn:true},signal,8150):null]);
+    prior||post(gemini+'search',{query:raw,slot:'boots',optIn:true},signal,8150):null]);
+  if(attempt&&consent)Object.assign(attempt,{query:raw,normalized,gem});
   const regular=Array.isArray(base?.candidates)?base.candidates.slice(0,3):[];
   const result={...base,candidates:regular,regular,baseError:base?.error,provider:gem?.state,gemini:gem?.state};
   if(!consent||gem?.state!=='parsed'||!gem.hint||signal.aborted)return result;

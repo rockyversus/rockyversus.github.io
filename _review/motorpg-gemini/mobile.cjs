@@ -6,7 +6,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  const headers={'Access-Control-Allow-Origin':'*'};
  const base='http://127.0.0.1:8094/motorpg-web-lab/?slot=boots&gemini=1';
- let mode='ready',calls=0,quota=false;
+ let mode='ready',calls=0,quota=false,down=false;
  await p.route('https://motorpg-gemini-search-spike.rockyversus.workers.dev/**',async r=>{
    if(r.request().url().endsWith('/health'))return r.fulfill({headers,json:{state:mode,version:2}});
    calls++;
@@ -16,6 +16,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  await p.route('https://motorpg-qwen-lookup.prius-842.workers.dev/**',async r=>{
    if(!r.request().url().endsWith('/web'))return r.fulfill({headers,json:{listing:null}});
    assert.equal(r.request().postDataJSON().rank,false);
+   if(down)return r.fulfill({headers,status:503,json:{error:'sources_offline',providers:{Parallel:'provider_error'}}});
    const row={title:'FORMA Adventure Low motorcycle boots',brand:'Forma',model:'Adventure Low',sourceUrl:'https://example.org/product'};
    return r.fulfill({headers,json:{candidates:[row],examined:1}});
  });
@@ -44,6 +45,12 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  mode='ready';await p.reload();await p.locator('#cases button').first().click();
  await p.getByText('Без оценки',{exact:true}).waitFor();assert.equal(calls,8);
  assert.ok(!(await p.textContent('#score')).includes('0/0'));
+ down=true;quota=false;await p.reload();await p.locator('#cases button').first().click();
+ await p.getByText('Без оценки',{exact:true}).waitFor();assert.equal(calls,9);await check();
+ down=false;await p.getByRole('button',{name:/Повторить веб-поиск/}).click();await p.getByText(/Обычный поиск —/).waitFor();
+ assert.equal(calls,9);assert.equal(await p.locator('article').count(),1);assert.match(await p.textContent('#score'),/Проверено 1\/10/);
+ await p.getByRole('link',{name:/Проверить только веб-поиск/}).click();
+ await p.locator('#cases button').first().click();await p.getByText('Без Gemini.',{exact:true}).waitFor();assert.equal(calls,9);
  assert.deepEqual(errors,[]);console.log('controls, quota, region, scoring',errors);
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
