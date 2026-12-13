@@ -296,7 +296,8 @@ test('На главной есть поиск, четыре примера и с
   assert.ok(home.indexOf(block) < home.indexOf('id="praktika"'));
   assert.match(block, /<input id="query" type="search"/);
   const version = home.match(/src="search\.js\?v=school-(\d+)"/)[1];
-  assert.ok(block.includes('href="search.html?v=' + version + '"'), 'Видеотека должна обновляться вместе с поиском');
+  assert.match(block, /href="search\.html"/);
+  assert.ok(block.includes('data-catalog-version="' + version + '"'), 'Видеотека должна обновляться вместе с поиском');
   // The privacy disclosure lives on the homepage, the eight lesson panels
   // still have a single source in search.html.
   assert.deepEqual(block.match(/<details\b[^>]*>/g), ['<details class="search-help">']);

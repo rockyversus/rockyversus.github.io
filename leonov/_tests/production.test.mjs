@@ -114,3 +114,53 @@ test('Для каждой из восьми тем доступны прямые
   assert.deepEqual(local.topicVideos(local.chooseTopics('купить шлем',topics)),[]);
   assert.deepEqual(local.topicVideos([{videoIds:[13,13,1495]},{videoIds:[924,81]}]),[13,1495,924]);
 });
+
+test('При задержке модуля срабатывает локальный поиск, а следующий запрос может получить модуль', async()=>{
+  let finish;
+  const pending = new Promise(resolve=>{finish=resolve});
+  assert.equal(await local.waitForModel(pending, 12),null);
+  const service = {};
+  finish(service);
+  assert.equal(await local.waitForModel(pending, 12),service);
+});
+
+test('Загрузка каталога ограничена по времени, версия есть только у фонового запроса',async()=>{
+  const clean='https://rockyversus.github.io/leonov/search.html';
+  const link={href:clean,dataset:{catalogVersion:'10'}};
+  const blocked=(url,opts)=>new Promise((_,reject)=>{
+    assert.equal(url.href,clean+'?v=10');
+    assert.equal(opts.mode,'same-origin');
+    opts.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true});
+  });
+  await assert.rejects(local.loadCatalog(link,12,blocked),/aborted/);
+  assert.equal(link.href,clean);
+  assert.equal(await local.loadCatalog(link,50,async()=>new Response('loaded')),'loaded');
+  await assert.rejects(local.loadCatalog(link,50,async()=>new Response(null,{status:503})),/unavailable/);
+});
+
+test('Похожие материалы не выдаются за точные совпадения',()=>{
+  assert.equal(local.resultTitle(3,true),'По теме · 3 видео');
+  assert.equal(local.resultTitle(3),'Нашли 3 видео');
+  assert.equal(local.resultTitle(0,true),'Совпадений нет');
+});
+
+test('Поломка или расход топлива не превращаются в урок из-за упоминания места',()=>{
+  const topics=['yard','city','slow','lean','stop','line','start','country'].map(id=>({id,text:id}));
+  for(const q of ['На первом перекрёстке заглох','Еду в пробке, глохнет мотор','Мотоцикл не заводится во дворе',
+     'В пробке включается вентилятор','Какой расход в городе?','Не работает сцепление в пробке']){
+    assert.deepEqual(local.localPicks(q),[],q);
+    assert.deepEqual(local.chooseTopics(q,topics),[],q);
+  }
+  assert.equal(local.chooseTopics('Как повернуть на перекрёстке?',topics)[0].id,'city');
+  assert.deepEqual(local.localPicks('В пробке ставлю ногу'),[13,1495]);
+});
+
+test('В полном вопросе учитывается манёвр, в коротком можно указать одно место',()=>{
+  const topics=['yard','city','slow','lean','stop','line','start','country'].map(id=>({id,text:id}));
+  for(const [place,id] of [['во дворе','yard'],['парковка','yard'],['пробка','slow'],['на перекрёстке','city'],['у светофора','slow']]) {
+    assert.equal(local.chooseTopics(place,topics)[0].id,id,place);
+  }
+  for(const q of ['Как смазать цепь во дворе?', 'Как одеваться в городе?', 'Как накачать колесо на парковке?', 'Как тронуться на горке у светофора?']){
+    assert.deepEqual(local.chooseTopics(q,topics),[],q);
+  }
+});
