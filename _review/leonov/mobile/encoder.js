@@ -88,8 +88,8 @@ async function start(){
   const engine=self.ort;
   engine.env.wasm.numThreads=1;
   engine.env.wasm.proxy=false;
-  engine.env.wasm.wasmPaths={mjs:moduleUrl,wasm:binaryUrl,'ort-wasm-simd-threaded.mjs':moduleUrl,'ort-wasm-simd-threaded.wasm':binaryUrl};
-  engine.env.wasm.wasmBinary=wasm;
+  // locateFile must get an absolute URL when the runtime is itself loaded from a blob.
+  engine.env.wasm.wasmPaths={mjs:moduleUrl,wasm:binaryUrl};
   ortSession=await engine.InferenceSession.create(model,{executionProviders:['wasm']});
   for(const x of [u,moduleUrl,binaryUrl])URL.revokeObjectURL(x);
   return {fetchedBytes,warmBytes,stored,initMs:Math.round(performance.now()-ready)};
