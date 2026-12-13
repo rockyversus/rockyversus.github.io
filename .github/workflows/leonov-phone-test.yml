@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         target: [Chrome, Android, WebKit]
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.target == 'WebKit' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
