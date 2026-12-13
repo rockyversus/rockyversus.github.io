@@ -1,11 +1,8 @@
 name: Leonov public video index
 on:
   schedule:
-    - cron: '27 4,16 * * *'
+    - cron: '27 4 * * 0'  # Sunday, 07:27 Moscow time
   workflow_dispatch:
-  push:
-    branches: [main, leonov-video-index]
-    paths: ['_review/leonov/*.py', '.github/workflows/leonov-index.yml', 'leonov/guide.json', 'leonov/skills.json', 'leonov/speech.json']
 permissions:
   contents: write
 concurrency:
@@ -29,9 +26,7 @@ jobs:
           set -eu
           git fetch --depth=1 origin refs/heads/leonov-video-index
           git worktree add --detach ../latest FETCH_HEAD
-          mode=''
-          if { [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$(date -u +%u)" = "7" ] && [ "$(date -u +%H)" -lt 12 ]; } || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then mode=--full; fi
-          python3 _review/leonov/refresh.py ../latest/leonov/videos.json $mode
+          python3 _review/leonov/refresh.py ../latest/leonov/videos.json --full
           if [ -f leonov/speech.json ]; then
             python3 - <<'PY'
           import json,pathlib
