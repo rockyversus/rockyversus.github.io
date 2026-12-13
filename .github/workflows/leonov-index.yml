@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, leonov-video-index]
-    paths: ['_review/leonov/refresh.py', '.github/workflows/leonov-index.yml']
+    paths: ['_review/leonov/*.py', '.github/workflows/leonov-index.yml', 'leonov/guide.json', 'leonov/skills.json']
 permissions:
   contents: write
 concurrency:
@@ -15,20 +15,50 @@ jobs:
   update:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/leonov-video-index'
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Update only the separate public index branch
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Read and validate public video metadata
+        id: collect
         run: |
           set -eu
           git fetch --depth=1 origin refs/heads/leonov-video-index
           git worktree add --detach ../latest FETCH_HEAD
-          dest=../latest/leonov/videos.json
           mode=''
           if [ "$(date -u +%u-%H)" = "7-04" ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then mode=--full; fi
-          python3 _review/leonov/refresh.py "$dest" $mode
+          python3 _review/leonov/refresh.py ../latest/leonov/videos.json $mode
+          echo "count=$(python3 _review/leonov/encode.py ../latest/leonov --check)" >> "$GITHUB_OUTPUT"
+      - name: Compute Qwen embeddings for new or edited captions
+        if: steps.collect.outputs.count != '0'
+        id: encode
+        continue-on-error: true
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DOWNLOAD_TIMEOUT: '150'
+        run: |
+          set -eu
+          python3 -m venv /tmp/leonov
+          source /tmp/leonov/bin/activate
+          pip -q install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          pip -q install 'transformers==4.57.3' 'numpy==2.2.6'
+          python3 _review/leonov/encode.py ../latest/leonov
+      - name: Update only the separate public index branch
+        env:
+          INDEX_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
           cd ../latest
           git add -- leonov/videos.json
+          if [ -f leonov/latent.json ]; then git add -- leonov/latent.json; fi
           git diff --cached --quiet && exit 0
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update public riding school video index' -- leonov/videos.json
-          git push origin HEAD:refs/heads/leonov-video-index
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update public riding school video index'
+          git -c credential.helper='!f() { echo username=x-access-token; echo "password=$INDEX_TOKEN"; }; f' push origin HEAD:refs/heads/leonov-video-index
+      - name: Report a missing semantic update after saving available videos
+        if: steps.encode.outcome == 'failure'
+        run: exit 1
