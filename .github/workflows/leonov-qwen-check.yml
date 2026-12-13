@@ -13,7 +13,9 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Verify real browser requests to hosted Qwen against the fixed test questions
+      - name: Check opt-in form, real cross-site Qwen inference and blocked-network fallback
         run: |
           npm install --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.51.1
-          node _review/leonov/remote/online.cjs
+          python3 _review/leonov/remote/assemble.py
+          git hash-object leonov-qwen-test.html
+          node _review/leonov/remote/check.cjs
