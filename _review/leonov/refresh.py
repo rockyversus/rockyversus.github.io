@@ -48,7 +48,7 @@ class Feed(HTMLParser):
             m=POST.fullmatch(a.get("data-post",""))
             if not m: raise ValueError("Unexpected channel")
             self.post=int(m[1])
-            self.posts[self.post]={'ids':[], 'text':[], 'day':'', 'times':[]}
+            self.posts[self.post]={'media':[], 'ids':[], 'text':[], 'day':'', 'times':[]}
             self.level = self.textlevel = 0
         if not self.post: return
         p=self.posts[self.post]
@@ -59,6 +59,8 @@ class Feed(HTMLParser):
         if 'tgme_widget_message_video_player' in classes or 'tgme_widget_message_roundvideo_player' in classes:
             match=VIDEO.fullmatch(a.get('href',''))
             p['ids'].append(int(match[1]) if match else self.post)
+        if tag=='video' and a.get('src') and a['src'] not in p['media']:
+            p['media'].append(a['src'])
         if tag=='time':
             if a.get('datetime'): p['day']=dt.datetime.fromisoformat(a['datetime'].replace('Z','+00:00')).astimezone(dt.timezone(dt.timedelta(hours=3))).date().isoformat()
             self.in_duration='message_video_duration' in classes
