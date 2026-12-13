@@ -49,7 +49,7 @@ export function readRank(raw, count) {
   });
 }
 
-export async function schoolSearch(params, env, model, send) {
+export async function schoolSearch(params, env, model, send, record) {
   const query = typeof params?.query === 'string' ? params.query.trim() : '';
   if (Object.keys(params || {}).length !== 1 || query.length < 3 ||
       query.length > 200 || /[\x00-\x1f\x7f@]|https?:|www\.|(?:[a-z0-9-]+\.)+[a-z]{2,}\b|(?:\d[ ()+.-]*){7,}/i.test(query))
@@ -59,8 +59,14 @@ export async function schoolSearch(params, env, model, send) {
     const gate=env.QUOTA.get(env.QUOTA.idFromName('all-clients'));
     const grant=await gate.fetch('https://quota.internal/school',{method:'POST'});
     if (!grant.ok) return send({error:'quota_unavailable'},503);
-    if (!(await grant.json()).allowed) return send({error:'daily_limit'},429);
+    const decision=await grant.json();
+    if (!decision.allowed) {
+      record("denied");
+      return send({error:'daily_limit'},429);
+    }
+    if (decision.full) record("full");
   } catch {return send({error:'quota_unavailable'},503);}
+  record("call");
   let response;
   try {
     response = await env.AI.run(model,{

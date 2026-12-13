@@ -11,7 +11,7 @@ const DAILY = new Map([
   ["/claim", {prefix:"requests:", limit:LIMIT}],
   ["/web", {prefix:"web:", limit:40}],
   ["/photos", {prefix:"photos:", limit:120}],
-  ["/school", {prefix:"school:", limit:10}]
+  ["/school", {prefix:"school:", limit:50}]
 ]);
 const AI_MAX_TOKENS = 512;
 
@@ -62,21 +62,39 @@ export class DailyQuota {
   constructor(state){this.state=state}
   async fetch(request) {
     const path=new URL(request.url).pathname;
+    // Internal only. Cloudflare counts invocations by object name, without
+    // storing a second ledger or exposing a public statistics endpoint.
+    if(path==="/event" && request.method==="POST")return new Response(null,{status:204});
     const budget=DAILY.get(path);
     if(!budget||request.method!=="POST")return new Response("Not found",{status:404});
     const day=new Date().toISOString().slice(0,10);
-    const allowed=await this.state.storage.transaction(async tx=>{
+    const grant=await this.state.storage.transaction(async tx=>{
       const key=budget.prefix+day;
       const used=Number(await tx.get(key)||0);
-      if(used>=budget.limit)return false;
+      if(used>=budget.limit)return {allowed:false};
       await tx.put(key,used+1);
-      return true;
+      return path==="/school" && used+1===budget.limit
+        ? {allowed:true,full:true} : {allowed:true};
     });
-    return new Response(JSON.stringify({allowed}),{headers:{"Content-Type":"application/json"}});
+    return Response.json(grant);
   }
 }
+
+// The only event labels are constants in schoolSearch. A failed meter
+// must never retry a search, take another slot or break the student's response.
+function schoolEvent(env,ctx,event) {
+  if(!ctx?.waitUntil)return;
+  const record=async()=>{
+    const meter=env.QUOTA.get(env.QUOTA.idFromName("leonov-qwen-"+event));
+    const res=await meter.fetch("https://quota.internal/event",{method:"POST"});
+    if(!res.ok)throw Error("meter");
+  };
+  try {
+    ctx.waitUntil(record().catch(()=>console.warn("School meter unavailable")));
+  } catch { /* Analytics are best-effort. */ }
+}
 export default {
-  async fetch(request,env) {
+  async fetch(request,env,ctx) {
     const origin=request.headers.get("Origin")||"";
     const path=new URL(request.url).pathname;
     if(request.method==="OPTIONS")return origin===ORIGIN
@@ -93,7 +111,10 @@ export default {
       return reply({error:"json_required"},415,origin);
     const body=await request.text();if(body.length>2048)return reply({error:"too_large"},413,origin);
     let params;try{params=JSON.parse(body)}catch{return reply({error:"invalid_json"},400,origin)}
-    if(path==="/leonov") return schoolSearch(params,env,MODEL,(payload,status=200)=>reply(payload,status,origin));
+    if(path==="/leonov") return schoolSearch(params,env,MODEL,(payload,status=200)=>{
+      if(status>=500)schoolEvent(env,ctx,"error");
+      return reply(payload,status,origin);
+    },event=>schoolEvent(env,ctx,event));
     if(path==="/photos"){
       try{
         const gate=env.QUOTA.get(env.QUOTA.idFromName("all-clients"));
