@@ -22,7 +22,9 @@ jobs:
           npm install --ignore-scripts --no-fund --no-audit --no-save playwright-core@1.51.1 ws@8.18.3
           python3 _review/leonov/mobile/build.py ui
       - if: matrix.target == 'Chrome'
-        run: node _review/leonov/mobile/run.cjs ui
+        run: |
+          node _review/leonov/mobile/run.cjs ui
+          node _review/leonov/mobile/public.cjs
       - if: matrix.target == 'WebKit'
         run: |
           npx playwright-core install --with-deps webkit

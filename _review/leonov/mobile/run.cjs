@@ -59,6 +59,12 @@ async function main(){
  for(const second of [false,true]){
    warm=second;
    const page=await (android?androidTab:chromeTab)(url);
+   const check=ui?'typeof testUI === "function"':'typeof bench === "function"';
+   for(let attempt=0;attempt<120;attempt++){
+     if(await page.evaluate(check).catch(()=>false))break;
+     await nap(250);
+     if(attempt===119)throw Error('page readiness: '+await page.evaluate('document.readyState+" "+document.body?.innerText.slice(0,160)'));
+   }
    const result=await page.evaluate(ui?'testUI('+second+')':'bench('+second+')');
    console.log('RESULT: '+JSON.stringify(result.measurement));
    if(result.details&&!second){
