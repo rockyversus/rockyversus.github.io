@@ -13,5 +13,5 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Identify compatible models for search tests
-        run: python3 _review/leonov/remote/hub.py
+      - name: Confirm public Qwen endpoint and cross-origin support with one synthetic question
+        run: python3 _review/leonov/remote/contract.py
