@@ -1,0 +1,96 @@
+name: Leonov public video index
+on:
+  schedule:
+    - cron: '27 4,16 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, leonov-video-index]
+    paths: ['_review/leonov/*.py', '.github/workflows/leonov-index.yml', 'leonov/guide.json', 'leonov/skills.json', 'leonov/speech.json']
+permissions:
+  contents: write
+concurrency:
+  group: leonov-video-index
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/leonov-video-index'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Read and validate public video metadata
+        id: collect
+        run: |
+          set -eu
+          git fetch --depth=1 origin refs/heads/leonov-video-index
+          git worktree add --detach ../latest FETCH_HEAD
+          mode=''
+          if { [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$(date -u +%u)" = "7" ] && [ "$(date -u +%H)" -lt 12 ]; } || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then mode=--full; fi
+          python3 _review/leonov/refresh.py ../latest/leonov/videos.json $mode
+          if [ -f leonov/speech.json ]; then
+            python3 - <<'PY'
+          import json,pathlib
+          cache=pathlib.Path('../latest/leonov/speech.json')
+          local=json.loads(pathlib.Path('leonov/speech.json').read_text())
+          if cache.exists(): local.update(json.loads(cache.read_text()))
+          cache.write_text(json.dumps(local,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n')
+          PY
+          fi
+          echo "audio=$(python3 _review/leonov/speech.py ../latest/leonov --check)" >> "$GITHUB_OUTPUT"
+      - name: Extract riding topics for new uncaptioned videos
+        if: steps.collect.outputs.audio != '0'
+        id: speech
+        continue-on-error: true
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DOWNLOAD_TIMEOUT: '150'
+        run: |
+          python3 -m venv /tmp/speech
+          source /tmp/speech/bin/activate
+          pip -q install faster-whisper==1.2.1 'huggingface-hub==0.36.0'
+          python3 _review/leonov/speech.py ../latest/leonov --incremental
+      - name: Check the embedding cache
+        id: changes
+        run: echo "count=$(python3 _review/leonov/encode.py ../latest/leonov --check)" >> "$GITHUB_OUTPUT"
+      - name: Compute Qwen embeddings for new or edited captions
+        if: steps.changes.outputs.count != '0'
+        id: encode
+        continue-on-error: true
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DOWNLOAD_TIMEOUT: '150'
+        run: |
+          set -eu
+          python3 -m venv /tmp/leonov
+          source /tmp/leonov/bin/activate
+          pip -q install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          pip -q install 'transformers==4.57.3' 'numpy==2.2.6'
+          python3 _review/leonov/encode.py ../latest/leonov
+      - name: Update only the separate public index branch
+        env:
+          INDEX_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd ../latest
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('leonov')
+          obj={key:hashlib.sha256((root/(key+'.json')).read_bytes()).hexdigest() for key in ['videos','latent','speech'] if (root/(key+'.json')).exists()}
+          (root/'revision.json').write_text(json.dumps(obj)+'\n')
+          PY
+          git add -- leonov/videos.json leonov/revision.json
+          if [ -f leonov/speech.json ]; then git add -- leonov/speech.json; fi
+          if [ -f leonov/latent.json ]; then git add -- leonov/latent.json; fi
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update public riding school video index'
+          git -c credential.helper='!f() { echo username=x-access-token; echo "password=$INDEX_TOKEN"; }; f' push origin HEAD:refs/heads/leonov-video-index
+      - name: Report a missing semantic update after saving available videos
+        if: steps.encode.outcome == 'failure' || steps.speech.outcome == 'failure'
+        run: exit 1

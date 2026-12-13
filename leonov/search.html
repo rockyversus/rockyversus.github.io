@@ -10,8 +10,9 @@
   <meta name="description" content="Подберите видео Фёдора Леонова по ситуации на дороге. Повороты, развороты в тесном дворе и равновесие в пробке.">
   <link rel="icon" href="assets/logo.webp" type="image/webp">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="search.css?v=school-9">
-  <script src="search.js?v=school-10" defer></script>
+  <link rel="stylesheet" href="search.css?v=school-11">
+  <script src="archive.js?v=school-11" defer></script>
+  <script src="search.js?v=school-11" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
@@ -31,7 +32,7 @@
   <section aria-labelledby="question">
     <p class="over">Видеотека Фёдора Леонова</p>
     <h1 id="question">Что хотите <em>отработать?</em></h1>
-    <p class="library-intro">Опишите ситуацию своими словами. В подборке 24 публикации из Telegram-канала школы.</p>
+    <p class="library-intro">Опишите ситуацию своими словами. Ищите по теме, упражнению или названию мотоцикла.</p>
     <div id="controls" hidden>
       <form role="search">
         <input id="query" type="search" autocomplete="off" maxlength="200" enterkeyhint="search"
@@ -39,11 +40,12 @@
         <button type="button" id="reset" aria-label="Очистить запрос" hidden>×</button>
         <button type="submit" id="find" aria-describedby="search-privacy"><span aria-hidden="true"></span>Найти видео</button>
       </form>
-      <p id="search-privacy">Не указывайте личные данные.</p>
+      <p id="search-privacy">Вопрос остаётся на вашем устройстве.</p>
+      <div class="archive-nav"><button type="button" id="browse" hidden>Свежие видео</button><span id="coverage" aria-live="polite">Загружаем архив…</span></div>
       <details class="search-help">
         <summary>Как работает поиск</summary>
-        <p>Пока вы печатаете или выбираете готовый пример, вопрос остаётся на вашем устройстве.</p>
-        <p>Если нажать «Найти видео» или Enter, сайт может передать текст вопроса модели Qwen через Cloudflare. Она выбирает до трёх роликов из видеотеки школы. Если модель недоступна, поиск по темам продолжает работать.</p>
+        <p>Поиск сравнивает ваши слова с названиями, подписями и темами уроков. При обновлении архива Qwen находит смысловые связи между материалами.</p>
+        <p>Можно ввести номер поста, месяц (2026-11) или дату (2026-12-11). Ролики без описания доступны по дате и номеру. В альбоме может быть несколько видео. Отдельно отмечены материалы из указателя школы.</p>
       </details>
       <div class="examples" role="group" aria-label="Примеры запросов">
         <button>Повороты</button>
@@ -62,7 +64,7 @@
       <h2 id="results-title" aria-live="polite">Все темы</h2>
       <button type="button" id="all" hidden>Все темы</button>
     </div>
-    <p class="empty" hidden>По этому запросу в подборке пока ничего нет. Выберите тему ниже или откройте <a href="https://t.me/F_L_R_S_80/1611" target="_blank" rel="noopener noreferrer">указатель Фёдора</a>.</p>
+    <p class="empty" hidden>Попробуйте назвать упражнение или описать ситуацию другими словами. Выберите тему ниже или откройте <a href="https://t.me/F_L_R_S_80/1611" target="_blank" rel="noopener noreferrer">указатель Фёдора</a>.</p>
     <details id="start">
       <summary>Первые повороты</summary>
       <p>Сравните первую попытку ученика на площадке с тем, как выглядит этот манёвр на московской улице.</p>

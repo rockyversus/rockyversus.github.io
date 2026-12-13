@@ -7,7 +7,7 @@ import {lessons} from '../../motorpg-qwen-spike/worker/src/leonov.js';
 
 const allowed = new Set(Object.keys(lessons).map(Number));
 const success = ids => Response.json({mode:'leonov',ids});
-test('Одна форма на обеих страницах, предупреждение о передаче, без имени поля в URL',()=>{
+test('Одна форма на обеих страницах, поиск остаётся на устройстве',()=>{
   for (const name of ['index','search']) {
     const html=readFileSync(new URL('../'+name+'.html',import.meta.url),'utf8');
     const form=html.match(/<form[\s\S]*?<\/form>/)[0];
@@ -17,11 +17,14 @@ test('Одна форма на обеих страницах, предупреж
     const help=html.match(/<details class="search-help">[\s\S]*?<\/details>/)?.[0];
     assert.ok(help, name);
     assert.match(help,/<summary>Как работает поиск<\/summary>/);
-    assert.match(help,/Найти видео» или Enter[^<]*Qwen через Cloudflare/);
+    assert.match(help,/Qwen/);
+    assert.match(html,/archive.js/);
+    assert.doesNotMatch(readFileSync(new URL('../search.js',import.meta.url),'utf8'),/import\(['"]\.\/qwen|workers\.dev|\.lookup\(/);
     const visible=html.replace(help,'');
-    assert.match(visible,/id="search-privacy">Не указывайте личные данные\./);
+    assert.match(visible,/id="search-privacy">Вопрос остаётся на вашем устройстве\./);
     assert.doesNotMatch(visible,/Qwen|Cloudflare/);
-    assert.equal(Number(visible.match(/(\d+) публикаци[йи] .*?Telegram-канал/)?.[1]), allowed.size);
+    assert.match(visible,/id="coverage"/);
+    assert.match(visible,/id="browse"/);
   }
 });
 test('В ответах нет внешних адресов, повторов или постов за пределами видеотеки',async()=>{

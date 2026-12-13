@@ -4,7 +4,7 @@
 const rules = {
   yard: /развор|разверн|дворик|тесн.{1,6}двор|узк.{1,6}двор|^двор$|бордюр|мало места|не хватает места|тесно|в тесн|ограниченн.{0,12}пространств|узк.{1,5}улиц|пятач|в один прием|180|u turn/,
   stop: /тормоз|тормож|останов|оттормаж|стоп в повороте/,
-  slow: /между ?ряд|между машин|перестро|смен.{1,6}ряд|из ряда|в другой ряд|равновес|баланс|прополз|ползти|ползу|став.{1,7}ног|выстав.{1,9}ног|опуска.{1,6}ног|отталкива.{1,9}ног|подножк|шагом|пешехо|слоу|slow ride|ног.{1,4}на (земл|асфальт)|узк.{1,4}коридор/,
+  slow: /сбав.{1,10}ход.{0,25}вилять|между ?ряд|между машин|перестро|смен.{1,6}ряд|из ряда|в другой ряд|равновес|баланс|прополз|ползти|ползу|став.{1,7}ног|выстав.{1,9}ног|опуска.{1,6}ног|отталкива.{1,9}ног|подножк|шагом|пешехо|слоу|slow ride|ног.{1,4}на (земл|асфальт)|узк.{1,4}коридор/,
   line: /траектор|широк|вынос|несет|сносит|встречк|встречн|вылет|впис|радиус|восьмер|апекс|паттерн [бвb]|[бвb] паттерн|(^| )дуг[еу]( |$)|соседн.{1,5}полос|^8$/,
   lean: /наклон|завал|закладыв|(заложить|положить|класть) (мот|байк)|боюсь лечь|корпус|положени[ея] тела|с телом|свешив|контр ?рул|саморул|lean out|(^| )крен/,
   country: /загород|шоссе|трасс|лесн|в лесу|(закрыт|слеп).{1,6}(поворот|вираж)|серпантин|шпильк|домба|в горах|горн.{1,4}дорог|не ви(жу|дно|ден).{0,12}(выход|дорог)|подмосков/,
@@ -147,14 +147,114 @@ function setupSearch(results, home = false) {
   picks.className = 'suggested';
   results.querySelector('.topline').after(note,picks);
   heading.tabIndex = -1;
-  let turn = 0;
-  let selected = [];
-  let service;
-  const ready = import('./qwen.js?v=school-6').then(module => {
-    service = {canSend:module.canSend, lookup:module.createLookup(clips)};
-    return service;
-  }).catch(() => null);
 
+  let selected = [];
+  const browse=byId('browse');
+  const coverage=byId('coverage');
+  let index, mode='topics', matches=[], shown=0, timer;
+  const more=document.createElement('button');
+  more.className='more-video';
+  more.type='button';
+  more.hidden=true;
+  const back=document.createElement('button');
+  back.type='button';
+  back.className='archive-back';
+  back.hidden=true;
+  back.textContent='← К результатам';
+  let previous=null;
+  picks.before(back);
+  picks.after(more);
+  function status(){
+    const number=n=>n.toLocaleString('ru-RU');
+    coverage.textContent=number(index.data.videos)+' видео · '+number(index.archive.length)+' '+plural(index.archive.length,'публикация','публикации','публикаций');
+    browse.hidden=false;
+  }
+  function plural(n,a,b,c){return n%100>=11&&n%100<=14?c:n%10===1?a:[2,3,4].includes(n%10)?b:c;}
+  function card(item) {
+    const row=document.createElement('li'),a=document.createElement('a'),span=document.createElement('span'),small=document.createElement('small');
+    const id=Number(normalize(input.value))||0;
+    const target=item.ids.includes(id)?id:item.guideId;
+    a.href='https://t.me/F_L_R_S_80/'+target+(item.ids.length>1&&item.ids.includes(target)&&target!==item.id?'?single':'');
+    a.target='_blank';a.rel='noopener noreferrer';
+    let meta=[];
+    if(item.day){
+      meta.push(item.day.split('-').reverse().join('.'));
+      if(item.ids.length>1)meta.push(item.ids.length+' видео');
+      else if(item.durations[0])meta.push(item.durations[0]);
+      else meta.push('Видеосообщение');
+    } else meta.push('Из указателя школы');
+    if(item.restriction)meta.push('Доступ по условиям автора');
+    if(item.auto)meta.push('Темы из речи · автоматически');
+    small.textContent=meta.join(' · ');
+    span.append(small,document.createTextNode(item.label));
+    a.append(span);row.append(a);
+    if(item.vec&&item.primary&&!item.restriction&&mode!=='similar'){
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.className='related-video';
+      btn.textContent='Похожие';
+      btn.setAttribute('aria-label','Похожие видео · '+item.label);
+      btn.onclick=()=>{
+        previous={mode,matches,shown,scroll:window.scrollY};
+        display(index.similar(item.id),'similar',true);
+        note.textContent='По ролику «'+item.label+'»';
+      };
+      row.append(btn);
+    }
+    return row;
+  }
+  function append(count){
+    const start=shown;
+    const batch=matches.slice(shown,shown+count);
+    picks.append(...batch.map(card));
+    shown+=batch.length;
+    more.hidden=shown>=matches.length;
+    more.textContent='Показать ещё ('+(matches.length-shown)+')';
+    if(start)picks.children[start]?.querySelector('a')?.focus({preventScroll:true});
+  }
+  more.onclick=()=>append(9);
+  back.onclick=()=>{
+    const old=previous;
+    if(!old)return;
+    display(old.matches,old.mode,false,old.shown);
+    window.scrollTo({top:old.scroll,behavior:'instant'});
+    heading.focus({preventScroll:true});
+  };
+  function display(rows,kind,move=false,count=kind==='recent'?9:3){
+    clearTimeout(timer);
+
+    mode=kind;
+    if(kind!=='similar')previous=null;
+    back.hidden=kind!=='similar';
+    results.hidden=false;
+    all.hidden=false;
+    empty.hidden=!!rows.length;
+    reset.hidden=!input.value;
+    matches=rows;
+    shown=0;
+    picks.replaceChildren();
+    note.textContent='';
+    back.after(note);
+    for (const topic of topics){topic.panel.hidden=true;topic.panel.open=false;}
+    for(const button of examples)button.setAttribute('aria-pressed',String(kind==='query'&&normalize(input.value)===normalize(button.textContent)));
+    heading.textContent=kind==='recent'?'Архив канала':kind==='similar'?'Похожие видео':rows.length?'Что посмотреть':'Совпадений нет';
+    if(kind==='recent')note.textContent='Сначала новые · по дате публикации';
+    append(count);
+    setPhase(move?'done':'editing');
+    if(move){reveal();keepListInView();}
+  }
+  browse.onclick=()=>{
+    leavePreset();input.value='';display(index.archive,'recent',true);
+  };
+  if(typeof VideoArchive!=='undefined'){
+    VideoArchive.load(engine=>{
+      const first=!index;
+      index=engine;
+      status();
+      if(first && input.value.trim() && mode!=='recent')search(input.value,false);
+      else if(mode==='query'&&shown<=3&&input.value.trim())display(index.search(input.value),'query');
+    }).catch(()=>{if(!index)coverage.textContent='Архив недоступен. Открыты восемь тем.';});
+  } else coverage.textContent='Открыты восемь тем.';
   function setPhase(phase) {
     clearTimeout(finishTimer);
     const waiting = phase === 'waiting';
@@ -178,7 +278,9 @@ function setupSearch(results, home = false) {
   }
 
   function render(showAll = false) {
-    turn++;
+    clearTimeout(timer);
+    mode='topics';previous=null;more.hidden=back.hidden=true;
+
     setPhase('editing');
     picks.before(note);
     const value = normalize(input.value);
@@ -206,11 +308,6 @@ function setupSearch(results, home = false) {
     if (!showAll && value) {
       const quick = localPicks(value);
       if (quick.length) showPicks(quick,'Подсказки');
-      else if (!selected.length && !otherSubjects.some(rule=>rule.test(value)) && service?.canSend(input.value)) {
-        heading.textContent = 'Поиск по описанию';
-        empty.hidden = true;
-        note.textContent = 'Нажмите «Найти видео», чтобы поискать по смыслу.';
-      }
     }
   }
 
@@ -270,72 +367,33 @@ function setupSearch(results, home = false) {
     }
   }
 
-  async function search(value, submit = false) {
-    if (find.disabled && submit) return;
-    const q = value.trim();
-    const normalized = normalize(q);
-    if (!normalized) {
-      input.focus();
-      input.setCustomValidity('Напишите, что хотите отработать.');
-      input.reportValidity();
-      input.setCustomValidity('');
+  function search(value,move=true) {
+    clearTimeout(timer);
+    const q=value.trim();
+    if(!normalize(q)){
+      if(move){
+        input.focus();
+        input.setCustomValidity('Напишите, что хотите отработать.');
+        input.reportValidity();
+        input.setCustomValidity('');
+      }
       return;
     }
-    input.value = q;
-    input.blur();
-    // Leave room for the actual video links on small screens.
-    controls.querySelector('.search-help')?.removeAttribute('open');
+    if(move){
+      input.value=q;
+      input.blur();
+      controls.querySelector('.search-help')?.removeAttribute('open');
+    }
+    if(index){
+      const hits=index.search(q);
+      display(hits,'query',move);
+      return;
+    }
     render(true);
-    const current = turn;
-    const preset = examples.some(b=>normalize(b.textContent)===normalized);
-    const quick = localPicks(q);
-    showPicks(quick.length ? quick : topicVideos(selected),'Подсказки');
-    // The model confused balancing with changing lanes. Keep the reviewed matches.
-    const local = !submit || preset || otherSubjects.some(rule=>rule.test(normalized))
-      || (specificSkill(normalized) && quick.length) || normalized === 'повороты';
-    if (local) {
-      finish();
-      reveal();
-      keepListInView();
-      return;
-    }
-
-    // Paint the pending state before either the module or the network is ready.
-    // The heading stays outside the busy list so screen readers can announce it.
-    setPhase('waiting');
-    heading.textContent = 'Ищем видео…';
-    empty.hidden = true;
-    const hasSuggestions = !!(selected.length || picks.childElementCount);
-    note.textContent = hasSuggestions
-      ? 'Пока идёт поиск, можно посмотреть подсказки по теме.'
-      : 'Подбираем ролики по вашему описанию. Это займёт несколько секунд.';
-    reveal();
-    const unavailable = 'Поиск по смыслу временно недоступен. Поиск по темам работает.';
-    const ai = service || await waitForModel(ready);
-    if (turn !== current) return;
-    function complete(message, related = false) {
-      finish(message, related);
-      if (document.activeElement === heading) keepListInView();
-    }
-    if (!ai) return complete(unavailable, true);
-    if (!ai.canSend(q)) {
-      return complete(q.length >= 3 ? 'Для поиска по смыслу уберите контакты и ссылки. Вопрос остался на устройстве.' : '', true);
-    }
-    let ids;
-    try {
-      ids = await ai.lookup(q);
-    } catch (error) {
-      if (turn !== current) return;
-      return complete(error.message === 'limit'
-        ? 'Лимит поиска по смыслу обновится в 03:00 по Москве. Поиск по темам работает.'
-        : unavailable, true);
-    }
-    if (turn !== current) return;
-    if (showPicks(ids)) {
-      complete('Видео подобраны с помощью ИИ.');
-    } else {
-      complete(hasSuggestions ? 'Точного совпадения нет. Попробуйте материалы по близкой теме.' : '', true);
-    }
+    const quick=localPicks(q);
+    showPicks(quick.length?quick:topicVideos(selected),'Подсказки');
+    finish('Из подборки школы',true);
+    if(move)reveal();
   }
 
   // Remove only a preset the visitor has left. Never write free text to the URL.
@@ -344,10 +402,17 @@ function setupSearch(results, home = false) {
       history.replaceState(history.state, '', location.pathname + location.search + (home ? '#video' : ''));
     }
   }
-  input.addEventListener('input',()=>{leavePreset(); render();});
+  input.addEventListener('input',()=>{
+    leavePreset();
+    clearTimeout(timer);
+    reset.hidden=!input.value;
+    if(!index||!normalize(input.value))return render();
+    setPhase('editing');
+    timer=setTimeout(()=>search(input.value,false),155);
+  });
   input.form.addEventListener('submit', event => {
     event.preventDefault();
-    search(input.value, true);
+    search(input.value);
   });
   function clearSearch() {
     leavePreset();
@@ -375,7 +440,8 @@ function setupSearch(results, home = false) {
     if (!home && examplesByHash[location.hash]) input.value = examplesByHash[location.hash];
     else if (!home && !location.hash) input.value = '';
     else if (!initial && location.hash !== '#qwen') return;
-    render();
+    if (index && input.value.trim()) search(input.value,false);
+    else render();
     if (home && location.hash === '#qwen') byId('video').scrollIntoView({block:'start'});
   }
   navigate(true);
@@ -396,7 +462,7 @@ async function loadCatalog(link, ms = 6000, transport = fetch) {
   }
 }
 
-// The standalone page is the single source for titles, descriptions and links.
+// The standalone page supplies the eight hand-picked topic panels and offline fallback.
 // This fetch only reads static HTML. Typing never sends a query to the server.
 async function loadHomeSearch(home) {
   const link = home.querySelector('.collection a');
