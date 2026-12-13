@@ -209,3 +209,23 @@ footer :focus-visible { outline-color: #f1c6a7; }
   .brand { font-size: .91rem; }
   .bar nav { gap: .4rem; }
 }
+
+/* Подборка из мотоблога */
+#topics{border-block:1px solid var(--rule);margin:0 0 2rem;color:var(--ink)}
+#topics summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.6rem;line-height:1.3;min-height:48px;padding:.75rem 0}
+#topics summary::-webkit-details-marker{display:none}
+#topics>summary{font:normal clamp(1.48rem,2vw,2rem)/1.2 var(--serif);min-height:65px}
+#topics>summary:after{content:'';height:.46rem;width:.46rem;border-right:2px solid;border-bottom:2px solid;transform:translateY(-.08rem) rotate(45deg);margin-left:auto;margin-right:.3rem}
+#topics[open]>summary:after{transform:translateY(.13rem) rotate(225deg)}
+#topics .topic-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,3vw,3rem)}
+#topics details{border-top:1px solid var(--rule)}
+#topics details summary:after{content:'+';margin-left:auto;color:var(--rust);font:normal 1.25rem/1 sans-serif}
+#topics details[open] summary:after{content:'−'}
+#topics summary:hover,#topics details[open] summary{color:var(--rust)}
+#topics summary:focus-visible,#topics a:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
+#topics article{border-left:3px solid var(--rust);background:#fffdf7;padding:1rem 1.2rem .6rem;margin-bottom:1rem}
+#topics h3{font:bold 1.32rem/1.18 var(--serif);margin-bottom:.45rem}
+#topics p{font-size:1rem;line-height:1.5;margin:0 0 .35rem;color:var(--copy)}
+#topics article a{color:var(--rust);display:flex;align-items:center;min-height:44px;padding:.5rem 0;line-height:1.4;text-decoration:underline;text-underline-offset:.18em}
+@media(max-width:950px){#topics .topic-columns{display:block}}
+#topics .guide-channel{display:inline-flex;align-items:center;min-height:48px;color:var(--rust);text-decoration:underline;text-underline-offset:.18em;border-top:1px solid var(--rule);width:100%}

@@ -1,5 +1,6 @@
 """Build the public catalog, motorcycle articles, RSS feed and sitemap."""
 import json
+import re
 from collections import defaultdict
 from datetime import datetime, timezone
 from email.utils import format_datetime
@@ -196,6 +197,59 @@ def channel_link(label):
           </a>'''
 
 
+def moto_guide(articles):
+    """Compile the selected stories. Telegram history is not fetched during the build."""
+    topics = json.loads((ROOT / "content/moto-guide.json").read_text(encoding="utf-8"))
+    if not topics:
+        return ""
+    available = {entry["url"]: entry["body"] for entry in articles}
+    seen_topics, seen_links, rows = set(), set(), []
+
+    for topic in topics:
+        key = topic["id"]
+        if not re.fullmatch(r"[a-z0-9-]+", key) or key in seen_topics or not topic["sources"]:
+            raise ValueError(f"Invalid or empty topic {key}")
+        seen_topics.add(key)
+        links = []
+        for source in topic["sources"]:
+            sid = source["id"]
+            if source["published"] is not True:
+                raise ValueError(f"Unpublished source {sid}")
+            if type(sid) is int and sid > 0:
+                href, kind = f"{MOTO_CHANNEL}/{sid}", "Telegram"
+            elif isinstance(sid, str) and re.fullmatch(r"[a-z0-9-]+", sid):
+                href, kind = f"/moto/{sid}/", "Статья"
+                body = f"content/moto/{sid}.html"
+                if available.get(href) != body or not (ROOT / body).read_text(encoding="utf-8").strip():
+                    raise ValueError(f"Missing article {sid}")
+            else:
+                raise ValueError(f"Invalid address for {sid}")
+            if href in seen_links or not source["label"].strip():
+                raise ValueError(f"Duplicate or unnamed source {sid}")
+            seen_links.add(href)
+            links.append(f'<a href="{escape(href)}">{kind} · {escape(source["label"])}</a>')
+        if any(not topic[field].strip() for field in ("short", "title", "desc")):
+            raise ValueError(f"Empty heading or description in {key}")
+        rows.append(
+            f'        <details id="topic-{key}"><summary>{escape(topic["short"])}</summary>'
+            f'<article><h3>{escape(topic["title"])}</h3><p>{escape(topic["desc"])}</p>'
+            f'{"".join(links)}</article></details>'
+        )
+    per_column = (len(rows) + 2) // 3
+    columns = "\n".join(
+        "      <div>\n" + "\n".join(rows[i:i+per_column]) + "\n      </div>"
+        for i in range(0, len(rows), per_column)
+    )
+    return f'''
+    <details id="topics">
+      <summary>Избранное по темам</summary>
+      <div class="topic-columns">
+{columns}
+      </div>
+      <a class="guide-channel" href="{MOTO_CHANNEL}">Все записи в Telegram</a>
+    </details>'''
+
+
 def moto_page(articles):
     cards = []
     for article in articles:
@@ -229,7 +283,7 @@ def moto_page(articles):
         title="Мото RPG | R&D — мотоблог Вадима Ступникова",
         description="Примерки и поездки на Triumph Speed Triple 1050R. Вадим Ступников о том, как ведёт себя мотоэкипировка за рулём.",
         path="/moto/", preview="/assets/moto-arai.webp", preview_alt="Шлем Arai и два распылителя для ухода за визором.",
-        content=intro + f'''
+        content=intro + moto_guide(articles) + f'''
     <section class="collection" aria-labelledby="rides-title">
       <h2 class="section-title" id="rides-title">Статьи</h2>
       <div class="issues">
