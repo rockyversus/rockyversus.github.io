@@ -24,3 +24,8 @@ body:has(dialog[open]){overflow:hidden}#lightbox{width:min(98vw,1040px);max-heig
 #optional .toggle input{flex:none}
 #privacy{margin:0 0 0 29px;max-width:540px}
 #state{overflow-wrap:anywhere}
+.image-search{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;margin:12px 0 4px}
+.image-search span{color:var(--muted);font-size:14px;overflow-wrap:anywhere;margin-right:6px}
+.image-search a{font-size:14px;min-height:44px;padding:9px 16px;color:#264336}
+#cards>.image-search{margin:0 0 3px}
+@media(max-width:510px){.image-search span{flex-basis:100%}.image-search a{flex:1;padding-inline:6px}}

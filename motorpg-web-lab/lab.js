@@ -1,5 +1,6 @@
 import {availability,searchBoots,messages,sourceStatus} from './search.mjs?v=5';
 import {key as canon,normalizeName} from './names.mjs?v=2';
+import {imageLinks,productName} from './images.mjs';
 const $=id=>document.getElementById(id);
 const base='https://motorpg-qwen-lookup.prius-842.workers.dev/';
 const bySlot={boots:'05',helmet:'01',jacket:'02',gloves:'03',pants:'04'};
@@ -12,6 +13,17 @@ function ext(url,text,cls=''){
   const u=new URL(url);
   if(u.protocol!=='https:'||u.username||u.password)throw Error('url');
   const a=el('a',text,cls);a.href=u.href;a.rel='noopener noreferrer nofollow';a.target='_blank';return a;
+}
+function findImages(name,slot,allModels=false){
+  const group=el('div','','image-search');
+  group.append(el('span',allModels?'Искать фото по марке '+name:'Искать фото'));
+  for(const {engine,query,url} of imageLinks(name,slot)){
+    const a=ext(url,engine+' ↗','btn');
+    a.title=query;
+    a.setAttribute('aria-label',engine+' Картинки · '+query);
+    group.append(a);
+  }
+  return group;
 }
 const extras=[
  ['helmet','Arai','Quantic','https://whyarai.co.uk/motorbike-range/quantic/'],['helmet','Arai','Tour-X5'],['helmet','SHOEI','XR-1100 Symmetry TC-5','https://sharp.dft.gov.uk/helmets/shoei-xr-1100/'],
@@ -187,7 +199,7 @@ async function backupFor(hint,signal){
   if(!listing?.photos?.some(photoOK)||!listing.url?.startsWith('https://'))return null;
   return {...hint,listing,stats:res.stats,sourceUrl:listing.url,corrected:true};
 }
-async function card(row,slot,id,signal){
+async function card(row,slot,id,signal,brandSearch){
   const name=row.brand&&row.model?titleOf(row):row.title;
   const node=el('article'),text=el('div','','copy'),head=el('h3',name),preview=el('div','','preview');
   const note=el('p','Ищем фотографии у продавцов…','wait');
@@ -218,7 +230,7 @@ async function card(row,slot,id,signal){
       if(entry){const links=el('div','','shots');links.append(el('span','У продавца'));entry.links.filter(photoOK).forEach((u,i)=>links.append(ext(u,(i+1)+' ↗')));text.append(links);log('Для этого товара есть прямые ссылки, проверенные вручную.')}
     }
     if(!row.typed)controls.append(action(row));else controls.append(btn('Ввести вручную',()=>manual(row)));
-    controls.append(ext('https://yandex.ru/images/search?'+new URLSearchParams({text:name+' motorcycle '+slot}),'Искать фото ↗','btn'));
+    if(!brandSearch)text.append(findImages(name,slot));
   }
   if(row.brand&&row.model&&(!row.typed||urls.length))controls.append(btn('Уточнить название',()=>manual(row),'plain'));
   text.append(controls);return Boolean(urls.length);
@@ -232,7 +244,7 @@ $('gemini').onchange=clear;
 $('slot').onchange=()=>{clear();$('query').value='';suggestions()};
 $('search').onsubmit=async e=>{
   e.preventDefault();clear();
-  const raw=$('query').value.trim(),q=normalizeName(raw),slot=$('slot').value,id=runId,samples=showSamples;
+  const raw=$('query').value.trim(),q=normalizeName(productName(raw)||raw),slot=$('slot').value,id=runId,samples=showSamples;
   showSamples=false;
   const ctrl=active=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),35000);
   $('results').hidden=false;$('trace').replaceChildren();$('audit').open=false;
@@ -274,18 +286,24 @@ $('search').onsubmit=async e=>{
       const parts=/^[a-z0-9.+’'!&() -]+$/i.test(q)?q.split(/\s+/):[];
       if(parts.length>=2&&/^[A-Za-z0-9]/.test(parts[0]))list=[{brand:parts[0],model:parts.slice(1).join(' '),typed:true}];
     }
-    if(!list.length){state.textContent=(reason+' Укажите марку и модель или выберите вариант из подборки.').trim();return}
+    // Do not narrow a brand-only query to the first suggestion from the catalog.
+    const brandSearch=!samples&&list.find(x=>x.brand&&canon(x.brand)===canon(q))?.brand;
+    if(brandSearch)$('cards').append(findImages(brandSearch,slot,true));
+    if(!list.length){
+      if(/^[a-z][a-z0-9.’'!&+-]{1,39}$/i.test(q))$('cards').append(findImages(q,slot));
+      state.textContent=(reason+' Укажите марку и модель или выберите вариант из подборки.').trim();return
+    }
     if(q!==raw&&!list.some(x=>x.corrected))reason=('Ищем «'+q+'». '+reason).trim();
     $('heading').textContent='Сверьте модель';state.textContent=reason||'Проверяем фотографии…';
     log('Для каждого источника указаны количество товаров, совпадений и снимков. Отдельный запрос к карточке отмечен стрелкой.');
     // Limit concurrent catalog traffic. Always render the first item before the next group.
     const queue=list.slice(0,3);
-    const work=queue.slice(0,2).map(x=>card(x,slot,id,ctrl.signal));
+    const work=queue.slice(0,2).map(x=>card(x,slot,id,ctrl.signal,brandSearch));
     if(!samples)$('results').scrollIntoView({block:'start'});
     if(queue.length===3){
       await Promise.race(work);
       if(id!==runId)return;
-      work.push(card(queue[2],slot,id,ctrl.signal));
+      work.push(card(queue[2],slot,id,ctrl.signal,brandSearch));
     }
     const ok=await Promise.all(work);
     if(id!==runId)return;

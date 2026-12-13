@@ -63,6 +63,32 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.locator('.shots a').first().waitFor();await wide();
  assert.equal(await p.locator('article img').count(),0);
  assert.equal(await p.locator('.shots a').count(),4);
+ const checkImages=async(slot,raw,ru,en)=>{
+   await p.selectOption('#slot',slot);await p.fill('#query',raw);await p.click('#find');
+   const links=p.locator('.image-search a');
+   await links.nth(1).waitFor();await p.locator('#find:enabled').waitFor();await wide();
+   const found=await links.evaluateAll(as=>as.map(a=>[a.hostname,new URL(a.href).searchParams.get('text')||new URL(a.href).searchParams.get('q'),a.target]));
+   assert.deepEqual(found,[['yandex.ru',ru,'_blank'],['www.google.com',en,'_blank']]);
+ };
+ for(const width of [320,360,390,430,768,1366]){
+   await p.setViewportSize({width,height:790});
+   await checkImages('pants','LS2','LS2 мото штаны','LS2 motorcycle pants');
+   await checkImages('pants','штаны эл эс два мп156 тревел','LS2 MP156 Travel мото штаны','LS2 MP156 Travel motorcycle pants');
+ }
+ // Exercise actual links in new tabs without sending the query to external sites.
+ await p.context().route(/^https:\/\/(?:www\.google\.com|yandex\.ru)\//,r=>r.fulfill({contentType:'text/html',body:'<title>Images</title>'}));
+ await checkImages('pants','ls2 мото штаны','LS2 мото штаны','LS2 motorcycle pants');
+ for(const [name,param,query] of [['Яндекс','text','LS2 мото штаны'],['Google','q','LS2 motorcycle pants']]){
+   const [tab]=await Promise.all([p.waitForEvent('popup'),p.getByRole('link',{name:new RegExp(name+' Картинки')}).click()]);
+   await tab.waitForLoadState();assert.equal(new URL(tab.url()).searchParams.get(param),query);await tab.close();
+ }
+ await checkImages('pants','LS2 MP153 Douglas','LS2 MP153 Douglas мото штаны','LS2 MP153 Douglas motorcycle pants');
+ await checkImages('helmet','арай квантик','Arai Quantic мотошлем','Arai Quantic motorcycle helmet');
+ await checkImages('jacket','ревит эклипс два','REV’IT! Eclipse 2 мотокуртка','REV’IT! Eclipse 2 motorcycle jacket');
+ await checkImages('gloves','файв эр эф икс один','FIVE RFX1 мотоперчатки','FIVE RFX1 motorcycle gloves');
+ await checkImages('boots','SULAITE B1','SULAITE B1 мотоботы','SULAITE B1 motorcycle boots');
+ await p.setViewportSize({width:320,height:677});
+ console.log('Localized image search, brand, model and all five slots OK');
  await p.locator('#manual').click();await p.fill('#brand','Test');await p.fill('#model','Specific Name');
  await p.locator('#confirm .primary').click();await p.getByRole('button',{name:'Надеть'}).waitFor();
  assert.ok((await p.locator('#panel').innerText()).includes('Test Specific Name'));
