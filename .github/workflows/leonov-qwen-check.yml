@@ -1,0 +1,17 @@
+name: Check on-demand Qwen search against the public Leonov catalogue
+on:
+  push:
+    branches: [leonov-qwen-benchmark]
+    paths: ['_review/leonov/remote/**', '.github/workflows/leonov-qwen-check.yml']
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Identify compatible models for search tests
+        run: python3 _review/leonov/remote/hub.py
