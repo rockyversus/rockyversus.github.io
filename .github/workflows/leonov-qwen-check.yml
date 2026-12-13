@@ -2,16 +2,38 @@ name: Check on-demand Qwen search against the public Leonov catalogue
 on:
   push:
     branches: [leonov-qwen-benchmark]
-    paths: ['_review/leonov/remote/**', '.github/workflows/leonov-qwen-check.yml']
+    paths: ['_review/leonov/remote/index.py', '.github/workflows/leonov-qwen-check.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   compatibility:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Confirm public Qwen endpoint and cross-origin support with one synthetic question
-        run: python3 _review/leonov/remote/contract.py
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Generate a reference index from the same materials as the phone experiment
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DOWNLOAD_TIMEOUT: '150'
+        run: |
+          set -eu
+          python3 -m venv /tmp/build-index
+          source /tmp/build-index/bin/activate
+          pip -q install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          pip -q install 'transformers==4.57.3' 'numpy==2.2.6'
+          python3 _review/leonov/remote/index.py
+      - name: Save only the vector fixtures in the testing branch
+        if: github.ref == 'refs/heads/leonov-qwen-benchmark'
+        env:
+          GHT: ${{ github.token }}
+        run: |
+          git add -- _review/leonov/remote/fixture
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Freeze the 998-entry Qwen test index and reference vectors'
+          git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GHT"; }; f' push origin HEAD:refs/heads/leonov-qwen-benchmark
