@@ -4,7 +4,7 @@ let warm=false,hits=[],blocked=[];
 const server=http.createServer((req,res)=>{
  const file=req.url.slice(1);
  res.setHeader('Cache-Control','no-store');
- if(file==='bench.html'||file==='phone.html'){res.setHeader('Content-Type','text/html; charset=UTF-8');return res.end(fs.readFileSync(file))}
+ if(file==='bench.html'||file==='phone.html'){res.setHeader('Content-Type','text/html; charset=UTF-8');return res.end(fs.readFileSync(file,'utf8').replace('</body>','<script>'+fs.readFileSync(__dirname+'/check-ui.js','utf8')+'</script></body>'))}
  if(!/^labdata\/[a-zA-Z0-9.\-]+$/.test(file)||!fs.existsSync(file)){res.writeHead(404);return res.end()}
  if(warm){blocked.push(file);res.writeHead(503);return res.end()}
  hits.push(file);const bytes=fs.statSync(file).size;
@@ -44,8 +44,9 @@ async function androidTab(url){
  },close:async()=>{ws.close();adb('shell','am','force-stop',pkg)}};
 }
 async function chromeTab(url){
- const {chromium}=require('playwright-core');
- const context=await chromium.launchPersistentContext('/tmp/leonov-browser',{executablePath:'/usr/bin/google-chrome',headless:true,viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const {chromium,webkit}=require('playwright-core');
+ const safari=process.argv.includes('webkit');
+ const context=await (safari?webkit:chromium).launchPersistentContext('/tmp/leonov-browser',{...(safari?{}:{executablePath:'/usr/bin/google-chrome'}),headless:true,viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  let page=context.pages()[0];
  page.on('pageerror',e=>console.error('FAIL:',e));
  page.on('console',l=>console.log('console',l.text().slice(0,330)));

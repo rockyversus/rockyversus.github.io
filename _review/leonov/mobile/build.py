@@ -18,4 +18,6 @@ def page(target,base,bench=False):
     else:js+=contents('ui.js')
     full=shell.replace('[[scripts]]','<script id="worker" type="text/plain">'+contents('encoder.js')+'</script><script>'+js+'</script>')
     Path(target).write_text(full)
-if __name__=='__main__':page('bench.html',"new URL('/labdata/',location.href).href",True)
+if __name__=='__main__':
+    if 'ui' in sys.argv:page('phone.html',"new URL('./labdata/',location.href).href")
+    else:page('bench.html',"new URL('/labdata/',location.href).href",True)

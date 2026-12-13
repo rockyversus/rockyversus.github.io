@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f7f5ef">
+<title>Поиск по видео Фёдора Леонова · Эксперимент</title>
+<style>
+:root{color-scheme:light;--paper:#f7f5ef;--ink:#252621;--red:#a63224;--gray:#64635b;--line:#d8d5ca;--green:#266448}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header,footer{width:min(100% - 36px,960px);margin-inline:auto}
+header,footer,.row,.actions,.examplebar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:22px 0 16px;border-bottom:1px solid var(--ink);font-size:14px}
+header b{letter-spacing:.11em;text-transform:uppercase;color:var(--red);font-size:12px;display:inline-flex;align-items:center;gap:8px}
+header b::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--red)}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+h1,h2,p{margin:0}
+h1{font:500 clamp(35px,5.4vw,57px)/1.06 Georgia,serif;letter-spacing:-.035em;margin:30px 0 10px;text-wrap:balance}
+h2{font-size:18px;letter-spacing:-.02em;line-height:1.3}
+p,.muted,small,footer{color:var(--gray)}
+p{max-width:75ch}
+form{margin-top:22px}
+button,textarea,select{color:inherit;font:inherit}
+textarea,select,button{border-radius:10px;border:1px solid var(--line);background:#fffefa}
+button,select,summary{cursor:pointer}
+button{padding:12px 18px;line-height:1.2;min-height:46px;font-weight:600}
+button:disabled{opacity:.65;cursor:wait}
+button:hover:not(:disabled),select:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid #327da7;outline-offset:3px}
+textarea{display:block;width:100%;padding:15px 16px;resize:vertical;font-size:18px;line-height:1.4;min-height:85px;border-color:#aea99d}
+.actions{margin-top:10px}
+#go{background:var(--ink);color:white;border:0;min-width:115px}
+select{width:100%;min-width:0;padding:10px 28px 10px 12px;text-overflow:ellipsis;min-height:46px}
+select:invalid{color:var(--gray)}
+#model{border:1px solid #d7cabe;background:#f2ebe1;border-radius:14px;padding:18px 20px;margin:20px 0 24px}
+#model.ready{background:#e7efe7;border-color:#bccfbe}
+#model p{font-size:14px;margin-top:5px}
+#install{background:var(--red);border:0;color:white;flex-shrink:0}
+#erase{background:none;color:var(--gray);border:0;font-size:14px;text-decoration:underline;text-underline-offset:4px;padding:4px}
+#progress{width:100%;accent-color:var(--red);height:8px}
+#timing{font-variant-numeric:tabular-nums;color:var(--green);font-size:14px}
+#question{overflow-wrap:anywhere;font:bold 21px/1.25 Georgia,serif;letter-spacing:0;margin:8px 0}
+#results{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,266px),1fr));margin-top:18px;align-items:start}
+.group{border-top:2px solid var(--ink);padding:12px 0}
+.group.nn{border-color:var(--red)}
+.group.mix{border-color:var(--green)}
+.group small{display:block;margin:5px 0 8px}
+.hit{display:grid;grid-template-columns:21px 1fr 16px;gap:7px;align-items:start;border-top:1px solid var(--line);text-decoration:none;padding:12px 0;font-size:15px;overflow-wrap:anywhere}
+.hit span{font-size:13px;font-variant-numeric:tabular-nums;color:var(--gray);padding-top:2px}
+.hit i{font-style:normal;color:var(--red)}
+.hit:hover{color:var(--red)}
+#note{font-size:14px}
+details{border-top:1px solid var(--line);padding:14px 0}
+details:first-of-type{margin-top:26px}
+details p{margin:8px 0;font-size:15px}
+summary{font-weight:600;min-height:30px}
+footer{padding:18px 0 30px;border-top:1px solid var(--ink);font-size:13px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:650px){
+header{padding:16px 0 12px;font-size:13px}
+header b{font-size:11px}h1{margin:20px 0 9px}
+p{font-size:15px}form{margin-top:16px}textarea{font-size:16px;padding:12px 13px;min-height:94px}
+#go{min-width:92px}.actions{gap:8px}#model{padding:15px;margin:16px 0 20px}.row{align-items:stretch;flex-direction:column}
+#results{gap:12px;grid-template-columns:1fr}.group{padding-bottom:4px}#question{font-size:19px}#erase{min-height:36px}
+}
+</style>
+</head>
+<body>
+<header><b>Эксперимент</b><a href="/leonov/search.html">Основной поиск ↗</a></header>
+<main>
+<h1>Поиск по видео Фёдора Леонова</h1>
+<p>Задайте вопрос своими словами. Сравните, какие ролики найдут обычный поиск и&nbsp;нейросеть на вашем устройстве.</p>
+<form id="search">
+<textarea aria-label="Вопрос о вождении мотоцикла" required id="q" maxlength="480" rows="2" placeholder="Что хотите найти?" enterkeyhint="search">Фазер катится на нейтрали. Получится ли на нём развернуться?</textarea>
+<div class="actions"><select aria-label="Подставить пример вопроса" id="samples" disabled><option value="">Примеры вопросов</option></select><button id="go" type="submit">Найти</button></div>
+</form>
+<section id="model" aria-label="Локальная нейросеть">
+<div class="row"><div><h2 id="title">Нейросеть ruBERT</h2><p id="status" role="status">Проверяем, сохранена ли модель в браузере…</p></div>
+<button id="install" disabled>Скачать · 42 МБ</button><button id="erase" hidden>Удалить модель</button></div>
+<progress id="progress" hidden></progress>
+</section>
+<noscript>Включите JavaScript, чтобы пользоваться поиском.</noscript>
+<div id="timing" aria-live="polite"></div>
+<h2 id="question"></h2>
+<div id="results" aria-live="polite"></div>
+<p id="note"></p>
+<details><summary>Придётся скачивать каждый раз?</summary>
+<p>Обычно достаточно одного раза в этом браузере. При первом включении загрузится 41,95 МБ. Из них 29,24 МБ занимает модель, остальное нужно для её запуска, разбора русских слов и сравнения с каталогом. При скорости 10 Мбит/с это примерно 34 секунды без учёта сжатия и задержек.</p>
+<p>Закройте вкладку и откройте её снова в том же браузере. Строка над результатами покажет, сколько данных модели прочитано из памяти устройства. Сама страница с каталогом загружается отдельно.</p>
+<p>Браузер может освободить место или очистить данные после приватного сеанса. Другой браузер, в том числе внутри Telegram, может использовать собственное хранилище. Если изменится только каталог, файлы модели останутся прежними.</p></details>
+<details><summary>Что именно ищем?</summary>
+<p>В этом эксперименте зафиксированы 978 публикаций с видео и 20 дополнительных материалов. Поиск работает по доступным описаниям и подписям. Некоторые публикации содержат несколько роликов. Полной расшифровки речи каждого видео здесь нет.</p>
+<p>Первый способ повторяет поиск сайта. Второй сравнивает смысл вопроса и текстов с помощью ruBERT-tiny-turbo. Третий сохраняет первые два результата сайта и добавляет лучший вариант нейросети, если он ещё не встречался. Если обычный поиск ничего не нашёл, слабые совпадения отбрасываются.</p>
+<p>Ваш вопрос обрабатывается здесь и никуда не отправляется. Ссылки на найденные публикации открывают Telegram. Нейросеть способна подобрать случайный ролик даже к вопросу не по теме.</p></details>
+<details><summary>Как проверяли качество?</summary>
+<p>Перед испытанием для 24 новых вопросов выбрали подходящие публикации. Засчитывали попадание хотя бы одной из них в первую тройку. Обычный поиск справился с 14 вопросами, ruBERT с 11, оба вместе с 15. Подходящих роликов могло быть больше, чем мы отметили. Это небольшой тест, и разница в один вопрос ещё не доказывает преимущество.</p>
+<p>Дополнительно задали 6 вопросов без ожидаемого ответа. В четырёх случаях обычный и совместный поиск всё равно выдали результаты. Отдельная нейросеть всегда показывает ближайшие совпадения.</p>
+<p>Время подбора на этой странице включает поиск и сравнение в браузере. Установка и подготовка модели измеряются отдельно. Объём указан по размеру исходных файлов, без учёта сжатия при передаче.</p></details>
+</main>
+<footer><span>Пробная версия · 13 декабря 2026</span><a href="https://huggingface.co/sergeyzh/rubert-tiny-turbo" rel="noreferrer">ruBERT-tiny-turbo</a><a href="NOTICE.txt">Авторы и лицензии</a></footer>
+[[scripts]]
+</body>
+</html>
