@@ -163,6 +163,11 @@
     "desc": "Я усадил свою цифровую копию на Triumph Speed Triple. В двух записях — положение локтей, наклон корпуса и вопрос о нагрузке на кисти.",
     "sources": [
       {
+        "id": "triumph-speed-triple-riding-position",
+        "label": "Моя посадка на Triumph",
+        "published": true
+      },
+      {
         "id": 21,
         "label": "Модель посадки",
         "published": true

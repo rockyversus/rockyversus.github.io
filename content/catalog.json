@@ -47,6 +47,21 @@
   },
   "moto": [
     {
+      "url": "/moto/triumph-speed-triple-riding-position/",
+      "title": "Моя посадка на Triumph Speed Triple: что можно увидеть на схеме",
+      "short_title": "Моя посадка на Triumph Speed Triple",
+      "description": "Замерил руки, ноги и туловище и усадил виртуального себя на Triumph Speed Triple 1050 R. На схеме видно, как я тянусь к рулю и что происходит с локтями.",
+      "image": "/assets/triumph-riding-position.jpg",
+      "alt": "Вид сбоку на райдера и Triumph Speed Triple 1050 R. Цветные отрезки соединяют суставы, рядом указаны размеры.",
+      "caption": "Моя геометрическая модель посадки на Triumph, вид сбоку. Положение суставов показано схематично. Нагрузки на кисти по этой модели я не рассчитывал.",
+      "image_width": "320",
+      "image_height": "240",
+      "body": "content/moto/triumph-speed-triple-riding-position.html",
+      "date": "2026-12-17",
+      "lastmod": "2026-12-17",
+      "date_label": "17 декабря 2026"
+    },
+    {
       "url": "/moto/arai-visor/",
       "title": "Чем я мою визор Arai и зачем мне два распылителя",
       "short_title": "Два распылителя для визора Arai",
