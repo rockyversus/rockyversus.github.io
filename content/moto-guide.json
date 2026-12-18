@@ -91,6 +91,11 @@
         "id": 36,
         "label": "Почему мыло моет",
         "published": true
+      },
+      {
+        "id": "arai-visor",
+        "label": "Зачем мне два распылителя",
+        "published": true
       }
     ]
   },

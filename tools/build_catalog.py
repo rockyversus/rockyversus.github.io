@@ -48,7 +48,7 @@ def project_card(item, articles=()):
       </article>'''
 
 
-def workshop_section(workshop):
+def workshop_section(workshop, issue):
     anchor = escape(workshop["id"], quote=True)
     stages = []
     for stage in workshop["stages"]:
@@ -65,12 +65,13 @@ def workshop_section(workshop):
         <div class="workshop-stages">
 {figures}
         </div>
+        <a class="action" href="{issue['url']}">Читать «{issue['title']}»</a>
       </section>'''
 
 
 def webtoon_card(item):
     w = {k: escape(v, quote=True) for k, v in item.items() if k != "workshop"}
-    workshop = "\n" + workshop_section(item["workshop"]) if "workshop" in item else ""
+    workshop = "\n" + workshop_section(item["workshop"], w) if "workshop" in item else ""
     return f'''      <article class="issue">
         <a class="issue-cover" href="{w['url']}" aria-label="{w['action']} «{w['title']}»">
           <img src="{w['image']}" width="620" height="245" alt="{w['alt']}">
@@ -146,8 +147,8 @@ def home_page(projects, articles=()):
     return page(
         title="Вадим Ступников — личные проекты",
         description="Геометрия Киселёва в новой вёрстке, авторская серия вебтунов «Книги в кадрах» и мотоблог «Мото RPG | R&D». Личные проекты Вадима Ступникова.",
-        path="/", preview="/assets/projects-preview.jpg",
-        preview_alt="Вадим Ступников. Геометрия Киселёва, вебтуны и мотоблог.",
+        path="/", preview="/assets/projects-preview-20261218.jpg",
+        preview_alt="Вадим Ступников. Геометрия Киселёва, Книги в кадрах и Мото RPG | R&D.",
         content=f'''    <section class="intro" id="about" aria-labelledby="name">
       <h1 id="name">Вадим <em>Ступников</em></h1>
       <p class="motto">Умный, красивый, скромный</p>
