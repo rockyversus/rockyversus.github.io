@@ -53,6 +53,20 @@
   },
   "moto": [
     {
+      "url": "/moto/held-camelot/",
+      "title": "Held Camelot. Латные перчатки для мотоциклиста",
+      "short_title": "Латные перчатки Held Camelot",
+      "description": "На каждом пальце по два стальных щитка, а на четыре костяшки одна пластина. Как в таких перчатках выжимать сцепление двумя пальцами? Смотрю архивные фотографии Held Camelot и сравниваю с Excalibur Chrome.",
+      "image": "/assets/camelot-back.jpg",
+      "alt": "Held Camelot с тыльной стороны. На костяшках общая пластина, на каждом из четырёх пальцев по два щитка",
+      "caption": "",
+      "image_width": "390",
+      "image_height": "400",
+      "body": "content/moto/held-camelot.html",
+      "date": "2026-12-21",
+      "date_label": "21 декабря 2026"
+    },
+    {
       "url": "/moto/triumph-speed-triple-riding-position/",
       "title": "Моя посадка на Triumph Speed Triple: что можно увидеть на схеме",
       "short_title": "Моя посадка на Triumph Speed Triple",
@@ -110,7 +124,7 @@
       "alt": "Красные FIVE Stunt Evo 2 на моей руке. Слева видна защита костяшек, справа — чёрная кожаная ладонь.",
       "body": "content/moto/five-stunt-evo-2.html",
       "date": "2026-12-07",
-      "lastmod": "2026-12-17",
+      "lastmod": "2026-12-21",
       "date_label": "7 декабря 2026"
     }
   ],
