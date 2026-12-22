@@ -134,6 +134,23 @@ h3 { font: 400 clamp(1.65rem, 2.7vw, 2.65rem)/1.13 var(--serif); letter-spacing:
 .arm-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; text-align: center; }
 .arm-views strong { font-size: 1rem; }
 .arm-views svg { display: block; width: min(100%, 19rem); margin: .4rem auto; background: #fffdf7; }
+.ride-text .kart-lead { font-size: 1.09em; }
+.ride-text .kart-key { font-weight: 700; }
+.ride .kart-figure, .ride .kart-chart, .ride .kart-details { margin-block: 1.35em; }
+.ride .kart-figure figcaption, .ride .kart-chart { font: .97rem/1.5 var(--sans); }
+.kart-details { border-block: 1px solid var(--rule); padding-block: .8em; }
+.kart-details summary { font: bold 1rem/1.45 var(--sans); color: var(--rust); cursor: pointer; }
+.kart-details[open] summary { margin-bottom: .75em; }
+.kart-chart { border-block: 1px solid var(--rule); padding-block: 1.2rem; }
+.ride .kart-chart figcaption { margin: 0 0 1.25em; font-size: .95rem; }
+.kart-chart b { display: block; margin-bottom: .35em; font-size: 1.2rem; color: var(--ink); line-height: 1.25; }
+.kart-chart .series { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .32rem .8rem; align-items: end; margin-top: 1rem; line-height: 1.35; }
+.kart-chart strong { font-variant-numeric: tabular-nums; }
+.kart-chart .track { grid-column: 1/-1; background: #e2e1d5; }
+.kart-chart .track div { height: .73rem; background: #53676a; print-color-adjust: exact; }
+.kart-chart :is(.s1, .s2) .track div { background: #b94d1e; }
+.kart-chart .s3 .track div { background: #245b50; }
+.kart-chart small { display: block; margin-top: 1.2em; color: var(--copy); font-size: .9rem; }
 .ride-sources { margin-block: 2rem .8rem; border-top: 1px solid var(--rule); font: 1rem/1.55 var(--sans); }
 .ride-sources ul { padding-left: 1.15rem; }
 .ride-sources li + li { margin-top: .55rem; }
