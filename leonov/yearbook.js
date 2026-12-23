@@ -17,11 +17,36 @@ const SchoolShelf = (() => {
   };
   const formats={video:'Видео',photo:'Фото',text:'Текст',document:'Документ',poll:'Опрос',unknown:'Публикация'};
   const months=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-  const formats25={videos:'Все видео',practice:'Упражнения',review:'Разборы'};
-  // Restrict these shortcuts to explicit caption wording, not inferred skills.
+  const sections25={
+    practice:'Упражнения',study:'Учебные материалы',review:'Разборы и ошибки',
+    turns:'Повороты и развороты',control:'Газ, тормоза и сцепление',road:'Город и поездки',
+    training:'Тренировки и заезды',bikes:'Мотоциклы и тесты',notice:'Школа и объявления'
+  };
+  // Editorial placement for this edition of the public index. Use the linked
+  // post, not its position in the PDF or the first item of its video album.
+  const guideSections=new Map(Object.entries({
+    practice:[13,20,57,60,61,62,75,76,128,129,533,570,668,714,742,800,860,864,865,914,920,931,960,964,969,970,996,1010,1087,1131,1284,1286,1291,1306,1308,1333,1449,1504,1513,1518,1522,1533,1547,1559],
+    study:[332,370,395,627,648,681,753,761,768,794,803,830,834,845,862,866,927,937,938,977,1009,1011,1082,1105,1137,1138,1265,1275,1282,1404,1437,1440,1479,1497,1498,1528,1545,1563,1606],
+    review:[313,316,317,343,362,373,734,783,843,844,929,939,1447,1470,1511,1586,1587,1593,1601,1605],
+    turns:[48,156,401,405,524,588,678,812,818,840,976,1031,1049,1052,1065,1086,1125,1141,1142,1164,1233,1237,1242,1245,1259,1277,1405,1411,1443,1450,1456,1471,1472,1503,1532,1598,1607],
+    control:[90,102,103,375,400,534,759,763,863,882,896,904,917,933,941,973,1012,1274,1408,1445,1466,1576],
+    road:[22,81,94,124,315,344,348,394,924,942,952,956,1153,1218,1219,1229,1326,1430,1495],
+    training:[11,24,32,46,50,100,116,123,138,164,166,179,302,312,320,364,378,383,409,421,451,508,555,602,622,698,810,821,858,910,971,984,994,1018,1042,1098,1117,1134,1158,1171,1172,1179,1292,1301,1325,1329,1414,1542,1604],
+    bikes:[33,47,51,64,79,98,117,177,311,392,598,816,932,974,975,987,997,1017,1059,1074,1136,1165,1235,1236,1266,1280,1304,1313,1409,1438],
+    notice:[3,151,795,867,985,1014]
+  }).flatMap(([name,ids])=>ids.map(id=>[id,name])));
+  // Outside the index, only assign a shortcut when a caption identifies a subject.
+  // The complete dated archive stays available even for clips with no description.
   function videoSection(caption){
-    if(/(?:^|[^а-яё])упражнени[ея]\s+(?:у|для|на)\s/iu.test(caption))return 'practice';
-    if(/^разбор\s/iu.test(caption))return 'review';
+    if(/открываю запись|стартует .*групп|приходите учиться|у меня можно отучит|на категорию а|будет тренировка|онлайн курс есть|есть онлайн курс|где учиться после школы|доступные образовательные/iu.test(caption))return 'notice';
+    if(/разбор|ошибк|проверка знаний/iu.test(caption))return 'review';
+    if(/упражнени|слалом|slalom|змейк|восьм[её]рк|gp ?8\b|слоу райд|slow ride|иппонбаси|медленн(?:ая езд|о езд)|ездить медленно/iu.test(caption))return 'practice';
+    if(/поворот|разворот|u.turn|паттерн|[ab]-pattern|траектори[ияю]|^овал/iu.test(caption))return 'turns';
+    if(/тормо(?:ж|з)|сцеплени|переключени[ея] передач|^остановки|работ[аы] газом|тело с газом|при остановках|^\d-\d передач/iu.test(caption))return 'control';
+    if(/крылатских холмах|в городе|путешеств|водопад|на автотрассе|по пути на|водохранилище|разметка|знак 1\.26|дагестан|кавказ|ущелье|за городом|гумбаши|красивая дорога|такими развязками|^как доехать/iu.test(caption))return 'road';
+    if(/контррул|саморул|самостоятельно[гем]о? управлени|японск(?:ие движени|ой школ|ие метод|им опытом)|стартовать|японский экзамен|биомеханик|^посадка|^руление|ос(?:ь|ью|и) вращ|методологи|контрсвес|синхронизаци|закон ньютона|учим тело/iu.test(caption))return 'study';
+    if(/тренир|треним|тренит|тренил|на картодром|занятий|по курсу|весь курс|^перекладку|учимся ездить|синхронимся|джимхан|учени[кц]|занимаемся в мотошколе|часть занятия|сессия на питбайке/iu.test(caption))return 'training';
+    if(/тест.?(?:райд|драйв)|резин[аыуе]|обкатываю|^пробую dominar|^затестил hd|тестить|трейсер чуть затестил|клиренс|манометр|michelin|мишлен|^день bmw|^sr4 |^yamaha |^xsr900|^xv 1700|^ducati |подвеск[аи]/iu.test(caption))return 'bikes';
     return '';
   }
   const formats26={all:'Все публикации',practice:'Упражнения',study:'Учебные материалы',nonvideo:'Без видео',video:'С видео',notice:'Объявления'};
@@ -54,6 +79,21 @@ const SchoolShelf = (() => {
       .map(d=>row([d.id,...d.ids.filter(n=>n!==d.id)],d.day,'video',y==='2025'?videoSection(d.label):'','')).sort(cmp);
     const byNumber=new Map(annual.flatMap(r=>r.ids.map(i=>[i,r])));
     const guide=data.author.map(([id,label,page,skill,paid],i)=>({id,label,page,skill,paid,seq:i+1}));
+    // Merge only for the section view. Do not change year counts, search or the author's order.
+    const catalogue=new Map(years[2025].map(r=>[r.id,r]));
+    for(const e of guide){
+      const d=engine.byId.get(e.id);
+      const id=d?.day?d.id:e.id;
+      const item=catalogue.get(id);
+      if(item?.linkId)continue; // Alternate names remain in the original guide.
+      const r=item||(d?.day?row([id,...d.ids.filter(n=>n!==id)],d.day,'video','',''):row([id],'','unknown','',e.label));
+      const tags=new Set(r.tags);
+      if(e.skill!=='other')tags.add(e.skill);
+      catalogue.set(id,{...r,tags,category:guideSections.get(e.id)||videoSection(e.label),
+        label:e.label,linkId:e.id,paid:!!e.paid,restriction:r.restriction||!!e.paid});
+    }
+    const contents25=[...catalogue.values()].filter(r=>r.category)
+      .sort((a,b)=>Number(!!b.linkId)-Number(!!a.linkId)||cmp(a,b));
     // Editorial entry points, using titles and access flags from the public index.
     const starts={
       2026:data.starter.map(([id,title])=>[byNumber.get(id),title]),
@@ -88,7 +128,7 @@ const SchoolShelf = (() => {
       if(noFilm)return add;
       return dateQuery?hit.concat(add).sort(cmp):hit.concat(add);
     }
-    return {years,byNumber,guide,starts,search};
+    return {years,byNumber,guide,contents25,starts,search};
   }
   function mount({input,results,api,onBrowse,onFilter}){
     if(typeof schoolShelfData==='undefined')return null;
@@ -168,12 +208,12 @@ const SchoolShelf = (() => {
       const [route,suffix='']=location.hash.slice(1).split('?');
       const [year,mode]=route.split('/');
       if(!yearTest.test(year))return null;
-      const choices=year==='2026'?['',...Object.keys(formats26)]:year==='2025'?['',...Object.keys(formats25),'guide','skills']:['videos'];
+      const choices=year==='2026'?['',...Object.keys(formats26)]:year==='2025'?['','videos',...Object.keys(sections25),'guide','skills']:['videos'];
       const params=new URLSearchParams(suffix);
       const valid=(k,items)=>items.includes(params.get(k))?params.get(k):'';
       // Keep old PDF bookmarks useful by focusing the first matching lesson.
       const legacy=year==='2025'&&(!mode||mode==='guide')&&params.get('page');
-      const access=valid('access',['paid','other']);
+      const access=valid('access',year==='2025'&&Object.hasOwn(sections25,mode)?['guide','2025','2024','undated']:['paid','other']);
       const first=legacy&&lib?.guide.find(e=>e.page===Number(legacy)&&(!access||!!e.paid===(access==='paid')));
       const selected=year==='2025'&&mode==='all'?'videos':
         year==='2025'&&!mode&&(legacy||access||params.has('at')||params.has('p'))?'guide':mode;
@@ -229,12 +269,13 @@ const SchoolShelf = (() => {
     });
     function original(r,title=r.label){
       const video=r.kind==='video',d=r.doc;
-      const meta=[date(r.day),video&&d?.ids?.length>1?d.ids.length+' видео':formats[r.kind]];
+      const meta=r.day?[date(r.day),video&&d?.ids?.length>1?d.ids.length+' видео':formats[r.kind]]:['Без даты'];
       if(video&&d?.ids.length===1&&d.durations[0])meta.push(d.durations[0]);
-      if(r.restriction)meta.push('Условия доступа у автора');
-      if(d?.auto)meta.push('Из речи, автоматически');
+      if(r.linkId)meta.push('Из указателя');
+      if(r.restriction)meta.push(r.paid?'Указана оплата':'Условия доступа у автора');
+      if(d?.auto&&!r.linkId)meta.push('Из речи, автоматически');
       const album=r.ids.length>1?'<details class="edition-album"><summary>Альбом · '+r.ids.length+'</summary>'+r.ids.map((id,i)=>'<a href="'+link(id)+'?single" '+attrs+'>Открыть № '+(i+1)+'</a>').join('')+'</details>':'';
-      return '<li data-post="'+r.id+'" class="'+(video?'film':'text-result')+'"><a href="'+link(r.id)+'" '+attrs+'><span><small>'+esc(meta.join(' · '))+'</small>'+esc(title)+'</span></a>'+album+'</li>';
+      return '<li data-post="'+r.id+'" class="'+(video?'film':'text-result')+'"><a href="'+link(r.linkId||r.id)+'" '+attrs+'><span><small>'+esc(meta.join(' · '))+'</small>'+esc(title)+'</span></a>'+album+'</li>';
     }
     function pagination(rows,drawItem,override){
       const {year,mode,month,topic,access}=state;
@@ -246,11 +287,11 @@ const SchoolShelf = (() => {
       return '<ol class="book-list">'+part.map(v=>drawItem(v)).join('')+'</ol>'+(qty<=1?'':'<nav class="book-pager" aria-label="Навигация по списку">'+step(n-1,'← Назад')+'<span>'+((n-1)*steps+1)+'–'+Math.min(rows.length,n*steps)+' из '+rows.length+'</span>'+step(n+1,'Дальше →')+'</nav>');
     }
     const title=(phrase,action='')=>'<div class="book-head"><h2>'+esc(phrase)+'</h2>'+action+'</div>';
-    function filters(rows,types){
+    function filters(rows,types,source=''){
       const {year,mode,topic,month}=state;
       const opts=Object.keys(skills).filter(k=>rows.some(c=>inTopic(c,k))).map(k=>[k,skills[k]]);
       const available=months.map((l,i)=>[String(i+1).padStart(2,'0'),l]).filter(([v])=>rows.some(r=>r.day.slice(5,7)===v));
-      return '<div class="book-filters">'+(types?options('Тип публикации','mode',Object.entries(types),mode):'')+
+      return '<div class="book-filters">'+source+(types?options('Тип публикации','mode',Object.entries(types),mode):'')+
         options('Тема','topic',[['','Все темы'],...opts],topic)+options('Месяц','month',[['','Все месяцы'],...available],month)+'</div>';
     }
     const authorTitle='Подборка Фёдора';
@@ -258,29 +299,41 @@ const SchoolShelf = (() => {
     const videoCount=rows=>rows.reduce((sum,row)=>sum+row.doc.ids.length,0);
     function front(){
       const {year}=state,rows=lib.years[year],is25=year==='2025';
-      const formats=is25?formats25:formats26;
+      const formats=is25?sections25:formats26;
       const summary=is25?videoCount(rows)+' видео · '+publicationCount(rows.length):'По 23 декабря';
       const allMode=is25?'videos':'all';
-      const categories=is25?['practice','review']:['practice','study','nonvideo','notice'];
+      const categories=is25?Object.keys(sections25):['practice','study','nonvideo','notice'];
       const line=(k,label,count)=>'<a class="category-line" href="'+url(year,k)+'">'+label+'<span>'+count+'</span></a>';
-      const links=categories.map(k=>line(k,formats[k],rows.filter(r=>section(r,k)).length)).join('');
-      const selection=is25?line('guide',authorTitle,decl(new Set(lib.guide.map(e=>e.id)).size,'ссылка','ссылки','ссылок')):'';
-      return '<p class="book-info">'+summary+' · Темы подобраны автоматически</p>'+
+      const links=categories.map(k=>line(k,formats[k],is25?lib.contents25.filter(r=>r.category===k).length:rows.filter(r=>section(r,k)).length)).join('');
+      const note=is25?'<p class="section-note">В рубриках — видео по темам и все '+decl(new Set(lib.guide.map(e=>e.id)).size,'ссылка','ссылки','ссылок')+' из <a href="#2025/guide">указателя Фёдора</a>, включая уроки прошлых лет.</p>':'';
+      return '<p class="book-info">'+summary+(is25?' за 2025 год':' · Темы подобраны автоматически')+'</p>'+
         title('С чего начать','<a href="'+url(year,allMode)+'">Все '+rows.length+' →</a>')+
         '<ol class="book-list highlights">'+lib.starts[year].map(([r,label])=>original(r,label)).join('')+'</ol>'+
-        '<div class="browse-book">'+filters(rows,false)+links+selection+'</div>';
+        '<div class="browse-book">'+filters(rows,false)+note+links+'</div>';
+    }
+    function sectionList25(){
+      const {mode,topic,month,access}=state;
+      const source=lib.contents25.filter(r=>r.category===mode);
+      const matches=(r,k)=>!k||(k==='guide'?!!r.linkId:k==='undated'?!r.day:r.day.startsWith(k));
+      const choices=[['','Все материалы'],['guide','Из указателя Фёдора'],['2025','За 2025 год'],['2024','За 2024 год'],['undated','Без даты']];
+      const sources=options('Год или источник','access',choices.filter(([k])=>k===access||source.some(r=>matches(r,k))),access);
+      const rows=source.filter(r=>matches(r,access)&&inTopic(r,topic)&&(!month||r.day.slice(5,7)===month));
+      return '<p class="book-info">Видео 2025 года и материалы из <a href="#2025/guide">указателя Фёдора</a></p>'+
+        title(sections25[mode],backTo('2025'))+filters(source,null,sources)+
+        '<div class="hit-count"><span>'+decl(rows.length,'материал','материала','материалов')+'</span>'+
+        ((access||topic||month)?'<a href="#2025/'+mode+'">Сбросить фильтры</a>':'')+'</div>'+
+        pagination(rows,original);
     }
     function library(){
       const {year,mode,topic,month}=state;
       const source=lib.years[year];
-      const types=year==='2026'?formats26:year==='2025'?formats25:null;
+      const types=year==='2026'?formats26:null;
       const rows=source.filter(r=>section(r,mode)&&inTopic(r,topic)&&(!month||r.day.slice(5,7)===month));
       const heading=mode==='videos'?'Видео за '+year+' год':types[mode];
       const info=year==='2026'?'По 23 декабря · Темы подобраны автоматически':
-        year==='2025'&&mode!=='videos'?'Подборка по подписям к видео за 2025 год':
         videoCount(source)+' видео · '+publicationCount(source.length)+(year==='2024'?' · с 20 июня':'');
       return '<p class="book-info">'+esc(info)+'</p>'+
-        title(heading,types?backTo(year):'')+filters(source,types)+
+        title(heading,year==='2024'?'':backTo(year))+filters(source,types)+
         '<div class="hit-count"><span>'+publicationCount(rows.length)+'</span>'+((topic||month)?'<a href="'+url(year,mode)+'">Сбросить фильтры</a>':'')+'</div>'+
         pagination(rows,original);
     }
@@ -322,7 +375,7 @@ const SchoolShelf = (() => {
         if(el.hash==='#'+year)el.setAttribute('aria-current','page');
         else el.removeAttribute('aria-current');
       }
-      edition.innerHTML=!mode?front():mode==='guide'||mode==='skills'?guide():library();
+      edition.innerHTML=!mode?front():mode==='guide'||mode==='skills'?guide():year==='2025'&&mode!=='videos'?sectionList25():library();
       const highlight=edition.querySelector('.marked');
       selectedLesson=highlight?.querySelector('a')||null;
       if(focusAfter){

@@ -80,8 +80,11 @@ test('2025 starts with dated video lessons just like 2026',()=>{
   }
   const y=lib.years[2025];
   assert.equal(new Set(y.map(r=>r.day.slice(0,7))).size,12);
-  assert.equal(y.filter(r=>r.category==='practice').length,4);
-  assert.equal(y.filter(r=>r.category==='review').length,3);
+  for(const [key,ids] of [['practice',[1513,1308,1087,996]],['review',[1605,844,783]]]){
+    const group=lib.contents25.filter(r=>r.category===key);
+    assert.ok(group.length>ids.length);
+    for(const id of ids)assert.ok(group.some(r=>r.id===id));
+  }
   assert.deepEqual(lib.search('2025').map(x=>x.id),y.map(r=>r.id));
 });
 
@@ -106,7 +109,62 @@ test('Reader navigation uses topics, keeps the PDF order and resolves older book
     const h=render('#'+year);
     for(const key of ['С чего начать','Все темы','Все месяцы'])assert.ok(h.includes(key));
   }
-  assert.match(render('#2025'),/href="#2025\/guide">Подборка Фёдора/);
+  const front=render('#2025');
+  assert.match(front,/266 ссылок из <a href="#2025\/guide">указателя Фёдора/);
+  assert.doesNotMatch(front,/class="category-line" href="#2025\/guide"/);
+  const links=[...front.matchAll(/class="category-line" href="#2025\/(\w+)">[^<]*<span>(\d+)<\/span>/g)];
+  assert.deepEqual(links.map(m=>m[1]),['practice','study','review','turns','control','road','training','bikes','notice']);
+  const ids=[],targets=[],paid=[],unknown=[],albums=new Set();
+  const count={};
+  for(const [,key,num] of links){
+    const items=lib.contents25.filter(r=>r.category===key);
+    assert.equal(items.length,+num);
+    const group=items.filter(r=>r.linkId);
+    assert.ok(group.length>0);
+    for(const [filter,expected] of [['',items],['guide',group],['2024',items.filter(r=>r.day.startsWith('2024'))],
+      ['2025',items.filter(r=>r.day.startsWith('2025'))],['undated',items.filter(r=>!r.day)]]){
+      const seen=[];
+      for(let p=1;p<=Math.max(1,Math.ceil(expected.length/10));p++){
+        const h=render('#2025/'+key+'?access='+filter+'&p='+p);
+        if(p*10<expected.length)assert.ok(h.includes('#2025/'+key+'?'+(filter?'access='+filter+'&':'')+'p='+(p+1)));
+        for(const [,id,href,meta] of h.matchAll(/data-post="(\d+)" class="[^"]+"><a href="https:\/\/t\.me\/F_L_R_S_80\/(\d+)"[^>]*><span><small>([^<]+)<\/small>/g)){
+          seen.push(+href);
+          if(!filter)ids.push(+id);
+          if(filter!=='guide')continue;
+          targets.push(+href);
+          const doc=engine.byId.get(+href);
+          assert.equal(+id,doc?.day?doc.id:+href);
+          assert.ok(meta.includes('Из указателя'));
+          if(meta.includes('Указана оплата'))paid.push(+href);
+          if(!doc?.day){
+            unknown.push(+href);
+            assert.match(meta,/^Без даты/);
+            assert.doesNotMatch(meta,/Видео|202[456]/);
+          }else{
+            assert.ok(meta.startsWith(doc.day.split('-').reverse().join('.')));
+            if(doc.ids.length>1){
+              albums.add(+id);
+              for(const n of doc.ids)assert.ok(h.includes('/'+n+'?single"'));
+            }
+          }
+        }
+      }
+      assert.deepEqual(seen,expected.map(r=>r.linkId||r.id));
+    }
+    count[key]=group.length;
+  }
+  assert.deepEqual(count,{practice:44,study:39,review:20,turns:37,control:22,road:19,training:49,bikes:30,notice:6});
+  assert.equal(ids.length,new Set(ids).size);
+  assert.equal(ids.length,426);
+  assert.equal(ids.filter(id=>lib.years[2025].some(r=>r.id===id)).length,308);
+  assert.equal(targets.length,266);
+  assert.deepEqual(new Set(targets),new Set(lib.guide.map(r=>r.id)));
+  assert.equal(unknown.length,36);
+  assert.equal(albums.size,47);
+  assert.equal(paid.length,17);
+  assert.deepEqual(new Set(paid),new Set(lib.guide.filter(r=>r.paid).map(e=>e.id)));
+  assert.match(render('#2025/practice?access=guide&topic=eight'),/F_L_R_S_80\/1518"/);
+  assert.match(render('#2025/turns?access=2025&month=03'),/data-post="840"/);
   assert.match(render('#2025/videos?month=03&topic=turnback'),/data-post="840"/);
   assert.match(render('#2025/guide?access=paid'),/17 ссылок/);
   for(let page=1;page<=9;page++){
