@@ -162,6 +162,15 @@ function setupSearch(results, home = false) {
   back.hidden=true;
   back.textContent='← К результатам';
   let previous=null;
+  // Only the standalone reader mounts the three editions. The home widget still
+  // receives the original eight panels and uses its existing video behaviour.
+  const shelf = !home && typeof SchoolShelf !== 'undefined' && typeof VideoArchive !== 'undefined'
+    ? SchoolShelf.mount({input,results,api:VideoArchive,
+        onBrowse(){clearTimeout(timer);input.value='';render();},
+        onFilter(){if(input.value.trim())search(input.value,false);}
+      }) : null;
+  const queryRows = q => shelf ? shelf.search(q) : index.search(q);
+  const findLabel = home ? 'Найти видео' : 'Найти';
   picks.before(back);
   picks.after(more);
   function status(){
@@ -173,16 +182,19 @@ function setupSearch(results, home = false) {
   function card(item) {
     const row=document.createElement('li'),a=document.createElement('a'),span=document.createElement('span'),small=document.createElement('small');
     const id=Number(normalize(input.value))||0;
-    const target=item.ids.includes(id)?id:item.guideId;
+    const target=item.linkId || (item.ids.includes(id)?id:item.guideId);
+    if(item.format && item.format!=='video')row.className='text-result';
     a.href='https://t.me/F_L_R_S_80/'+target+(item.ids.length>1&&item.ids.includes(target)&&target!==item.id?'?single':'');
     a.target='_blank';a.rel='noopener noreferrer';
     let meta=[];
     if(item.day){
       meta.push(item.day.split('-').reverse().join('.'));
-      if(item.ids.length>1)meta.push(item.ids.length+' видео');
+      if(item.format && item.format!=='video')meta.push(item.format);
+      else if(item.ids.length>1)meta.push(item.ids.length+' видео');
       else if(item.durations[0])meta.push(item.durations[0]);
       else meta.push('Видеосообщение');
     } else meta.push('Из указателя школы');
+    if(item.addedByTitle)meta.push('По названию');
     if(item.restriction)meta.push('Доступ по условиям автора');
     if(item.auto)meta.push('Темы из речи · автоматически');
     small.textContent=meta.join(' · ');
@@ -224,6 +236,8 @@ function setupSearch(results, home = false) {
     clearTimeout(timer);
 
     mode=kind;
+    shelf?.results(kind);
+    if(shelf)all.textContent='К библиотеке';
     if(kind!=='similar')previous=null;
     back.hidden=kind!=='similar';
     results.hidden=false;
@@ -250,16 +264,17 @@ function setupSearch(results, home = false) {
     VideoArchive.load(engine=>{
       const first=!index;
       index=engine;
+      shelf?.bind(engine);
       status();
       if(first && input.value.trim() && mode!=='recent')search(input.value,false);
-      else if(mode==='query'&&shown<=3&&input.value.trim())display(index.search(input.value),'query');
+      else if(mode==='query'&&shown<=3&&input.value.trim())display(queryRows(input.value),'query');
     }).catch(()=>{if(!index)coverage.textContent='Архив недоступен. Открыты восемь тем.';});
   } else coverage.textContent='Открыты восемь тем.';
   function setPhase(phase) {
     clearTimeout(finishTimer);
     const waiting = phase === 'waiting';
     find.disabled = waiting;
-    const label = phase === 'done' ? 'Готово' : waiting ? 'Ищем видео…' : 'Найти видео';
+    const label = phase === 'done' ? 'Готово' : waiting ? 'Ищем видео…' : findLabel;
     if (find.textContent !== label) find.replaceChildren(icon,label);
     find.setAttribute('aria-busy',String(waiting));
     picks.setAttribute('aria-busy',String(waiting));
@@ -270,7 +285,7 @@ function setupSearch(results, home = false) {
       find.classList.add('acknowledged');
       finishTimer = setTimeout(() => {
         find.classList.remove('acknowledged');
-        find.replaceChildren(icon,'Найти видео');
+        find.replaceChildren(icon,findLabel);
       },1800);
     } else {
       find.classList.remove('acknowledged');
@@ -305,6 +320,10 @@ function setupSearch(results, home = false) {
       topic.panel.open = selected.length <= 3 && topic === selected[0];
     }
     for (const topic of visible) results.append(topic.panel);
+    if (shelf) {
+      if(value) shelf.results('query');
+      else shelf.browse();
+    }
     if (!showAll && value) {
       const quick = localPicks(value);
       if (quick.length) showPicks(quick,'Подсказки');
@@ -385,7 +404,7 @@ function setupSearch(results, home = false) {
       controls.querySelector('.search-help')?.removeAttribute('open');
     }
     if(index){
-      const hits=index.search(q);
+      const hits=queryRows(q);
       display(hits,'query',move);
       return;
     }
@@ -416,6 +435,7 @@ function setupSearch(results, home = false) {
   });
   function clearSearch() {
     leavePreset();
+    if(shelf) shelf.home();
     input.value = '';
     render();
     input.focus();
@@ -429,9 +449,11 @@ function setupSearch(results, home = false) {
   byId('controls').hidden = false;
   const examplesByHash = {
     '#turns':'Хочу изучать повороты', '#courtyard':'Не вписываюсь во дворе',
-    '#traffic':'В пробке ставлю ногу'
+    '#traffic':'В пробке ставлю ногу',
+    '#slalom':'почему в слаломе не могу довернуть руль до упора'
   };
   function navigate(initial = false) {
+    if(shelf?.navigate(initial))return;
     if (location.hash === '#lanes') {
       // Fixed share link. No query string or external model request.
       search('междурядье');

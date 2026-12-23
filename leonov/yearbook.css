@@ -1,0 +1,125 @@
+/* Three annual editions on the standalone library. Shared school styles stay intact. */
+.school-editions [hidden]{display:none!important}
+.reading,.library>section,#shelf,#edition{min-width:0}
+.library{align-items:start;gap:clamp(36px,5.5vw,80px)}
+.library .reading {align-self:start}
+.library #find{min-width:8rem}
+.library .library-intro{line-height:1.43}
+.library .archive-nav{row-gap:0;column-gap:20px;margin:8px 0 3px}
+.library .archive-nav button,.library #classic{color:var(--red);text-decoration:underline;text-underline-offset:4px;font-weight:600;min-height:36px}
+.library #classic:hover{color:var(--ink)}
+#coverage{flex-basis:100%;font-size:.88rem}
+#shelf{scroll-margin-top:12px}
+#edition:focus{outline:none}
+#volumes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--rule);gap:0}
+#volumes a{position:relative;display:flex;flex-direction:column;text-align:center;align-items:center;gap:3px;text-decoration:none;padding:10px 3px 13px;border-top:2px solid var(--ink)}
+#volumes a+a:before{content:"";position:absolute;left:0;top:20%;height:60%;border-left:1px solid var(--rule)}
+#volumes strong{font:700 clamp(2rem,3.1vw,2.9rem)/1.1 var(--serif);letter-spacing:-.045em;font-variant-numeric:lining-nums tabular-nums}
+#volumes span{font-size:.93rem;font-weight:600}
+#volumes a[aria-current]{color:var(--red);background:#eeeae0;border-color:var(--red)}
+#volumes a[aria-current]:after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--red);bottom:-1px}
+#volumes a[aria-current]:before,#volumes a[aria-current]+a:before{display:none}
+.book-info,.hit-count,.book-empty{font-size:.94rem;color:var(--muted);line-height:1.38}
+.book-info{margin:15px 0 20px}
+.book-head,.hit-count,.book-pager,.book-view,.result-years{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.book-head{border-bottom:2px solid var(--ink);padding:0 0 11px;align-items:baseline}
+.library .book-head h2{font-size:clamp(1.75rem,2.8vw,2.5rem);line-height:1.1}
+.book-head a,.book-pager a,.hit-count a,.book-empty a{color:var(--red);font-weight:600;text-underline-offset:.23em;white-space:nowrap;font-size:.94rem}
+.book-head a:hover,.book-pager a:hover,.hit-count a:hover,.book-view a:hover,.book-empty a:hover{color:var(--ink)}
+.book-list{margin:0 0 12px}
+.book-list li{scroll-margin-top:100px}
+.book-list li>a:first-child{padding:14px 4px 14px 1px;line-height:1.31;min-height:72px;overflow-wrap:anywhere}
+.book-list li>a:first-child span{min-width:0}
+.book-list small{font-size:.84rem;margin-bottom:4px;letter-spacing:.004em;font-variant-numeric:tabular-nums}
+.highlights li>a:first-child{font-size:1.09rem}
+.library li.text-result>a:before,.library .guide-row>a:first-child:before{
+  background:linear-gradient(currentColor 0 0) 50% 27% / 12px 1.5px no-repeat,
+    linear-gradient(currentColor 0 0) 50% 50% / 12px 1.5px no-repeat,
+    linear-gradient(currentColor 0 0) 50% 73% / 8px 1.5px no-repeat;
+  clip-path:none;border-radius:1px;width:22px;height:26px;margin:0 5px;border:1.5px solid var(--red);color:var(--red);
+}
+.guide-row .cross-link,.edition-album summary,.edition-album a{display:inline-flex;width:fit-content;font:600 .87rem/1.35 Arial,sans-serif;color:var(--red);min-height:33px;align-items:center}
+.book-list .cross-link{margin:-8px 0 7px 44px;padding:5px 4px 5px 0;min-height:34px;text-decoration:underline;}
+.book-list .cross-link:before,.book-list .cross-link:after,.edition-album a:before,.edition-album a:after{display:none}
+.edition-album,.edition-album[open]{margin:-10px 0 7px 44px;border:0;padding:0}
+.edition-album summary{display:flex;padding:0;gap:8px}
+.edition-album summary:after{font-size:1.1rem}
+.edition-album a{padding:5px 10px 5px 0}
+.marked{background:#f2e6dc;box-shadow:inset 3px 0 var(--red);padding-left:10px}
+.marked>a:first-child:focus{outline:none}
+.book-filters{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.book-filters>label{display:block;position:relative;flex:1 1 140px;min-width:0}
+.book-filters label:after{content:"";position:absolute;top:calc(50% - 6px);right:16px;height:8px;width:8px;pointer-events:none;border:solid var(--red);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.book-filters select{appearance:none;background:#fffdf6;width:100%;height:46px;padding:0 32px 0 10px;border:1px solid var(--rule);border-radius:0;cursor:pointer;color:var(--ink);font:inherit;font-size:1rem;text-overflow:ellipsis}
+.book-filters select:hover{border-color:var(--red)}
+.book-filters select:focus-visible{outline:3px solid #1d70a2;outline-offset:2px}
+.visually-hidden{position:absolute;height:1px;width:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+.browse-book{margin-top:14px}
+.browse-book .book-filters{margin:10px 0 16px}
+.category-line{display:flex;align-items:center;gap:16px;min-height:54px;text-decoration:none;border-top:1px solid var(--rule);font:700 1.2rem/1.2 var(--display)}
+.category-line:last-child{border-bottom:1px solid var(--rule)}
+.category-line span{margin-left:auto;font:400 .95rem/1 Arial,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+.category-line:after{content:"";border:solid var(--red);border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:7px;width:8px;height:8px}
+.hit-count{min-height:46px;border-bottom:1px solid var(--rule);padding:6px 0}
+.book-pager{border-top:1px solid var(--ink);font-size:.9rem;min-height:54px}
+.book-pager a{padding:12px 0}
+.book-empty{padding:20px 0}
+.book-view,.result-years{justify-content:flex-start;border-bottom:1px solid var(--rule);gap:0 18px}
+.result-years{margin:4px 0 6px}
+.book-view a,.library .result-years button{font-size:.94rem;font-weight:600;text-decoration:none;padding:13px 0 11px;min-height:44px;border-bottom:2px solid transparent}
+.book-view [aria-current],.library .result-years button[aria-pressed=true]{color:var(--red);border-bottom-color:var(--red)}
+.library .result-years button:disabled{color:#79766e;cursor:default}
+.result-years small{font-weight:400}
+@media(min-width:831px){.school-editions .library>section:first-child{align-self:start}}
+@media(max-width:830px){
+  .school-editions .library{padding-top:20px}
+  .library h1{margin:8px 0 10px;letter-spacing:-.05em}
+  .library .library-intro{margin-bottom:13px;font-size:.97rem;max-width:none}
+  .library .examples{margin:11px 0 0;gap:6px}
+  .library .examples button{font-size:.86rem;padding:8px 11px}
+  .library .examples button:nth-child(n+3){display:none}
+  .library .notes{display:none}
+  .library .photo{display:none}
+  .reading{margin-top:18px}
+  #controls .archive-nav{column-gap:16px;margin:0;font-size:.88rem}
+  #coverage{flex-basis:auto;font-size:.83rem}
+  #volumes a{padding:8px 0 10px}
+  #volumes span{font-size:.84rem}
+  .book-info{margin:12px 0 14px;font-size:.87rem}
+  .library .book-head h2{font-size:clamp(1.65rem,6.4vw,2rem)}
+  .book-head{gap:5px 10px;padding-bottom:9px}
+  .book-list li>a:first-child{padding-block:12px}
+  .book-list small{font-size:.81rem}
+  .highlights li>a:first-child{font-size:1rem}
+  .category-line{font-size:1.08rem;min-height:50px}
+  .book-list .cross-link,.edition-album{margin-left:42px}
+  .book-view,.result-years{justify-content:space-between;gap:0 8px}
+  .book-view a,.library .result-years button{font-size:.88rem}
+  .book-head a,.book-pager a,.hit-count a{font-size:.9rem}
+  .book-filters{gap:8px;margin-top:12px}
+  .book-filters>label{flex:1 1 44%}
+  .book-filters>label:first-child:nth-last-child(3){flex-basis:100%}
+  .library .topline{margin-top:0}
+}
+@media(max-width:470px){
+  .school-editions .archive-nav #coverage{flex-basis:100%}
+  .school-editions .archive-nav{margin-top:2px}
+  .school-editions .examples button{font-size:.82rem;padding:7px 9px}
+  .school-editions .examples button:nth-child(n+2){display:none}
+  .school-editions .library form{display:flex;height:50px}
+  .school-editions #find{min-width:0;padding-inline:12px;gap:0;font-size:.95rem}
+  .school-editions #find span{display:none}
+  .school-editions #query{padding:0 0 0 10px;height:auto;font-size:1rem}
+  .school-editions #reset{width:31px}
+  .school-editions #search-privacy{font-size:.8rem}
+  .book-list li>a:first-child:after{margin-right:4px}
+}
+@media(max-width:370px){
+  #volumes span{font-size:.77rem}
+  .book-head a,.book-view a,.hit-count a,.library .result-years button{font-size:.8rem}
+  #volumes strong{font-size:1.85rem}
+  .book-view,.result-years{gap:0 4px}
+  .result-years small{display:none}
+  .school-editions .over{font-size:.7rem;letter-spacing:.05em}
+}
+

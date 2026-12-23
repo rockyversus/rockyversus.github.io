@@ -198,7 +198,7 @@ const VideoArchive = (() => {
     return {docs,search,similar,byId,data,semantic:vectors.size>0,archive:docs.filter(d=>d.day)};
   }
   // One bundled snapshot is always available. Only a newer, complete index can replace it.
-  const BUNDLE={"videos": "68edfbad34112083269c6ce7a1056d5fe927708bd168db134e41bc41db93797e", "latent": "3656ba23f6e9c48ca69c848d221f4eef5c72c52835b7aee32ad5f19214280ca6", "speech": "153dc6473c805a861a570131fc9bd89f71f329aaed7116bc6fe4aaf16c3bdb8b"};
+  const BUNDLE={"videos": "1c8f1d3b6c3ef82e432e93c9f2dadfb70d66000b96a093e9034fbcdf1719a237", "latent": "f610fd73bc0aaa387eed5665c428fa423f0116a84aeac5cf153138358b2019af", "speech": "38d8624a16417b62151e4df474531abc562fb9ec48cfa00ba40dae4c25333201"};
   const source='https://raw.githubusercontent.com/rockyversus/rockyversus.github.io/leonov-video-index/leonov/';
   async function json(file,ms) {
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),ms);
@@ -209,9 +209,9 @@ const VideoArchive = (() => {
     }finally{ clearTimeout(timer); }
   }
   async function load(apply) {
-    const guide=json('guide.json?v=11',6500).catch(()=>({}));
-    const bundled=Promise.all([json('videos.json?v=11',6500).then(validate),guide,
-      json('latent.json?v=11',6500).catch(()=>null),json('speech.json?v=11',6500).catch(()=>({}))]);
+    const guide=json('guide.json?v=12',6500).catch(()=>({}));
+    const bundled=Promise.all([json('videos.json?v=12',6500).then(validate),guide,
+      json('latent.json?v=12',6500).catch(()=>null),json('speech.json?v=12',6500).catch(()=>({}))]);
     const revision=json(source+'revision.json',6500).catch(()=>null);
     let current;
     try {
