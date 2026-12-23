@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B2iRQuAvAflWF79U0VFYJolpFvGB19XrAPeQJOxONoA=' 'sha256-+7JQQ8OHNgfS9nHT0f8hOq4oevLjkwebmvgWGOLqqAw=' 'sha256-5sYiRIjhufB1TqMHBrAttLQxq14Ea+9KRHZao3kyLTQ=' 'sha256-Y+Eh3E4X0AMFOUXB3zuEx3lgZCmnHFXvgxGnIovtjuk=' 'sha256-T0gPZlqnXCiEoAo4XLUBcX0ImISfQ8+rtgzDLb2JzU4='; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b/GKwHGhQ8COOF7RJuQzoQo10r6lFZsgKs5O9vh4+tg=' 'sha256-+7JQQ8OHNgfS9nHT0f8hOq4oevLjkwebmvgWGOLqqAw=' 'sha256-5sYiRIjhufB1TqMHBrAttLQxq14Ea+9KRHZao3kyLTQ=' 'sha256-Y+Eh3E4X0AMFOUXB3zuEx3lgZCmnHFXvgxGnIovtjuk=' 'sha256-ZgnCd+m+nd6YBG5ApKqk/ZkUzxxO28KUW3Ag+aMFHus='; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <link rel="icon" href="data:,">
+<meta name="application-version" content="7V-3">
 <meta name="theme-color" content="#f7f5ee">
 <title>Библиотека школы</title>
 <style>
@@ -58,9 +59,41 @@
       const last = original.lastIndexOf('<script>') + 8;
       const end = original.indexOf('<\/script>',last);
       if(last < 8 || end <= last) throw Error();
-      const controls = original.slice(last,end).replaceAll('location.hash','schoolPath.hash')
+      // The embedded snapshot is immutable. Bind local controls without granting form submission.
+      function bindLocalSearch() {
+        const go = event => {
+          event.preventDefault();
+          change('search');
+        };
+        const button = $('submit');
+        button.type = 'button';
+        button.addEventListener('click', go);
+        q.addEventListener('keydown', event => {
+          if (event.key === 'Enter' && !event.isComposing) go(event);
+        });
+        $('lookup').onsubmit = go;
+      }
+      function retainListFilter() {
+        const lists = ['guide', 'skills'];
+        if (lists.includes(state.view) && lists.includes(view)) return state.paid;
+      }
+      // Apply these adaptations only to the checked version of the viewer.
+      const adapt = (input, token, replacement) => {
+        if (!input.includes(token) || input.indexOf(token) !== input.lastIndexOf(token)) throw Error();
+        return input.replace(token, () => replacement);
+      };
+      let controls = original.slice(last,end).replaceAll('location.hash','schoolPath.hash')
         .replaceAll('history.back()','schoolPath.back()')
         .replaceAll('history.replaceState(','schoolPath.replaceState(');
+      controls = adapt(controls, "$('lookup').onsubmit=e=>{e.preventDefault();change('search')};",
+        '(' + bindLocalSearch.toString() + ')();');
+      controls = adapt(controls, 'const query=state.q',
+        'const listFilter = (' + retainListFilter.toString() + ')();\n const query=state.q');
+      controls = adapt(controls, 'if(query&&state.filter',
+        'if(listFilter!==undefined) state.paid=listFilter;\n if(query&&state.filter');
+      // Keep the section cards as the only links into each collection on the home screen.
+      controls = adapt(controls, "$('hints').hidden=author||record;",
+        "$('hints').hidden=special; document.querySelector('.top nav').hidden=home;");
       const view = original.slice(0,last) + "'use strict';\n/* The sandbox has its own origin. Internal links change the view without reloading a blob URL.\n   Push only a route, never a search phrase or the outer link. */\nconst schoolPath=(()=>{\n  let at=window.location.hash || '#2026', native=true;\n  const stack=[at];\n  const notice=()=>window.dispatchEvent(new Event('hashchange'));\n  const remember=replace=>{\n    if (!native) return;\n    try {window.history[replace?'replaceState':'pushState']({section:at},'');}\n    catch {native=false;}\n  };\n  remember(true);\n  window.addEventListener('popstate',event=>{\n    const dest=event.state?.section;\n    if (!native || typeof dest!=='string' || at===dest) return;\n    if (stack.at(-2)===dest) stack.pop(); else stack.push(dest);\n    at=dest;\n    notice();\n  });\n  const go=(path,replace=false)=>{\n    const dest=path.startsWith('#')?path:'#'+path;\n    if (!/^#(?:home|2026|all|guide|skills|compare|card|week)(?:\\/[0-9]+)?$/.test(dest)||at===dest) return;\n    at=dest;\n    if (replace) stack[stack.length-1]=dest;\n    else stack.push(dest);\n    remember(replace);\n    if (!replace) notice();\n  };\n  window.addEventListener('click',event=>{\n    const anchor=event.target.closest('a[href^=\"#\"]');\n    if (!anchor || event.defaultPrevented) return;\n    event.preventDefault();\n    go(anchor.getAttribute('href'));\n  });\n  return {\n    get hash(){return at},\n    set hash(value){go(value)},\n    back(){\n      if (stack.length<2) return;\n      if (native) {window.history.back(); return}\n      stack.pop(); at=stack.at(-1); notice();\n    },\n    replaceState(a,b,url){go(url,true)}\n  };\n})();\n" + controls + original.slice(end);
       blob = URL.createObjectURL(new Blob([view], {type:'text/html;charset=utf-8'}));
       frame = document.createElement('iframe');
