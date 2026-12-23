@@ -4,7 +4,24 @@
 .library{align-items:start;gap:clamp(36px,5.5vw,80px)}
 .library .reading {align-self:start}
 .library #find{min-width:8rem}
-.library .library-intro{line-height:1.43}
+.library .library-intro{line-height:1.43;max-width:none;margin-bottom:14px}
+#search-span{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  font:700 .94rem/1.25 Arial,sans-serif;margin-bottom:8px;
+}
+#search-span::before{content:"";order:1;flex:1 1 0;border-top:1px solid var(--rule)}
+#search-span strong{
+  order:2;color:var(--red);font:700 1.36rem/1.1 var(--serif);
+  font-variant-numeric:lining-nums tabular-nums;white-space:nowrap;letter-spacing:-.025em;
+}
+@media(max-width:400px),(min-width:831px) and (max-width:965px){
+  #search-span{gap:7px;font-size:.84rem}
+  #search-span strong{font-size:1.12rem}
+}
+@media(max-width:345px){
+  #search-span{gap:5px;font-size:.78rem}
+  #search-span strong{font-size:1.04rem}
+}
 .library .archive-nav{row-gap:0;column-gap:20px;margin:8px 0 3px}
 .library .archive-nav button,.library #classic{color:var(--red);text-decoration:underline;text-underline-offset:4px;font-weight:600;min-height:36px}
 .library #classic:hover{color:var(--ink)}
@@ -70,11 +87,12 @@
 .book-view [aria-current],.library .result-years button[aria-pressed=true]{color:var(--red);border-bottom-color:var(--red)}
 .library .result-years button:disabled{color:#79766e;cursor:default}
 .result-years small{font-weight:400}
+.result-years .year-note{flex-basis:100%;padding:7px 0 8px;color:var(--muted);font-size:.84rem;line-height:1.4}
 @media(min-width:831px){.school-editions .library>section:first-child{align-self:start}}
 @media(max-width:830px){
   .school-editions .library{padding-top:20px}
   .library h1{margin:8px 0 10px;letter-spacing:-.05em}
-  .library .library-intro{margin-bottom:13px;font-size:.97rem;max-width:none}
+  .library .library-intro{margin-bottom:10px;font-size:.97rem}
   .library .examples{margin:11px 0 0;gap:6px}
   .library .examples button{font-size:.86rem;padding:8px 11px}
   .library .examples button:nth-child(n+3){display:none}
@@ -107,7 +125,7 @@
   .school-editions .examples button{font-size:.82rem;padding:7px 9px}
   .school-editions .examples button:nth-child(n+2){display:none}
   .school-editions .library form{display:flex;height:50px}
-  .school-editions #find{min-width:0;padding-inline:12px;gap:0;font-size:.95rem}
+  .school-editions #find{height:auto;min-width:0;padding-inline:12px;gap:0;font-size:.95rem}
   .school-editions #find span{display:none}
   .school-editions #query{padding:0 0 0 10px;height:auto;font-size:1rem}
   .school-editions #reset{width:31px}

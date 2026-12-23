@@ -12,10 +12,10 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="search.css?v=school-11">
   <script src="archive.js?v=school-12" defer></script>
-  <link rel="stylesheet" href="yearbook.css?v=1">
+  <link rel="stylesheet" href="yearbook.css?v=2">
   <script src="yearbook-data.js?v=1" defer></script>
-  <script src="yearbook.js?v=2" defer></script>
-  <script src="search.js?v=school-12" defer></script>
+  <script src="yearbook.js?v=3" defer></script>
+  <script src="search.js?v=school-13" defer></script>
 </head>
 <body class="school-editions">
 <a class="skip" href="#main">К содержанию</a>
@@ -35,11 +35,14 @@
   <section aria-labelledby="question">
     <p class="over">Библиотека Фёдора Леонова</p>
     <h1 id="question">Что хотите <em>отработать?</em></h1>
-    <p class="library-intro">Ищите по ситуации, упражнению или модели мотоцикла сразу за три года.</p>
+    <p class="library-intro">Ищите по ситуации, упражнению или модели мотоцикла.</p>
     <div id="controls" hidden>
+      <p id="search-span" hidden aria-live="polite" aria-atomic="true">
+        <span></span><strong></strong>
+      </p>
       <form role="search">
         <input id="query" type="search" autocomplete="off" maxlength="200" enterkeyhint="search"
-               aria-label="Тема или ситуация на дороге" aria-describedby="search-privacy" placeholder="Как ехать медленно?">
+               aria-label="Тема или ситуация на дороге" aria-describedby="search-span search-privacy" placeholder="Как ехать медленно?">
         <button type="button" id="reset" aria-label="Очистить запрос" hidden>×</button>
         <button type="submit" id="find" aria-describedby="search-privacy"><span aria-hidden="true"></span>Найти</button>
       </form>
@@ -47,7 +50,7 @@
       <div class="archive-nav"><button type="button" id="browse" hidden>Свежие видео</button><button type="button" id="classic" hidden>Темы школы</button><span id="coverage" aria-live="polite">Загружаем архив…</span></div>
       <details class="search-help">
         <summary>Как работает поиск</summary>
-        <p>Поиск сравнивает ваши слова с названиями, подписями и темами уроков. При обновлении архива Qwen находит смысловые связи между материалами.</p>
+        <p>Выбранный год оглавления не ограничивает поиск. Год можно выбрать в результатах. Поиск сравнивает ваши слова с названиями, подписями и темами уроков. При обновлении архива Qwen находит смысловые связи между материалами.</p>
         <p>Поиск также учитывает заголовки публикаций без видео за 2026 год. Можно ввести номер поста, месяц (2026-11) или дату (2026-12-11). Ролики без описания доступны по дате и номеру. В альбоме может быть несколько видео. В 2025 году упражнения и разборы выбраны по подписям к видео. Подборка Фёдора открывается отдельно и включает уроки прошлых лет.</p>
       </details>
       <div class="examples" role="group" aria-label="Примеры запросов">

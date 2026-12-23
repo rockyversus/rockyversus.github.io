@@ -123,3 +123,52 @@ test('Reader navigation uses topics, keeps the PDF order and resolves older book
     assert.deepEqual(found,lib.guide.map(r=>[r.seq,r.id]));
   }
 });
+
+test('Scope follows the results filter, never the open table of contents',()=>{
+  const vm=require('node:vm');
+  const el={hidden:false,after(){},setAttribute(){},addEventListener(){},querySelectorAll(){return []},querySelector(){return null}};
+  const banner={hidden:true,firstElementChild:{},lastElementChild:{}};
+  const nodes={shelf:{...el},edition:{...el},volumes:{...el},classic:{...el},all:{...el},'search-span':banner};
+  let click;
+  const scope={...el,dataset:{},addEventListener(name,fn){if(name==='click')click=fn}};
+  const ctx={module:{exports:{}},URLSearchParams,schoolShelfData:data,location:{hash:'#2025'},
+    document:{getElementById:id=>nodes[id],createElement:()=>scope}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../yearbook.js'),'utf8'),ctx);
+  let rows,question='торможение';
+  const run=()=>{rows=ui.search(question);ui.results('query')};
+  const ui=ctx.module.exports.mount({api,input:{value:''},results:{hidden:true,querySelector(){return el}},onFilter:run});
+  assert.equal(banner.hidden,true);
+  ui.bind(engine);
+  for(const year of ['2024','2025','2026']){
+    ctx.location.hash='#'+year;
+    ui.browse();
+    assert.equal(banner.hidden,false);
+    assert.equal(banner.firstElementChild.textContent,'Поиск по всем годам');
+    assert.equal(banner.lastElementChild.textContent,'2024 · 2025 · 2026');
+    run();
+    const before=lib.search(question);
+    assert.deepEqual(rows.map(r=>r.id),before.map(r=>r.id));
+    const dated=rows.filter(r=>r.day);
+    assert.deepEqual([...new Set(dated.map(r=>r.day.slice(0,4)))].sort(),['2024','2025','2026']);
+    const undated=rows.filter(r=>!r.day);
+    assert.ok(undated.length>0&&undated.every(r=>lib.guide.some(e=>e.id===r.guideId)));
+    assert.ok(scope.innerHTML.includes(undated.length+' материала без даты'));
+    click({target:{closest:()=>({dataset:{scope:year}})}});
+    assert.equal(banner.lastElementChild.textContent,year+' год');
+    assert.doesNotMatch(scope.innerHTML,/без даты/);
+    assert.deepEqual(rows.map(r=>r.id),before.filter(r=>r.day.startsWith(year)).map(r=>r.id));
+    ui.results('similar');
+    assert.equal(banner.firstElementChild.textContent,'Поиск по всем годам');
+    ui.results('query');
+    assert.equal(banner.lastElementChild.textContent,year+' год');
+    click({target:{closest:()=>({dataset:{scope:''}})}});
+    assert.equal(banner.lastElementChild.textContent,'2024 · 2025 · 2026');
+    assert.equal(rows.length,before.length);
+  }
+  click({target:{closest:()=>({dataset:{scope:'2025'}})}});
+  question='слалом';run();
+  assert.equal(banner.lastElementChild.textContent,'2024 · 2025 · 2026');
+  assert.equal(rows.length,lib.search(question).length);
+  question='2025';run();
+  assert.doesNotMatch(scope.innerHTML,/без даты/);
+});

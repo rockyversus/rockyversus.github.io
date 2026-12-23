@@ -450,6 +450,7 @@ function setupSearch(results, home = false) {
   const examplesByHash = {
     '#turns':'Хочу изучать повороты', '#courtyard':'Не вписываюсь во дворе',
     '#traffic':'В пробке ставлю ногу',
+    '#braking':'торможение',
     '#slalom':'почему в слаломе не могу довернуть руль до упора'
   };
   function navigate(initial = false) {

@@ -101,6 +101,18 @@ const SchoolShelf = (() => {
     const steps=10;
     let lib,engine,state,query='',filter='',focusAfter=false,lastYear='2026',lastHash='';
     const scopes=['','2026','2025','2024'];
+    const banner=$('search-span');
+    // A year in the table of contents never limits the search. Only a results filter does.
+    function showSpan(year=''){
+      if(!banner||!lib)return;
+      const label=year?'Результаты за':'Поиск по всем годам';
+      const dates=year?year+' год':scopes.slice(1).reverse().join(' · ');
+      if(banner.lastElementChild.textContent!==dates){
+        banner.firstElementChild.textContent=label;
+        banner.lastElementChild.textContent=dates;
+      }
+      banner.hidden=false;
+    }
     // Keep the chosen lesson in view on rotation, unless the reader has scrolled away.
     const viewport=document.defaultView;
     let selectedLesson=null, width=viewport?.innerWidth;
@@ -130,10 +142,14 @@ const SchoolShelf = (() => {
       const found=lib?lib.search(q):engine.search(q);
       if(!lib)return found;
       const inside=(d,y)=>!y||d.day.startsWith(y);
+      // Some guide entries have no known publication date. Keep them in the
+      // overall result without assigning them to the year of the guide.
+      const undated=filter?0:found.filter(d=>!d.day).length;
       scope.innerHTML=scopes.map(y=>{
         const count=found.filter(d=>inside(d,y)).length;
         return '<button type="button" data-scope="'+y+'" aria-pressed="'+(filter===y)+'"'+(!count&&filter!==y?' disabled':'')+'>'+(y||'Все годы')+' <small>'+count+'</small></button>';
-      }).join('');
+      }).join('')+(undated?'<span class="year-note">В общем списке есть '+
+        decl(undated,'материал','материала','материалов')+' без даты.</span>':'');
       scope.dataset.empty=found.length?'no':'yes';
       return found.filter(d=>inside(d,filter));
     }
@@ -141,6 +157,7 @@ const SchoolShelf = (() => {
       shelf.hidden=true;
       results.hidden=false;
       scope.hidden=mode!=='query'||!lib||scope.dataset.empty==='yes';
+      showSpan(scope.hidden?'':filter);
       all.textContent='К библиотеке';
     };
     function url(y,mode,params={}){
@@ -170,7 +187,7 @@ const SchoolShelf = (() => {
       else location.hash=to;
     }
     function browse(){
-      filter='';query='';scope.hidden=true;
+      filter='';query='';scope.hidden=true;showSpan();
       if(location.hash==='#themes'){
         shelf.hidden=true;results.hidden=false;all.hidden=false;all.textContent='К библиотеке';return;
       }
@@ -319,7 +336,7 @@ const SchoolShelf = (() => {
     function bind(index){
       engine=index;
       lib=build(index,api,schoolShelfData);
-      if(input.value.trim()||location.hash==='#themes')return;
+      if(input.value.trim())return;
       if(results.hidden||!results.querySelector('.suggested').childElementCount)browse();
     }
     return {bind,search:scopedSearch,results:showResults,browse,navigate,home};
