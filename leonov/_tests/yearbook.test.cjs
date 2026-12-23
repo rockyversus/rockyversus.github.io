@@ -67,3 +67,59 @@ test('No change in existing video rankings, including no-result queries',()=>{
   assert.equal(lib.search('как выбрать струны для скрипки').length,0);
 });
 
+
+test('2025 starts with dated video lessons just like 2026',()=>{
+  for(const year of [2025,2026]){
+    const choices=lib.starts[year];
+    assert.equal(choices.length,3);
+    assert.equal(new Set(choices.map(([r])=>r.id)).size,3);
+    for(const [r,label] of choices){
+      assert.ok(r.day.startsWith(year+'-')&&r.kind==='video'&&!r.restriction&&label.length);
+      assert.ok(lib.years[year].includes(r));
+    }
+  }
+  const y=lib.years[2025];
+  assert.equal(new Set(y.map(r=>r.day.slice(0,7))).size,12);
+  assert.equal(y.filter(r=>r.category==='practice').length,4);
+  assert.equal(y.filter(r=>r.category==='review').length,3);
+  assert.deepEqual(lib.search('2025').map(x=>x.id),y.map(r=>r.id));
+});
+
+test('Reader navigation uses topics, keeps the PDF order and resolves older bookmarks',()=>{
+  const vm=require('node:vm');
+  const el={after(){},addEventListener(){},setAttribute(){},querySelectorAll(){return []},
+    querySelector(){return null},hidden:false};
+  const elements={shelf:{...el},edition:{...el},volumes:{...el},classic:{...el},all:{...el}};
+  const ctx={module:{exports:{}},URLSearchParams,schoolShelfData:data,location:{hash:'#2025'},
+    document:{getElementById:id=>elements[id],createElement:()=>({...el})}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../yearbook.js'),'utf8'),ctx);
+  const ui=ctx.module.exports.mount({input:{value:''},results:{querySelector(){return el},hidden:true},api});
+  ui.bind(engine);
+  const render=hash=>{
+    ctx.location.hash=hash;
+    ui.browse();
+    const html=elements.edition.innerHTML;
+    assert.doesNotMatch(html,/Страница указателя|Стр\.|Все страницы|data-key="page"/i);
+    return html;
+  };
+  for(const year of [2025,2026]){
+    const h=render('#'+year);
+    for(const key of ['С чего начать','Все темы','Все месяцы'])assert.ok(h.includes(key));
+  }
+  assert.match(render('#2025'),/href="#2025\/guide">Подборка Фёдора/);
+  assert.match(render('#2025/videos?month=03&topic=turnback'),/data-post="840"/);
+  assert.match(render('#2025/guide?access=paid'),/17 ссылок/);
+  for(let page=1;page<=9;page++){
+    const first=lib.guide.find(r=>r.page===page).seq;
+    assert.ok(render('#2025/guide?page='+page).includes('data-seq="'+first+'" data-post="'+lib.guide[first-1].id+'" class="guide-row marked"'));
+  }
+  for(const mode of ['guide','skills']){
+    const found=[];
+    for(let p=1;p<=27;p++){
+      const h=render('#2025/'+mode+'?p='+p);
+      for(const m of h.matchAll(/data-seq="(\d+)" data-post="(\d+)"/g))found.push([+m[1],+m[2]]);
+    }
+    if(mode==='skills')found.sort((x,y)=>x[0]-y[0]);
+    assert.deepEqual(found,lib.guide.map(r=>[r.seq,r.id]));
+  }
+});
