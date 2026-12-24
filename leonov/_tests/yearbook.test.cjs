@@ -109,11 +109,45 @@ test('Reader navigation uses topics, keeps the PDF order and resolves older book
     const h=render('#'+year);
     for(const key of ['С чего начать','Все темы','Все месяцы'])assert.ok(h.includes(key));
   }
+  const collect=route=>{
+    let ids=[];
+    for(let p=1;p<=50;p++){
+      const hash=route+(route.includes('?')?'&':'?')+'p='+p;
+      const h=render(hash);
+      ids.push(...Array.from(h.matchAll(/data-post="(\d+)"/g),m=>+m[1]));
+      if(!h.includes('Дальше →'))return ids;
+    }
+    assert.fail('Pagination did not finish');
+  };
+  const front26=render('#2026');
+  const groups=html=>[...html.matchAll(/class="category-line" href="([^"]+)">([^<]+)<span>(\d+)/g)];
+  const grouped26=groups(front26);
+  assert.deepEqual(grouped26.map(m=>m[2]),groups(render('#2025')).map(m=>m[2]));
+  const visible=grouped26.flatMap(([,url,,n])=>{
+    const hits=collect(url);
+    assert.equal(hits.length,+n);
+    return hits;
+  });
+  const rest=collect('#2026/unassigned');
+  assert.equal(rest.length,143);
+  assert.deepEqual(visible.concat(rest).sort(),lib.years[2026].map(r=>r.id).sort());
+  assert.equal(collect('#2025/unassigned').length,76);
+  assert.deepEqual(collect('#2025/unassigned').concat(lib.contents25.filter(r=>r.day.startsWith('2025')).map(r=>r.id)).sort(),lib.years[2025].map(r=>r.id).sort());
+  const form=f=>collect('#2026/all?format='+f);
+  assert.equal(form('nonvideo').length,62);
+  for(const kind of ['unknown','video','photo','text','poll','document'])
+    assert.deepEqual(form(kind),lib.years[2026].filter(r=>r.kind===kind).map(r=>r.id));
+  assert.equal(collect('#2026/nonvideo').length,67);
+  assert.equal(collect('#2026/practice').length,9);
+  assert.equal(collect('#2026/study').length,62);
+  assert.equal(collect('#2026/notice').length,6);
+  assert.match(render('#2026/all?format=photo'),/format=photo&p=2/);
+  assert.match(render('#2026/all?format=poll&month=01'),/Сбросить фильтры/);
   const front=render('#2025');
   assert.match(front,/266 ссылок из <a href="#2025\/guide">указателя Фёдора/);
   assert.doesNotMatch(front,/class="category-line" href="#2025\/guide"/);
   const links=[...front.matchAll(/class="category-line" href="#2025\/(\w+)">[^<]*<span>(\d+)<\/span>/g)];
-  assert.deepEqual(links.map(m=>m[1]),['practice','study','review','turns','control','road','training','bikes','notice']);
+  assert.deepEqual(links.map(m=>m[1]),['practice','slow','turns','control','study','review','japan','road','training','sport','bikes','notice']);
   const ids=[],targets=[],paid=[],unknown=[],albums=new Set();
   const count={};
   for(const [,key,num] of links){
@@ -153,10 +187,10 @@ test('Reader navigation uses topics, keeps the PDF order and resolves older book
     }
     count[key]=group.length;
   }
-  assert.deepEqual(count,{practice:44,study:39,review:20,turns:37,control:22,road:19,training:49,bikes:30,notice:6});
+  assert.deepEqual(count,{practice:36,study:26,review:20,turns:40,control:22,road:19,training:26,bikes:30,notice:6,slow:11,sport:14,japan:16});
   assert.equal(ids.length,new Set(ids).size);
-  assert.equal(ids.length,426);
-  assert.equal(ids.filter(id=>lib.years[2025].some(r=>r.id===id)).length,308);
+  assert.equal(ids.length,451);
+  assert.equal(ids.filter(id=>lib.years[2025].some(r=>r.id===id)).length,333);
   assert.equal(targets.length,266);
   assert.deepEqual(new Set(targets),new Set(lib.guide.map(r=>r.id)));
   assert.equal(unknown.length,36);

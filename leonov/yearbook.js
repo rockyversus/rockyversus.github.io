@@ -17,11 +17,44 @@ const SchoolShelf = (() => {
   };
   const formats={video:'Видео',photo:'Фото',text:'Текст',document:'Документ',poll:'Опрос',unknown:'Публикация'};
   const months=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-  const sections25={
-    practice:'Упражнения',study:'Учебные материалы',review:'Разборы и ошибки',
-    turns:'Повороты и развороты',control:'Газ, тормоза и сцепление',road:'Город и поездки',
-    training:'Тренировки и заезды',bikes:'Мотоциклы и тесты',notice:'Школа и объявления'
+  const sections={
+    practice:'Упражнения',slow:'Баланс и медленная езда',turns:'Повороты и развороты',
+    control:'Газ, тормоза и сцепление',study:'Посадка и техника управления',
+    review:'Разборы и ошибки',japan:'Японская школа',road:'Город и поездки',
+    training:'Занятия и тренировки',sport:'Соревнования и заезды',
+    bikes:'Мотоциклы и тесты',notice:'Школа и объявления'
   };
+  // First specific subject wins. Preserve editorial placements in the guide
+  // unless a more specific new section applies. Never use the date as a clue.
+  const slow=/баланс|равновеси|иппонбас|слоу райд|slow ride|track stand|медленн(?:ая езд|о езд)|ездить медленно|узкую полос|мал(?:ой|ых) скорост|низк(?:ой|их) скорост/iu;
+  const sport=/соревнован|джимхан|мотородео|мото-родео|кубк|чемпионат|заезд на время|заезд|дисквал|в зачет|класса обошел|инструкторов всех мотошкол обогнал|olc|первое место|подиум|онлайн челлендж|дрифт|спортсмен/iu;
+  const japan=/японский экзамен|ёсидой|японск(?:ая|ую|им|ой|ие|их|ого) (?:школ|метод|инструктор|опыт|техн|баз|экзамен|движен|основ|офицер|механи|военн|программ)|ёсида|ёсиды|yoshida|в японии|по-японски|японская база/iu;
+  const tests=[
+    ['notice',/открыва[ею].*сезон|открываю запись|записыва|приходите учиться|у меня можно отучит|на категорию а|будет тренировка|стартует .*групп|онлайн курс есть|есть онлайн курс|где учиться после школы|доступные образовательные|есть (?:два )?(?:слот|мест)|старт первых сессий|срок действия|важная информация|скоро будет доступен|есть возможность позаниматься|учебного сезона|про обучение|мотокэмп|мото.кэмп|sale\b/iu],
+    ['study',/лин вис|lean with|lean out/iu],
+    ['review',/разбор|ошибк|проверка знаний|почему .*не получает|сравнива|разница в радиусе|разница между/iu],
+    ['slow',slow],
+    ['practice',/упражнени|слалом|slalom|змейк|восьм[её]рк|gp ?8\b|каб[эеа] ат[эе]|[lл]-[а-яё]*\s*трасс|конусы каждые|step work|у стены|упор в стен/iu],
+    ['sport',sport],
+    ['road',/в городе|в город[ау]|в городск|на дорогах|развязк|на светофор|таксист|поездк|выезды с парков|на выделенку|до гибдд|выезд со двора|жд переезд|крылатских холмах|путешеств|водопад|автотрассе|по пути на|водохранилище|разметка|знак 1\.26|дагестан|кавказ|ущелье|за городом|гумбаши|красивая дорога|как доехать|варшавка|таганка|приморский край|севастопол/iu],
+    ['control',/тормо(?:ж|з)|сцеплени|переключени[ея] передач|^остановк|про остановк|ускорени|работ[аы] газом|тело с газом|при остановках|^\d-\d передач|^передачи|газ в связк|рукоятк.{1,2} газа|на рычагах|газом|на холостом ходу|тайминг. открыти|газу|[ .]газ[.,\s]/iu],
+    ['turns',/поворачива|разворачива|развернуть|поворот|разворот|повернуть|u.turn|паттерн|[abа][- ]pat|траектори[ияю]|^овал|шпильку|меняем направлен/iu],
+    ['study',/контрр+ул|саморул|самостоятельно(?:го|е|м) (?:управлени|рулени|рулевое)|стартовать|расслабленные руки|нижняя часть тела|тайминг|раскачк|двойной ввод|биомеханик|посадк[ауеи]|положение (?:тела|рук|в сиденье)|^руление|ос(?:ь|ью|и) вращ|методологи|контрсвес|синхронизаци|закон ньютона|учим тело|наклон|нижн[ею][йю] част|self.?steer|перекладк|пассажир|ввод энергии|подножк|импульсное управлени|реактивн|силу геометри|^вес спереди/iu],
+    ['japan',japan],
+    ['bikes',/тест.?(?:райд|драйв)|резин[ауыeе]|обкатываю|^пробую dominar|затестил|тестить|клиренс|манометр|michelin|мишлен|^день bmw|^sr4 |yamaha( |$)|на hd |z400|на m109r|трейсер|на фазере|на спортстер|на спорт глайд|на xj900|на sfv650|800gs|на хорнете|на гусе|на бмв|^чем новее бмв|на мультистрад|^доказательство того, что харлей|типичный владелец|^фазер |^xsr900|^xv 1700|^ducati|подвеск[аиу]|россо 4|первый тест|протестироват|протестировал|тестирую|^hd |^road 6|подставки|сликов|(?:^| )шин[ыау]|suzuki |двигател|^хонда |^хаябуса|^midnight star|^fz6 /iu],
+    ['training',/тренир|треним|тренит|тренил|картодром|занятий|занятия|по курсу|весь курс|учимся ездить|синхронимся|учени[кц]|занимаемся|сессия на питбайке|раскатк|изучаем трассу|проход трассы|трассу изучили|разминаются|занимались|занятий|занятии|training sessions|на занятиях|^площадка|на площадке|вечерняя групповая|раскатался|конец занятия|начало занятия|групповая трениров/iu]
+  ];
+  function videoSection(caption,original=''){
+    if(original){
+      if(original==='training'&&/паттерн|поворот|разворот/iu.test(caption)&&!sport.test(caption))return 'turns';
+      if(original==='training'&&/японский (?:экзамен|инструктор)/iu.test(caption))return 'japan';
+      if(['study','practice','training'].includes(original)&&slow.test(caption))return 'slow';
+      if(original==='training'&&sport.test(caption))return 'sport';
+      if(['study','training'].includes(original)&&japan.test(caption))return 'japan';
+      return original;
+    }
+    return tests.find(([,re])=>re.test(caption))?.[0]||'';
+  }
   // Editorial placement for this edition of the public index. Use the linked
   // post, not its position in the PDF or the first item of its video album.
   const guideSections=new Map(Object.entries({
@@ -35,21 +68,12 @@ const SchoolShelf = (() => {
     bikes:[33,47,51,64,79,98,117,177,311,392,598,816,932,974,975,987,997,1017,1059,1074,1136,1165,1235,1236,1266,1280,1304,1313,1409,1438],
     notice:[3,151,795,867,985,1014]
   }).flatMap(([name,ids])=>ids.map(id=>[id,name])));
-  // Outside the index, only assign a shortcut when a caption identifies a subject.
-  // The complete dated archive stays available even for clips with no description.
-  function videoSection(caption){
-    if(/открываю запись|стартует .*групп|приходите учиться|у меня можно отучит|на категорию а|будет тренировка|онлайн курс есть|есть онлайн курс|где учиться после школы|доступные образовательные/iu.test(caption))return 'notice';
-    if(/разбор|ошибк|проверка знаний/iu.test(caption))return 'review';
-    if(/упражнени|слалом|slalom|змейк|восьм[её]рк|gp ?8\b|слоу райд|slow ride|иппонбаси|медленн(?:ая езд|о езд)|ездить медленно/iu.test(caption))return 'practice';
-    if(/поворот|разворот|u.turn|паттерн|[ab]-pattern|траектори[ияю]|^овал/iu.test(caption))return 'turns';
-    if(/тормо(?:ж|з)|сцеплени|переключени[ея] передач|^остановки|работ[аы] газом|тело с газом|при остановках|^\d-\d передач/iu.test(caption))return 'control';
-    if(/крылатских холмах|в городе|путешеств|водопад|на автотрассе|по пути на|водохранилище|разметка|знак 1\.26|дагестан|кавказ|ущелье|за городом|гумбаши|красивая дорога|такими развязками|^как доехать/iu.test(caption))return 'road';
-    if(/контррул|саморул|самостоятельно[гем]о? управлени|японск(?:ие движени|ой школ|ие метод|им опытом)|стартовать|японский экзамен|биомеханик|^посадка|^руление|ос(?:ь|ью|и) вращ|методологи|контрсвес|синхронизаци|закон ньютона|учим тело/iu.test(caption))return 'study';
-    if(/тренир|треним|тренит|тренил|на картодром|занятий|по курсу|весь курс|^перекладку|учимся ездить|синхронимся|джимхан|учени[кц]|занимаемся в мотошколе|часть занятия|сессия на питбайке/iu.test(caption))return 'training';
-    if(/тест.?(?:райд|драйв)|резин[аыуе]|обкатываю|^пробую dominar|^затестил hd|тестить|трейсер чуть затестил|клиренс|манометр|michelin|мишлен|^день bmw|^sr4 |^yamaha |^xsr900|^xv 1700|^ducati |подвеск[аи]/iu.test(caption))return 'bikes';
-    return '';
-  }
-  const formats26={all:'Все публикации',practice:'Упражнения',study:'Учебные материалы',nonvideo:'Без видео',video:'С видео',notice:'Объявления'};
+  const formatChoices={video:'С видео',nonvideo:'Без видео',photo:'Фото',text:'Текст',document:'Документ',poll:'Опрос',unknown:'Формат не указан'};
+  const matchesFormat=(r,f)=>!f||(f==='nonvideo'?r.kind!=='video'&&r.kind!=='unknown':r.kind===f);
+  const missingTitle=r=>!r.doc?.auto&&r.label.startsWith(formats[r.kind]+' от ');
+  const withoutSection=r=>missingTitle(r)?'Нет описания':'Тема неясна по подписи';
+  const sections26={...sections,technique:sections.study};
+  const legacy26={all:'Все публикации',video:'С видео',nonvideo:'Без видео',study:'Учебные материалы',practice:'Упражнения',notice:'Объявления'};
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const date=s=>s.split('-').reverse().join('.');
   const link=n=>'https://t.me/F_L_R_S_80/'+Number(n);
@@ -77,6 +101,8 @@ const SchoolShelf = (() => {
     const years={2026:annual};
     for(const y of ['2024','2025'])years[y]=engine.archive.filter(d=>d.day.startsWith(y))
       .map(d=>row([d.id,...d.ids.filter(n=>n!==d.id)],d.day,'video',y==='2025'?videoSection(d.label):'','')).sort(cmp);
+    // Keep the old classification for bookmarks, separate from the thematic view.
+    const contents26=annual.map(r=>({...r,category:videoSection(r.label)}));
     const byNumber=new Map(annual.flatMap(r=>r.ids.map(i=>[i,r])));
     const guide=data.author.map(([id,label,page,skill,paid],i)=>({id,label,page,skill,paid,seq:i+1}));
     // Merge only for the section view. Do not change year counts, search or the author's order.
@@ -89,7 +115,7 @@ const SchoolShelf = (() => {
       const r=item||(d?.day?row([id,...d.ids.filter(n=>n!==id)],d.day,'video','',''):row([id],'','unknown','',e.label));
       const tags=new Set(r.tags);
       if(e.skill!=='other')tags.add(e.skill);
-      catalogue.set(id,{...r,tags,category:guideSections.get(e.id)||videoSection(e.label),
+      catalogue.set(id,{...r,tags,category:videoSection(e.label,guideSections.get(e.id)),
         label:e.label,linkId:e.id,paid:!!e.paid,restriction:r.restriction||!!e.paid});
     }
     const contents25=[...catalogue.values()].filter(r=>r.category)
@@ -128,7 +154,7 @@ const SchoolShelf = (() => {
       if(noFilm)return add;
       return dateQuery?hit.concat(add).sort(cmp):hit.concat(add);
     }
-    return {years,byNumber,guide,contents25,starts,search};
+    return {years,byNumber,guide,contents25,contents26,starts,search};
   }
   function mount({input,results,api,onBrowse,onFilter}){
     if(typeof schoolShelfData==='undefined')return null;
@@ -208,17 +234,18 @@ const SchoolShelf = (() => {
       const [route,suffix='']=location.hash.slice(1).split('?');
       const [year,mode]=route.split('/');
       if(!yearTest.test(year))return null;
-      const choices=year==='2026'?['',...Object.keys(formats26)]:year==='2025'?['','videos',...Object.keys(sections25),'guide','skills']:['videos'];
+      const choices=year==='2026'?['','unassigned',...Object.keys(legacy26),...Object.keys(sections26),'drills','school']:year==='2025'?['','videos','unassigned',...Object.keys(sections),'guide','skills']:['videos'];
       const params=new URLSearchParams(suffix);
       const valid=(k,items)=>items.includes(params.get(k))?params.get(k):'';
       // Keep old PDF bookmarks useful by focusing the first matching lesson.
       const legacy=year==='2025'&&(!mode||mode==='guide')&&params.get('page');
-      const access=valid('access',year==='2025'&&Object.hasOwn(sections25,mode)?['guide','2025','2024','undated']:['paid','other']);
+      const access=valid('access',year==='2025'&&Object.hasOwn(sections,mode)?['guide','2025','2024','undated']:['paid','other']);
       const first=legacy&&lib?.guide.find(e=>e.page===Number(legacy)&&(!access||!!e.paid===(access==='paid')));
       const selected=year==='2025'&&mode==='all'?'videos':
         year==='2025'&&!mode&&(legacy||access||params.has('at')||params.has('p'))?'guide':mode;
       return {year,mode:choices.includes(selected)?selected:choices[0],month:valid('month',months.map((_,i)=>String(i+1).padStart(2,'0'))),
         topic:valid('topic',Object.keys(skills)),access,
+        format:year==='2026'?valid('format',Object.keys(formatChoices)):'',
         seq:Math.min(268,Math.max(0,parseInt(params.get('at'),10)||first?.seq||0)),
         pos:Math.min(50,Math.max(1,parseInt(params.get('p'),10)||1))};
     }
@@ -263,7 +290,7 @@ const SchoolShelf = (() => {
       const key=e.target.dataset.key;
       if(!key)return;
       const {year,mode,topic,month,access}=state;
-      const change={topic,month,access};
+      const change={topic,month,access,format:state.format};
       if(key==='mode')jump(url(year,e.target.value,change));
       else jump(url(year,mode||(year==='2025'?'videos':'all'),{...change,[key]:e.target.value}));
     });
@@ -271,6 +298,7 @@ const SchoolShelf = (() => {
       const video=r.kind==='video',d=r.doc;
       const meta=r.day?[date(r.day),video&&d?.ids?.length>1?d.ids.length+' видео':formats[r.kind]]:['Без даты'];
       if(video&&d?.ids.length===1&&d.durations[0])meta.push(d.durations[0]);
+      if(state.mode==='unassigned')meta.push(withoutSection(r));
       if(r.linkId)meta.push('Из указателя');
       if(r.restriction)meta.push(r.paid?'Указана оплата':'Условия доступа у автора');
       if(d?.auto&&!r.linkId)meta.push('Из речи, автоматически');
@@ -283,15 +311,17 @@ const SchoolShelf = (() => {
       const n=Math.min(override||state.pos,qty);
       if(!rows.length)return '<p class="book-empty">В этой подборке нет совпадений. <a href="'+url(year,mode)+'">Сбросить фильтры</a></p>';
       const part=rows.slice((n-1)*steps,n*steps);
-      const step=(p,l)=>p<1||p>qty?'<span></span>':'<a href="'+url(year,mode,{month,topic,access,p})+'">'+l+'</a>';
+      const step=(p,l)=>p<1||p>qty?'<span></span>':'<a href="'+url(year,mode,{month,topic,access,format:state.format,p})+'">'+l+'</a>';
       return '<ol class="book-list">'+part.map(v=>drawItem(v)).join('')+'</ol>'+(qty<=1?'':'<nav class="book-pager" aria-label="Навигация по списку">'+step(n-1,'← Назад')+'<span>'+((n-1)*steps+1)+'–'+Math.min(rows.length,n*steps)+' из '+rows.length+'</span>'+step(n+1,'Дальше →')+'</nav>');
     }
     const title=(phrase,action='')=>'<div class="book-head"><h2>'+esc(phrase)+'</h2>'+action+'</div>';
-    function filters(rows,types,source=''){
+    function filters(rows,source=''){
       const {year,mode,topic,month}=state;
       const opts=Object.keys(skills).filter(k=>rows.some(c=>inTopic(c,k))).map(k=>[k,skills[k]]);
       const available=months.map((l,i)=>[String(i+1).padStart(2,'0'),l]).filter(([v])=>rows.some(r=>r.day.slice(5,7)===v));
-      return '<div class="book-filters">'+source+(types?options('Тип публикации','mode',Object.entries(types),mode):'')+
+      const choices=Object.entries(formatChoices).filter(([k])=>k===state.format||rows.some(r=>matchesFormat(r,k)));
+      const format=year==='2026'&&choices.length?options('Формат','format',[['','Все форматы'],...choices],state.format):'';
+      return '<div class="book-filters">'+source+format+
         options('Тема','topic',[['','Все темы'],...opts],topic)+options('Месяц','month',[['','Все месяцы'],...available],month)+'</div>';
     }
     const authorTitle='Подборка Фёдора';
@@ -299,17 +329,20 @@ const SchoolShelf = (() => {
     const videoCount=rows=>rows.reduce((sum,row)=>sum+row.doc.ids.length,0);
     function front(){
       const {year}=state,rows=lib.years[year],is25=year==='2025';
-      const formats=is25?sections25:formats26;
+      const grouped=is25?lib.contents25:lib.contents26;
+      const unassigned=is25?rows.length-grouped.filter(r=>r.day.startsWith('2025')).length:grouped.filter(r=>!r.category).length;
       const summary=is25?videoCount(rows)+' видео · '+publicationCount(rows.length):'По 23 декабря';
       const allMode=is25?'videos':'all';
-      const categories=is25?Object.keys(sections25):['practice','study','nonvideo','notice'];
+      const categories=Object.keys(sections);
+      const route=k=>is25?k:({study:'technique',practice:'drills',notice:'school'}[k]||k);
       const line=(k,label,count)=>'<a class="category-line" href="'+url(year,k)+'">'+label+'<span>'+count+'</span></a>';
-      const links=categories.map(k=>line(k,formats[k],is25?lib.contents25.filter(r=>r.category===k).length:rows.filter(r=>section(r,k)).length)).join('');
+      const links=categories.map(k=>line(route(k),sections[k],grouped.filter(r=>r.category===k).length)).join('');
       const note=is25?'<p class="section-note">В рубриках — видео по темам и все '+decl(new Set(lib.guide.map(e=>e.id)).size,'ссылка','ссылки','ссылок')+' из <a href="#2025/guide">указателя Фёдора</a>, включая уроки прошлых лет.</p>':'';
-      return '<p class="book-info">'+summary+(is25?' за 2025 год':' · Темы подобраны автоматически')+'</p>'+
+      return '<p class="book-info">'+summary+(is25?' за 2025 год':' · '+publicationCount(rows.length))+'</p>'+
         title('С чего начать','<a href="'+url(year,allMode)+'">Все '+rows.length+' →</a>')+
         '<ol class="book-list highlights">'+lib.starts[year].map(([r,label])=>original(r,label)).join('')+'</ol>'+
-        '<div class="browse-book">'+filters(rows,false)+note+links+'</div>';
+        '<div class="browse-book">'+filters(rows)+note+links+'</div>'+
+        (unassigned?'<p class="section-note"><a href="'+url(year,'unassigned')+'">Без рубрики · '+unassigned+'</a> — не хватает сведений о теме.</p>':'');
     }
     function sectionList25(){
       const {mode,topic,month,access}=state;
@@ -319,22 +352,29 @@ const SchoolShelf = (() => {
       const sources=options('Год или источник','access',choices.filter(([k])=>k===access||source.some(r=>matches(r,k))),access);
       const rows=source.filter(r=>matches(r,access)&&inTopic(r,topic)&&(!month||r.day.slice(5,7)===month));
       return '<p class="book-info">Видео 2025 года и материалы из <a href="#2025/guide">указателя Фёдора</a></p>'+
-        title(sections25[mode],backTo('2025'))+filters(source,null,sources)+
+        title(sections[mode],backTo('2025'))+filters(source,sources)+
         '<div class="hit-count"><span>'+decl(rows.length,'материал','материала','материалов')+'</span>'+
         ((access||topic||month)?'<a href="#2025/'+mode+'">Сбросить фильтры</a>':'')+'</div>'+
         pagination(rows,original);
     }
     function library(){
-      const {year,mode,topic,month}=state;
-      const source=lib.years[year];
-      const types=year==='2026'?formats26:null;
-      const rows=source.filter(r=>section(r,mode)&&inTopic(r,topic)&&(!month||r.day.slice(5,7)===month));
-      const heading=mode==='videos'?'Видео за '+year+' год':types[mode];
-      const info=year==='2026'?'По 23 декабря · Темы подобраны автоматически':
+      const {year,mode,topic,month,format}=state;
+      const modern=year==='2026'&&!Object.hasOwn(legacy26,mode);
+      const key=({technique:'study',drills:'practice',school:'notice'})[mode]||mode;
+      let source=lib.years[year];
+      if(mode==='unassigned'){
+        const used=new Set((year==='2025'?lib.contents25:lib.contents26).filter(r=>r.category).map(r=>r.id));
+        source=source.filter(r=>!used.has(r.id));
+      }else if(modern)source=lib.contents26.filter(r=>r.category===key);
+      else if(year==='2026')source=source.filter(r=>section(r,mode));
+      const rows=source.filter(r=>matchesFormat(r,format)&&inTopic(r,topic)&&(!month||r.day.slice(5,7)===month));
+      const heading=mode==='unassigned'?'Без рубрики':mode==='videos'?'Видео за '+year+' год':modern?sections[key]:legacy26[mode];
+      const info=mode==='unassigned'?'Описания нет или по нему нельзя уверенно выбрать тему.':
+        year==='2026'?(mode==='nonvideo'?'Прежний список, включая записи с неизвестным форматом':'По 23 декабря 2026 года'):
         videoCount(source)+' видео · '+publicationCount(source.length)+(year==='2024'?' · с 20 июня':'');
       return '<p class="book-info">'+esc(info)+'</p>'+
-        title(heading,year==='2024'?'':backTo(year))+filters(source,types)+
-        '<div class="hit-count"><span>'+publicationCount(rows.length)+'</span>'+((topic||month)?'<a href="'+url(year,mode)+'">Сбросить фильтры</a>':'')+'</div>'+
+        title(heading,year==='2024'?'':backTo(year))+filters(source)+
+        '<div class="hit-count"><span>'+publicationCount(rows.length)+'</span>'+((format||topic||month)?'<a href="'+url(year,mode)+'">Сбросить фильтры</a>':'')+'</div>'+
         pagination(rows,original);
     }
     function guide(){
@@ -375,7 +415,7 @@ const SchoolShelf = (() => {
         if(el.hash==='#'+year)el.setAttribute('aria-current','page');
         else el.removeAttribute('aria-current');
       }
-      edition.innerHTML=!mode?front():mode==='guide'||mode==='skills'?guide():year==='2025'&&mode!=='videos'?sectionList25():library();
+      edition.innerHTML=!mode?front():mode==='guide'||mode==='skills'?guide():year==='2025'&&Object.hasOwn(sections,mode)?sectionList25():library();
       const highlight=edition.querySelector('.marked');
       selectedLesson=highlight?.querySelector('a')||null;
       if(focusAfter){
