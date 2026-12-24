@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="704" viewBox="0 0 920 704" aria-labelledby="title desc" role="img">
+<title id="title">Результаты проверки поля зрения шести мотоциклистов</title>
+<desc id="desc">Столбцы соответствуют участникам 1–6. В общем шлеме HJC по вертикали прошли проверку 1, 4, 5, 6, в своих шлемах — 2, 3, 4, 5. По горизонтали в HJC прошёл только второй, в своём — четвёртый. По данным таблиц 1 и 2 работы Nguyên и соавторов, 2021.</desc>
+<rect width="920" height="704" rx="22" fill="#f7f5ee"/>
+<path fill="#183636" d="M0 22Q0 0 22 0H898Q920 0 920 22V145H0Z"/>
+<g font-family="Arial, 'Liberation Sans', sans-serif" fill="#183636">
+<g fill="#f7f5ee" font-size="30"><text x="32" y="53" font-weight="bold">Участник</text><text x="32" y="111">Наклон HJC</text></g>
+<text x="291" y="53" font-size="37" font-weight="700" fill="#ffffff" text-anchor="middle" >1</text>
+<text x="400" y="53" font-size="37" font-weight="700" fill="#ffffff" text-anchor="middle" >2</text>
+<text x="509" y="53" font-size="37" font-weight="700" fill="#ffffff" text-anchor="middle" >3</text>
+<text x="618" y="53" font-size="37" font-weight="700" fill="#ffffff" text-anchor="middle" >4</text>
+<text x="727" y="53" font-size="37" font-weight="700" fill="#ffffff" text-anchor="middle" >5</text>
+<text x="836" y="53" font-size="37" font-weight="700" fill="#ffffff" text-anchor="middle" >6</text>
+<text x="291" y="111" font-size="31" font-weight="400" fill="#d1efe6" text-anchor="middle" >17°</text>
+<text x="400" y="111" font-size="31" font-weight="400" fill="#d1efe6" text-anchor="middle" >17°</text>
+<text x="509" y="111" font-size="31" font-weight="400" fill="#d1efe6" text-anchor="middle" >18,6°</text>
+<text x="618" y="111" font-size="31" font-weight="400" fill="#d1efe6" text-anchor="middle" >23,4°</text>
+<text x="727" y="111" font-size="31" font-weight="400" fill="#d1efe6" text-anchor="middle" >26,3°</text>
+<text x="836" y="111" font-size="31" font-weight="400" fill="#d1efe6" text-anchor="middle" >24,6°</text>
+<path stroke-width="2" stroke="#d9dfd9" d="M237 225V366M346 225V366M455 225V366M564 225V366M673 225V366M782 225V366M237 447V588M346 447V588M455 447V588M564 447V588M673 447V588M782 447V588"/>
+<g font-weight="700" font-size="32" fill="#006254">
+<text x="32" y="200">По вертикали</text>
+<text x="32" y="422">По горизонтали</text></g>
+<path d="M277 190H888M322 412H888 M32 615H888" stroke="#becdc6" stroke-width="2"/>
+<text x="32" y="268" font-size="32" font-weight="600">HJC</text>
+<g transform="translate(291 258)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(400 258)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(509 258)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(618 258)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(727 258)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(836 258)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<text x="32" y="343" font-size="32" font-weight="600">Свой шлем</text>
+<g transform="translate(291 333)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(400 333)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(509 333)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(618 333)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(727 333)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(836 333)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<text x="32" y="490" font-size="32" font-weight="600">HJC</text>
+<g transform="translate(291 480)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(400 480)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(509 480)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(618 480)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(727 480)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(836 480)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<text x="32" y="565" font-size="32" font-weight="600">Свой шлем</text>
+<g transform="translate(291 555)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(400 555)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(509 555)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(618 555)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(727 555)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(836 555)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<g transform="translate(60 659)"><circle r="24" fill="#006254"/><path stroke="#fff" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" d="m-11 0 7 8 15-16"/></g>
+<g transform="translate(493 659)"><circle r="24" fill="#fde3d8"/><path stroke="#ad3619" stroke-width="6" stroke-linecap="round" d="M-8-8 8 8M-8 8 8-8"/></g>
+<text x="100" y="670" font-size="31">Граница достигнута</text>
+<text x="533" y="670" font-size="31">Не достигнута</text>
+</g>
+</svg>

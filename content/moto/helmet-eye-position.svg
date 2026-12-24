@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 920 764" width="920" height="764">
+<title id="title">Как меняется обзор при смещении глаза по высоте</title>
+<desc id="desc">Условный вид сбоку. Через один и тот же проём из верхнего положения глаза видно центр спидометра. При смещении глаза вниз луч упирается в нижний край проёма.</desc>
+<defs><clipPath id="limits"><rect x="0" y="68" width="920" height="314"/></clipPath></defs>
+<rect width="920" height="764" fill="#f7f5ee"/>
+<g font-family="Arial, 'Liberation Sans', sans-serif">
+<g transform="translate(0 0)">
+<g clip-path="url(#limits)">
+<path d="M130 134 L880 52.91891891891892 V417.7837837837838 Z" fill="#d9ede4"/>
+<path d="M130 134 L880 52.91891891891892 M130 134 L880 417.7837837837838" stroke="#529487" stroke-width="2.5" fill="none"/>
+</g>
+<path d="M330 68H352V110H330Z M330 218H352V364H330Z" fill="#183636"/>
+<path d="M130 134L780 321" stroke="#006658" stroke-width="5.5" fill="none"/>
+
+<g transform="translate(130 134)">
+<circle cx="-39" cy="0" r="42" stroke="#183636" stroke-width="4" fill="white"/>
+<path d="M-10 -30Q-34 0 -10 30Q15 0 -10 -30" fill="#478678"/>
+<ellipse cx="-4" cy="0" rx="9" ry="18" fill="#183636"/>
+<circle cx="-9" cy="-8" r="4.5" fill="white"/>
+</g>
+<g transform="translate(780 321) scale(0.9)">
+<path d="M-54 32L-63 3A63 63 0 0 1 63 3L54 32Z" fill="#183636"/>
+<path d="M-43 13A45 45 0 1 1 43 13" stroke="#f7f5ee" stroke-width="3.5" fill="none" stroke-dasharray="4 8"/>
+<path d="M0 0L25 -25" stroke="#fbbe63" stroke-width="6" stroke-linecap="round"/><circle r="7" fill="#fbbe63"/>
+</g>
+<rect x="0" y="0" width="920" height="68" fill="#173737"/>
+<text x="28" y="46" fill="#ffffff" font-size="34" font-weight="bold">Глаз выше</text>
+<text x="890" y="46" text-anchor="end" fill="#a6efcc" font-size="33" font-weight="bold">Приборку видно</text>
+<path d="M249 282H285L329 260" stroke="#183636" fill="none" stroke-width="2.3"/><circle cx="329" cy="260" r="4" fill="#183636"/>
+<text x="33" y="290" font-size="31" fill="#183636">Нижний край<tspan x="33" dy="37">проёма</tspan></text>
+</g>
+<g transform="translate(0 382)">
+<g clip-path="url(#limits)">
+<path d="M130 197 L880 -96.9189189189189 V267.94594594594594 Z" fill="#d9ede4"/>
+<path d="M130 197 L880 -96.9189189189189 M130 197 L880 267.94594594594594" stroke="#529487" stroke-width="2.5" fill="none"/>
+</g>
+<path d="M330 68H352V110H330Z M330 218H352V364H330Z" fill="#183636"/>
+<path d="M130 197L330 235.15384615384616" stroke="#aa381d" stroke-width="5.5" fill="none"/>
+<path d="M352 239.35076923076923L780 321" stroke="#b56854" stroke-width="4" stroke-dasharray="11 10"/><circle cx="330" cy="235.15384615384616" r="18" fill="#aa381d"/><path stroke="white" stroke-width="4" stroke-linecap="round" d="M322 227.15384615384616l16 16m0-16l-16 16"/>
+<g transform="translate(130 197)">
+<circle cx="-39" cy="0" r="42" stroke="#183636" stroke-width="4" fill="white"/>
+<path d="M-10 -30Q-34 0 -10 30Q15 0 -10 -30" fill="#478678"/>
+<ellipse cx="-4" cy="0" rx="9" ry="18" fill="#183636"/>
+<circle cx="-9" cy="-8" r="4.5" fill="white"/>
+</g>
+<g transform="translate(780 321) scale(0.9)">
+<path d="M-54 32L-63 3A63 63 0 0 1 63 3L54 32Z" fill="#183636"/>
+<path d="M-43 13A45 45 0 1 1 43 13" stroke="#f7f5ee" stroke-width="3.5" fill="none" stroke-dasharray="4 8"/>
+<path d="M0 0L25 -25" stroke="#fbbe63" stroke-width="6" stroke-linecap="round"/><circle r="7" fill="#fbbe63"/>
+</g>
+<rect x="0" y="0" width="920" height="68" fill="#173737"/>
+<text x="28" y="46" fill="#ffffff" font-size="34" font-weight="bold">Глаз ниже</text>
+<text x="890" y="46" text-anchor="end" fill="#ffc7ae" font-size="33" font-weight="bold">Приборку не видно</text>
+<path d="M249 282H285L329 260" stroke="#183636" fill="none" stroke-width="2.3"/><circle cx="329" cy="260" r="4" fill="#183636"/>
+<text x="33" y="290" font-size="31" fill="#183636">Нижний край<tspan x="33" dy="37">проёма</tspan></text>
+</g>
+</g>
+</svg>

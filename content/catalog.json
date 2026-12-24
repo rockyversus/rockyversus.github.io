@@ -53,6 +53,20 @@
   },
   "moto": [
     {
+      "url": "/moto/helmet-field-of-view/",
+      "title": "У какого мотошлема лучше обзорность? А на чьей голове?",
+      "short_title": "Обзорность мотошлема",
+      "description": "Шестерым мотоциклистам по очереди дали один и тот же шлем. Что увидел каждый из них и как проверить в магазине, придётся ли мне кивать приборке?",
+      "image": "/assets/moto-arai.webp",
+      "alt": "Мой Arai Quantic и два распылителя для ухода за визором",
+      "caption": "",
+      "image_width": "800",
+      "image_height": "533",
+      "body": "content/moto/helmet-field-of-view.html",
+      "date": "2026-12-24",
+      "date_label": "24 декабря 2026"
+    },
+    {
       "url": "/moto/held-camelot/",
       "title": "Held Camelot. Латные перчатки для мотоциклиста",
       "short_title": "Латные перчатки Held Camelot",
@@ -78,7 +92,7 @@
       "image_height": "240",
       "body": "content/moto/triumph-speed-triple-riding-position.html",
       "date": "2026-12-17",
-      "lastmod": "2026-12-18",
+      "lastmod": "2026-12-24",
       "date_label": "17 декабря 2026"
     },
     {
