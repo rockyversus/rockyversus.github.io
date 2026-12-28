@@ -53,6 +53,21 @@
   },
   "moto": [
     {
+      "key": "rs-taichi-rss017",
+      "url": "/moto/rs-taichi-rss017/",
+      "title": "Мотоцикл высоковат? Поднимем асфальт",
+      "short_title": "Мотокеды RS Taichi RSS017",
+      "description": "У мотокед RS Taichi RSS017 около семи сантиметров подошвы под пяткой и четырёх под носком. Какие из них помогут достать до асфальта и поместится ли носок под лапкой КПП?",
+      "image": "/assets/moto-rs-taichi-rss017.svg",
+      "alt": "Толщина подошвы RS Taichi RSS017 под пяткой и носком",
+      "caption": "",
+      "image_width": "640",
+      "image_height": "330",
+      "body": "content/moto/rs-taichi-rss017.html",
+      "date": "2026-12-28",
+      "date_label": "28 декабря 2026"
+    },
+    {
       "url": "/moto/helmet-field-of-view/",
       "title": "У какого мотошлема лучше обзорность? А на чьей голове?",
       "short_title": "Обзорность мотошлема",
