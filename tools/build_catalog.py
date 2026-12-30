@@ -115,6 +115,7 @@ def page(*, title, description, path, preview, preview_alt, content, og_type="we
   <meta property="og:image" content="{urljoin(SITE, preview)}">
   <meta property="og:image:alt" content="{escape(preview_alt)}">
   <meta name="twitter:card" content="summary_large_image">
+  <script defer src="/assets/site-analytics.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Перейти к содержанию</a>
@@ -373,7 +374,20 @@ def moto_feed(articles):
     return ET.tostring(rss, encoding="utf-8", xml_declaration=True) + b"\n"
 
 
+def ensure_reader_analytics():
+    # Reader HTML is copied from the webtoon source. Keep its standalone/offline
+    # behavior, but restore the local consent loader on the public site.
+    tag = '  <script>if(location.origin==="https://rockyversus.github.io"){const s=document.createElement("script");s.src="/assets/site-analytics.js";s.async=true;document.head.appendChild(s);}</script>\n'
+    for name in ("gogol.html", "gogol-en.html"):
+        reader = ROOT / name
+        html = reader.read_text(encoding="utf-8")
+        if "/assets/site-analytics.js" not in html:
+            assert html.count("</head>") == 1
+            reader.write_text(html.replace("</head>", tag + "</head>", 1), encoding="utf-8")
+
+
 def main():
+    ensure_reader_analytics()
     data = json.loads((ROOT / "content/catalog.json").read_text(encoding="utf-8"))
     (ROOT / "index.html").write_text(home_page(data["projects"], data["moto"]), encoding="utf-8")
     directory = ROOT / "webtoons"
