@@ -66,6 +66,15 @@
     if(i>=count)append(i+12);
     document.getElementById('post-'+match[1]).scrollIntoView({behavior:'instant'});
   }
+  // Keep an explicit control for keyboard users and older browsers.
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting)&&count<rows.length&&!more.matches(':focus')){
+        append(count+20);
+      }
+    },{rootMargin:'0px 0px 420px'});
+    observer.observe(more);
+  }
   more.onclick=()=>{
     const first=count;append(count+20);
     document.getElementById('post-'+rows[first].id)?.querySelector('a').focus({preventScroll:true});
@@ -76,7 +85,8 @@
     const next=Object.values(book.years).flat().sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id);
     const anchor=[...posts.querySelectorAll('article')].find(a=>a.getBoundingClientRect().bottom>50);
     const y=anchor?.getBoundingClientRect().top;
-    const limit=Math.max(20,count+Math.max(0,next.length-rows.length));
+    const previousLast=rows[count-1]?.id;
+    const limit=Math.max(20,count,1+next.findIndex(r=>r.id===previousLast));
     const initial=!rows.length;
     rows=next;posts.replaceChildren();count=0;append(initial?20:limit);
     status.textContent='Последняя публикация — '+date.format(new Date(rows[0].day));
