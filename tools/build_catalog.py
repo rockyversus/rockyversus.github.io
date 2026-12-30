@@ -85,7 +85,8 @@ def webtoon_card(item):
       </article>{workshop}'''
 
 
-def page(*, title, description, path, preview, preview_alt, content, og_type="website"):
+def page(*, title, description, path, preview, preview_alt, content, og_type="website",
+         seo_title=None, seo_description=None):
     url = urljoin(SITE, path)
     page_class = {"/": ' class="home"', "/moto/": ' class="moto-index"'}.get(path, "")
     contact_label = "Telegram"
@@ -102,8 +103,8 @@ def page(*, title, description, path, preview, preview_alt, content, og_type="we
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
   <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <title>{escape(title)}</title>
-  <meta name="description" content="{escape(description)}">
+  <title>{escape(seo_title or title)}</title>
+  <meta name="description" content="{escape(seo_description or description)}">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="{url}">{feed_link}
   <link rel="stylesheet" href="/styles.css">
@@ -304,6 +305,7 @@ def moto_article(article):
     body = (ROOT / article["body"]).read_text(encoding="utf-8").strip()
     return page(
         title=article["title"], description=article["description"], path=article["url"],
+        seo_title=article.get("seo_title"), seo_description=article.get("seo_description"),
         preview=article["image"], preview_alt=article["alt"], og_type="article",
         content=f'''    <article class="ride">
       <a class="back" href="/moto/">← Мото RPG | R&amp;D</a>
@@ -374,21 +376,38 @@ def moto_feed(articles):
     return ET.tostring(rss, encoding="utf-8", xml_declaration=True) + b"\n"
 
 
-def ensure_reader_analytics():
+def prepare_readers(reader_seo):
     # Reader HTML is copied from the webtoon source. Keep its standalone/offline
-    # behavior, but restore the local consent loader on the public site.
+    # behavior, but restore public search metadata and the local consent loader.
     tag = '  <script>if(location.origin==="https://rockyversus.github.io"){const s=document.createElement("script");s.src="/assets/site-analytics.js";s.async=true;document.head.appendChild(s);}</script>\n'
     for name in ("gogol.html", "gogol-en.html"):
         reader = ROOT / name
-        html = reader.read_text(encoding="utf-8")
+        original = reader.read_text(encoding="utf-8")
+        html = original
+        if name in reader_seo:
+            head, end, body = html.partition("</head>")
+            if not end:
+                raise ValueError(f"Missing head in {name}")
+            meta = reader_seo[name]
+            head, title_count = re.subn(r"<title>.*?</title>",
+                                        lambda _: f"<title>{escape(meta['title'])}</title>",
+                                        head, flags=re.DOTALL)
+            head, desc_count = re.subn(r'<meta name="description" content="[^"]*">',
+                                       lambda _: f'<meta name="description" content="{escape(meta["description"])}">',
+                                       head)
+            if title_count != 1 or desc_count != 1:
+                raise ValueError(f"Unexpected search metadata in {name}")
+            html = head + end + body
         if "/assets/site-analytics.js" not in html:
             assert html.count("</head>") == 1
-            reader.write_text(html.replace("</head>", tag + "</head>", 1), encoding="utf-8")
+            html = html.replace("</head>", tag + "</head>", 1)
+        if html != original:
+            reader.write_text(html, encoding="utf-8")
 
 
 def main():
-    ensure_reader_analytics()
     data = json.loads((ROOT / "content/catalog.json").read_text(encoding="utf-8"))
+    prepare_readers(data.get("reader_seo", {}))
     (ROOT / "index.html").write_text(home_page(data["projects"], data["moto"]), encoding="utf-8")
     directory = ROOT / "webtoons"
     directory.mkdir(exist_ok=True)
