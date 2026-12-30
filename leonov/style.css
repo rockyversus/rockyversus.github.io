@@ -293,3 +293,10 @@ h3 { font: 700 clamp(1.45rem, 2.05vw, 2.05rem)/1.1 var(--display); }
   .home-links { gap: 7px; }
   .home-links a { font-size: .8rem; }
 }
+
+.navlinks .feed-link{color:var(--red);font-weight:700}
+@media(max-width:720px){
+  .bar .brand span{display:none}
+  .home-links a[href="#ploshchadki"]{display:none}
+}
+@media(max-width:390px){.home-links a[href="#formati"]{display:none}}

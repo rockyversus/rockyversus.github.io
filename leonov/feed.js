@@ -1,0 +1,88 @@
+'use strict';
+(()=>{
+  const posts=document.getElementById('posts'), more=document.getElementById('more'), status=document.getElementById('status');
+  const date=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const formats={video:'Видео',photo:'Фото',poll:'Опрос',text:'Текст',document:'Документ',unknown:'Публикация'};
+  let rows=[],count=0;
+  function el(tag,cls,text){
+    const node=document.createElement(tag);
+    if(cls)node.className=cls;
+    if(text)node.textContent=text;
+    return node;
+  }
+  function card(r){
+    const article=el('article'),doc=r.doc,video=r.kind==='video';
+    article.id='post-'+r.id;
+    const head=el('div','by'),avatar=el('img');
+    avatar.src='assets/fedor.webp';avatar.alt='';avatar.width=avatar.height=36;
+    const clips=video&&doc?.ids.length;
+    const format=clips>1?clips+' видео':formats[r.kind];
+    const duration=clips===1&&doc.durations[0];
+    head.append(avatar,el('span','','Фёдор Леонов'),el('span','kind',format+(duration?' · '+duration:'')));
+    const text=doc?.caption||r.label;
+    article.append(head,el('p','copy',text));
+    if(doc?.auto&&!doc.caption&&text===doc.auto)article.append(el('p','meta','Темы из речи определены автоматически'));
+    if(r.restriction)article.append(el('p','meta','Условия доступа у автора'));
+    const bottom=el('div','bottom'),link=el('a','open');
+    link.href='https://t.me/F_L_R_S_80/'+r.id;
+    link.target='_blank'; link.rel='noopener noreferrer';
+    link.setAttribute('aria-label','Открыть публикацию № '+r.id+' в Telegram');
+    if(video)link.append(el('i','play'));
+    link.append('Открыть в Telegram ↗');
+    const share=el('button','share');
+    share.type='button';share.setAttribute('aria-label','Скопировать ссылку на пост № '+r.id);
+    share.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>';
+    const label=el('span','','Ссылка');
+    label.setAttribute('aria-live','polite');share.append(label);
+    share.onclick=async()=>{
+      const url=new URL('#'+article.id,location.href).href;
+      try{
+        await navigator.clipboard.writeText(url);
+        label.textContent='Готово';label.style.display='inline';
+        setTimeout(()=>{label.textContent='Ссылка';label.style.display='';},1800);
+      }catch{window.prompt('Ссылка на публикацию',url);}
+    };
+    bottom.append(link,share);article.append(bottom);return article;
+  }
+  function append(end){
+    const chunk=document.createDocumentFragment();
+    for(;count<Math.min(end,rows.length);count++){
+      const r=rows[count];
+      if(r.day!==rows[count-1]?.day){
+        const stamp=el('time','',date.format(new Date(r.day)));
+        stamp.dateTime=r.day;
+        const h=el('h2','day');h.append(stamp);chunk.append(h);
+      }
+      chunk.append(card(r));
+    }
+    posts.append(chunk);
+    more.hidden=count===rows.length;
+  }
+  function target(){
+    const match=location.hash.match(/^#post-(\d+)$/);
+    if(!match)return;
+    const i=rows.findIndex(r=>r.id===Number(match[1]));
+    if(i<0)return;
+    if(i>=count)append(i+12);
+    document.getElementById('post-'+match[1]).scrollIntoView({behavior:'instant'});
+  }
+  more.onclick=()=>{
+    const first=count;append(count+20);
+    document.getElementById('post-'+rows[first].id)?.querySelector('a').focus({preventScroll:true});
+  };
+  addEventListener('hashchange',target);
+  VideoArchive.load(engine=>{
+    const book=SchoolShelf.build(engine,VideoArchive,schoolShelfData);
+    const next=Object.values(book.years).flat().sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id);
+    const anchor=[...posts.querySelectorAll('article')].find(a=>a.getBoundingClientRect().bottom>50);
+    const y=anchor?.getBoundingClientRect().top;
+    const limit=Math.max(20,count+Math.max(0,next.length-rows.length));
+    const initial=!rows.length;
+    rows=next;posts.replaceChildren();count=0;append(initial?20:limit);
+    status.textContent='Последняя публикация — '+date.format(new Date(rows[0].day));
+    if(!initial&&anchor&&scrollY>120){
+      const moved=document.getElementById(anchor.id);
+      if(moved)window.scrollBy({top:moved.getBoundingClientRect().top-y,behavior:'instant'});
+    }else target();
+  }).catch(()=>{if(!rows.length)status.textContent='Лента пока недоступна. Обновите страницу или откройте поиск.';});
+})();

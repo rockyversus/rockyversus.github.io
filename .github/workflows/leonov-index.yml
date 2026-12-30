@@ -1,7 +1,11 @@
 name: Leonov public video index
 on:
   schedule:
-    - cron: '27 4 * * 0'  # Sunday, 07:27 Moscow time
+    - cron: '27 4 * * 1-6'  # Incremental, Monday to Saturday
+    - cron: '27 4 * * 0'    # Weekly reconciliation
+  push:
+    branches: [main]
+    paths: ['_review/leonov/refresh.py']
   workflow_dispatch:
 permissions:
   contents: write
@@ -26,7 +30,11 @@ jobs:
           set -eu
           git fetch --depth=1 origin refs/heads/leonov-video-index
           git worktree add --detach ../latest FETCH_HEAD
-          python3 _review/leonov/refresh.py ../latest/leonov/videos.json --full
+          flags=()
+          if [[ "${{ github.event.schedule }}" != '27 4 * * 1-6' ]]; then
+            flags+=(--full)
+          fi
+          python3 _review/leonov/refresh.py ../latest/leonov/videos.json "${flags[@]}"
           if [ -f leonov/speech.json ]; then
             python3 - <<'PY'
           import json,pathlib
@@ -68,6 +76,8 @@ jobs:
           pip -q install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
           pip -q install 'transformers==4.57.3' 'numpy==2.2.6'
           python3 _review/leonov/encode.py ../latest/leonov
+      - name: Verify the new index against the reader before publishing
+        run: SCHOOL_INDEX=../latest/leonov node --test leonov/_tests/updates.test.cjs
       - name: Update only the separate public index branch
         env:
           INDEX_TOKEN: ${{ github.token }}

@@ -52,6 +52,10 @@ class Feed(HTMLParser):
             self.level = self.textlevel = 0
         if not self.post: return
         p=self.posts[self.post]
+        for marker,kind in [('tgme_widget_message_photo_wrap','photo'),
+                            ('tgme_widget_message_document_wrap','document'),
+                            ('tgme_widget_message_poll','poll')]:
+            if marker in classes: p['kind']=kind
         if tag=='div':
             self.level+=1
             if not self.textlevel and 'tgme_widget_message_text' in classes:
@@ -118,16 +122,22 @@ def collect(previous=None,read=read_page,full=False):
     else: raise ValueError('Page limit exceeded')
     if max(data)<last: raise ValueError('Stale source')
     rows=[r for r in old.get('rows',[]) if partial and r[0]<low]
+    # The yearbook already covers the earlier non-video entries.
+    notes=[r for r in old.get('notes',[]) if partial and r[0]<low]
     for k,p in data.items():
-        if not p['ids']: continue
         title,keys=compact(''.join(p['text']))
+        if not p['ids']:
+            if p['day']>='2026-12-23':
+                kind=p.get('kind','text' if title else 'unknown')
+                notes.append([k,p['day'],kind,title])
+            continue
         rows.append([k,p['day'],title,keys,p['ids'],p['times']])
     rows.sort(reverse=True)
     unique={i for r in rows for i in r[4]}
     if len(rows)<max(300,len(old.get('rows',[]))*.95) or len(unique)<max(500,old.get('videos',0)*.95):
         raise ValueError('Refusing to replace a working catalogue with a partial one')
     return dict(version=1,channel=CHANNEL,last=max(data),first=old['first'] if partial else min(data),
-                videos=len(unique),rows=rows)
+                videos=len(unique),rows=rows,notes=sorted(notes,reverse=True))
 
 if __name__=='__main__':
     target=Path(sys.argv[1])

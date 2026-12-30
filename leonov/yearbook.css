@@ -28,7 +28,7 @@
 #coverage{flex-basis:100%;font-size:.88rem}
 #shelf{scroll-margin-top:12px}
 #edition:focus{outline:none}
-#volumes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--rule);gap:0}
+#volumes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));border-bottom:1px solid var(--rule);gap:0}
 #volumes a{position:relative;display:flex;flex-direction:column;text-align:center;align-items:center;gap:3px;text-decoration:none;padding:10px 3px 13px;border-top:2px solid var(--ink)}
 #volumes a+a:before{content:"";position:absolute;left:0;top:20%;height:60%;border-left:1px solid var(--rule)}
 #volumes strong{font:700 clamp(2rem,3.1vw,2.9rem)/1.1 var(--serif);letter-spacing:-.045em;font-variant-numeric:lining-nums tabular-nums}
@@ -144,3 +144,5 @@
   .school-editions .over{font-size:.7rem;letter-spacing:.05em}
 }
 
+
+@media(max-width:470px){#volumes:has(a:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}}

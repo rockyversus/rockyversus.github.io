@@ -175,7 +175,7 @@ function setupSearch(results, home = false) {
   picks.after(more);
   function status(){
     const number=n=>n.toLocaleString('ru-RU');
-    coverage.textContent=number(index.data.videos)+' видео · '+number(index.archive.length)+' '+plural(index.archive.length,'публикация','публикации','публикаций');
+    coverage.textContent=number(index.data.videos)+' видео · '+number(index.archive.length)+' '+plural(index.archive.length,'видеопубликация','видеопубликации','видеопубликаций');
     browse.hidden=false;
   }
   function plural(n,a,b,c){return n%100>=11&&n%100<=14?c:n%10===1?a:[2,3,4].includes(n%10)?b:c;}

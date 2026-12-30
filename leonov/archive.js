@@ -83,6 +83,16 @@ const VideoArchive = (() => {
       seen.add(id);ids.forEach(i=>clips.add(i));
     }
     if(clips.size!==data.videos)throw Error('Invalid video total');
+    if(data.notes!==undefined){
+      if(!Array.isArray(data.notes))throw Error('Invalid notes');
+      for(const [id,day,kind,label] of data.notes){
+        if(!Number.isSafeInteger(id)||id<1||id>data.last||seen.has(id)||
+           typeof day!=='string'||!/^20\d\d-\d\d-\d\d$/.test(day)||
+           !['photo','document','poll','text','unknown'].includes(kind)||
+           typeof label!=='string'||label.length>220)throw Error('Invalid note');
+        seen.add(id);
+      }
+    }
     return data;
   }
   function create(data,guide={},embeddings=null,speech={}) {
