@@ -7,7 +7,10 @@
   const ORIGIN = "https://rockyversus.github.io";
   if (location.origin !== ORIGIN) return;
   const path = location.pathname.replace(/\/index\.html$/, "/");
-  const publicPage = path === "/" || path === "/webtoons/" ||
+  const reader = path === "/kiselev/compare/";
+  const library = path === "/kiselev/";
+  const SCOPE = "site-analytics-compare-v1";
+  const publicPage = reader || path === "/" || path === "/webtoons/" ||
     path === "/gogol.html" || path === "/gogol-en.html" ||
     /^\/kiselev\/(?:en\/)?(?:interactive\/)?$/.test(path) ||
     path === "/moto/" ||
@@ -19,7 +22,8 @@
   const input = new URL(location.href);
   if ([...input.searchParams.keys()].some(k => !permitted.has(k))) return;
   let status = null;
-  try { status = localStorage.getItem(KEY); } catch (_) { /* current-page choice still works */ }
+  try { status = localStorage.getItem(KEY);
+    if ((reader || library) && status === "yes" && localStorage.getItem(SCOPE) !== "yes") status = null; } catch (_) { /* current-page choice still works */ }
   if (status !== "yes" && status !== "no") status = null;
   let started = false;
   const en = document.documentElement.lang.toLowerCase().startsWith("en");
@@ -48,6 +52,74 @@
       return source.origin === ORIGIN ? source.origin + source.pathname : source.origin + "/";
     } catch (_) { return ""; }
   }
+  // Only these aggregate flags leave the page. Never send section numbers or reading position.
+  function comparisonGoals() {
+    if (!library && !reader) return;
+    const sent = new Set();
+    function once(name) {
+      if (status !== "yes" || sent.has(name) || document.hidden) return;
+      try { window.ym(ID, "reachGoal", name); sent.add(name); } catch (_) {}
+    }
+    if (library) {
+      const links = [...document.querySelectorAll("a[data-compare-entry]")];
+      const exposed = () => {
+        if (links.some(link => {
+          const r = link.getBoundingClientRect();
+          return r.height && Math.min(r.bottom, innerHeight) - Math.max(0, r.top) >= r.height / 2 &&
+            document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("a") === link;
+        })) once("kc_offer");
+      };
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(exposed, {threshold:[0,.5,1]});
+        links.forEach(link => observer.observe(link));
+        document.addEventListener("visibilitychange", exposed);
+      }
+      for (const link of links) link.addEventListener("click", e => {
+        if (e.isTrusted) { once("kc_offer"); once("kc_open"); }
+      });
+      return;
+    }
+    const main = document.querySelector("main");
+    if (!main) return;
+    let gesture = 0, timer;
+    const sections = new Set();
+    const reset = () => { gesture = 0; clearTimeout(timer); };
+    function arm(e) {
+      if (e.isTrusted && !document.querySelector("dialog[open]")) gesture = performance.now() + 900;
+    }
+    main.addEventListener("wheel", arm, {passive:true});
+    main.addEventListener("touchmove", arm, {passive:true});
+    main.addEventListener("pointerdown", arm);
+    main.addEventListener("keydown", e => {
+      if (["ArrowUp","ArrowDown","PageDown","PageUp"," ","Home","End"].includes(e.key)) arm(e);
+    });
+    document.addEventListener("visibilitychange", reset);
+    window.addEventListener("resize", reset);
+    main.addEventListener("scroll", () => {
+      clearTimeout(timer);
+      if (performance.now() > gesture || document.hidden || sent.has("kc_depth")) return;
+      const here = main.dataset.section;
+      timer = setTimeout(() => {
+        if (here && here === main.dataset.section && !document.hidden && !document.querySelector("dialog[open]")) {
+          sections.add(here);
+          if (sections.size > 1) once("kc_depth");
+        }
+      }, 5000);
+    }, {passive:true});
+    document.addEventListener("click", e => {
+      reset();
+      if (!e.isTrusted || !(e.target instanceof Element)) return;
+      const target = e.target.closest("button,a");
+      if (!target) return;
+      if (target.matches("nav button[aria-pressed=false]") && innerWidth < 720) {
+        setTimeout(() => { if (target.matches("[aria-pressed=true]")) once("kc_switch"); });
+      }
+      if (target.matches(".ill,#jump button")) {
+        setTimeout(() => { if (document.querySelector("dialog[open] .both")) once("kc_figure"); });
+      }
+      if (target.href === ORIGIN + "/kiselev/assets/kiselev-stereometry-book-1.pdf") once("kc_pdf");
+    }, true);
+  }
   function start() {
     if (started || status !== "yes") return;
     started = true;
@@ -62,6 +134,9 @@
       webvisor:false, clickmap:false, trackLinks:false, accurateTrackBounce:true,
       ecommerce:false
     });
+    const attach = () => { if (status === "yes") comparisonGoals(); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",attach,{once:true});
+    else attach();
     // "PDF link clicked" is a proxy for interest, not a completed download/read.
     if (path.startsWith("/kiselev/")) {
       document.addEventListener("click", event => {
@@ -92,7 +167,11 @@
   }
   function save(value) {
     status = value;
-    try { localStorage.setItem(KEY, value); } catch (_) {}
+    try {
+      if (value === "no") localStorage.removeItem(SCOPE);
+      else if (library || reader) localStorage.setItem(SCOPE, value);
+      localStorage.setItem(KEY, value);
+    } catch (_) {}
     if (value === "yes") start();
     else if (started) { clearMetricaStorage(); location.reload(); }
   }
@@ -136,7 +215,8 @@
     });
     prefs.addEventListener("click", () => { render(true); banner.querySelector("button").focus(); });
     window.addEventListener("storage", event => {
-      if (event.key !== KEY) return;
+      if (event.key !== KEY && event.key !== null) return;
+      if (event.newValue === "yes" && (reader || library) && localStorage.getItem(SCOPE) !== "yes") return;
       if (event.newValue === "yes") { status = "yes"; start(); render(false); }
       else {
         status = event.newValue === "no" ? "no" : null;
@@ -144,7 +224,10 @@
         else render();
       }
     });
-    document.body.append(banner,prefs);
+    if (reader || library) banner.querySelector("p").textContent =
+      "Яндекс Метрика с cookie учитывает визиты, показы и нажатия ссылки сравнения, смену издания, открытие чертежей, чтение нескольких параграфов и переходы к PDF. Без записи сеансов и передачи места чтения. Отказ не ограничивает чтение.";
+    const slot = reader ? document.getElementById("privacy-slot") : document.body;
+    if (slot) slot.append(banner,prefs);
     render();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",mount,{once:true});
