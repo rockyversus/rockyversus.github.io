@@ -75,3 +75,22 @@ article:has(.movie .ready) .play{display:none}
 .gallery.movie[data-count="2"].wide:has(.ready)::before{bottom:calc(50% + 12px)}
 .gallery.movie[data-count="1"].portrait{aspect-ratio:4/5;max-height:560px}
 .gallery.movie[data-count="1"]:has(.ready)::after{left:14px;top:auto;bottom:14px;transform:none;width:40px}
+
+/* A post with no preview still has a permanent link and its own date. */
+.reference .inline-date{display:none}
+.reference:not(:has(.gallery)){
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+  padding:0 4px;margin-block:6px;
+}
+.reference:target:not(:has(.gallery)){background:#ede9dd;border-radius:8px}
+.reference:not(:has(.gallery)) .open{font-size:.9rem}
+.day:has(+ .standalone):not(:has(+ .standalone .gallery)){display:none}
+.standalone:not(:has(.gallery)) .inline-date{
+  display:block;color:var(--muted);font:600 .9rem/1.35 Arial,sans-serif;
+  margin-right:auto;
+}
+.standalone:not(:has(.gallery)) .share{margin-left:2px}
+@media(max-width:480px){
+ .reference:not(:has(.gallery)) .open,.standalone:not(:has(.gallery)) .inline-date{font-size:.82rem}
+ .standalone:not(:has(.gallery)) .bottom{gap:4px}
+}

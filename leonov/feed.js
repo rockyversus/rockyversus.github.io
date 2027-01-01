@@ -87,13 +87,15 @@
     }catch{} // Text, dates and links still work offline.
   }
   loadPreviews();
-  function card(r){
+  function card(r,onlyPost){
     const article=el('article'),doc=r.doc,video=r.kind==='video';
     article.id='post-'+r.id;
     const clips=video&&doc?.ids.length;
     const duration=video&&doc?.durations?.filter(Boolean).join(' + ');
     const text=doc?.caption||r.label;
     const hasCaption=text&&text!=='Без подписи'&&!/^(Видео|Фото|Публикация|Текст|Документ|Опрос) от \d/.test(text);
+    const unavailable=r.kind==='unknown'&&!hasCaption&&!r.restriction;
+    if(unavailable)article.classList.add('reference');
     if(hasCaption)article.append(el('p','copy',text));
     else article.classList.add('compact');
     illustrate(article,r);
@@ -106,7 +108,14 @@
     if(video)link.append(el('i','play'));
     const action=video?(clips>1?'Смотреть '+clips+' видео':'Смотреть видео'):
       ({photo:'Открыть фото',poll:'Открыть опрос',document:'Открыть документ'})[r.kind]||'Открыть пост';
-    link.append(action+' ↗');
+    if(unavailable&&onlyPost){
+      const stamp=el('time','inline-date',date.format(new Date(r.day)));
+      stamp.dateTime=r.day;
+      bottom.append(stamp);
+      article.classList.add('standalone');
+    }
+    const ref=onlyPost?'Пост в Telegram':'Пост № '+r.id+' в Telegram';
+    link.append((unavailable?ref:action)+' ↗');
     link.title='Открыть в Telegram';
     const share=el('button','share');
     share.type='button';share.setAttribute('aria-label','Скопировать ссылку на пост № '+r.id);
@@ -129,12 +138,14 @@
     const chunk=document.createDocumentFragment();
     for(;count<Math.min(end,rows.length);count++){
       const r=rows[count];
-      if(r.day!==rows[count-1]?.day){
+      const firstOnDay=r.day!==rows[count-1]?.day;
+      const item=card(r,firstOnDay&&r.day!==rows[count+1]?.day);
+      if(firstOnDay){
         const stamp=el('time','',date.format(new Date(r.day)));
         stamp.dateTime=r.day;
         const h=el('h2','day');h.append(stamp);chunk.append(h);
       }
-      chunk.append(card(r));
+      chunk.append(item);
     }
     posts.append(chunk);
     more.hidden=count===rows.length;
