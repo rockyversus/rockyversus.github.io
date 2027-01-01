@@ -2,7 +2,7 @@
 (()=>{
   const posts=document.getElementById('posts'), more=document.getElementById('more'), status=document.getElementById('status');
   const date=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-  let rows=[],count=0;
+  let rows=[],count=0,publishedMsk={};
   function el(tag,cls,text){
     const node=document.createElement(tag);
     if(cls)node.className=cls;
@@ -87,11 +87,47 @@
     }catch{} // Text, dates and links still work offline.
   }
   loadPreviews();
+  function runtime(value){
+    const match=/^(?:(\d{1,3}):)?(\d{1,3}):([0-5]\d)$/.exec(value);
+    if(!match||match[1]&&Number(match[2])>59)return '';
+    const minutes=Number(match[2]),seconds=Number(match[3]);
+    const hours=Number(match[1]||0)+Math.floor(minutes/60);
+    return [hours&&hours+' ч',minutes%60&&minutes%60+' мин',seconds&&seconds+' сек']
+      .filter(Boolean).join(' ')||'0 сек';
+  }
+  function showLengths(article,clips,values){
+    if(!clips||!Array.isArray(values)||!values.length)return;
+    const lengths=values.map(runtime);
+    if(lengths.length!==clips||lengths.some(v=>!v))return;
+    const line=el('p','duration');
+    line.append(el('span','duration-label',clips>1?'Длительность роликов':'Длительность'));
+    lengths.forEach((value,i)=>{
+      const length=el('span','feed-runtime',value);
+      if(clips>1){
+        const name='Ролик '+(i+1)+' — ';
+        length.prepend(el('span','feed-ordinal',name));
+        length.title=name+value;
+      }
+      line.append(length);
+    });
+    article.append(line);
+  }
+  function publicationTime(r){
+    const stamp=r.ids.map(id=>publishedMsk[id]).find(v=>typeof v==='string'&&
+      v.startsWith(r.day+'T')&&/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d\+03:00$/.test(v));
+    if(!stamp)return null;
+    const hhmm=stamp.slice(11,16);
+    const node=el('time','published',hhmm+' МСК');
+    node.dateTime=stamp;
+    node.title='Опубликовано в '+hhmm+' по Москве';
+    node.setAttribute('aria-label',node.title);
+    return node;
+  }
   function card(r,onlyPost){
     const article=el('article'),doc=r.doc,video=r.kind==='video';
     article.id='post-'+r.id;
     const clips=video&&doc?.ids.length;
-    const duration=video&&doc?.durations?.filter(Boolean).join(' + ');
+    const published=publicationTime(r);
     const text=doc?.caption||r.label;
     const hasCaption=text&&text!=='Без подписи'&&!/^(Видео|Фото|Публикация|Текст|Документ|Опрос) от \d/.test(text);
     const unavailable=r.kind==='unknown'&&!hasCaption&&!r.restriction;
@@ -101,6 +137,7 @@
     illustrate(article,r);
     if(doc?.auto&&!doc.caption&&text===doc.auto)article.append(el('p','meta','Темы из речи определены автоматически'));
     if(r.restriction)article.append(el('p','meta','Условия доступа у автора'));
+    showLengths(article,clips,doc?.durations);
     const bottom=el('div','bottom'),link=el('a','open');
     link.href='https://t.me/F_L_R_S_80/'+r.id;
     link.target='_blank'; link.rel='noopener noreferrer';
@@ -111,7 +148,10 @@
     if(unavailable&&onlyPost){
       const stamp=el('time','inline-date',date.format(new Date(r.day)));
       stamp.dateTime=r.day;
-      bottom.append(stamp);
+      const when=el('div','reference-date');
+      when.append(stamp);
+      if(published)when.append(published);
+      bottom.append(when);
       article.classList.add('standalone');
     }
     const ref=onlyPost?'Пост в Telegram':'Пост № '+r.id+' в Telegram';
@@ -131,7 +171,7 @@
       }catch{window.prompt('Ссылка на публикацию',url);}
     };
     bottom.append(link);
-    if(duration)bottom.append(el('span','duration',duration));
+    if(published&&!published.parentNode)bottom.append(published);
     bottom.append(share);article.append(bottom);return article;
   }
   function append(end){
@@ -180,6 +220,7 @@
     const previousLast=rows[count-1]?.id;
     const limit=Math.max(20,count,1+next.findIndex(r=>r.id===previousLast));
     const initial=!rows.length;
+    publishedMsk=engine.data.publishedMsk||{};
     rows=next;posts.replaceChildren();count=0;append(initial?20:limit);
     status.textContent='Последняя публикация — '+date.format(new Date(rows[0].day));
     if(!initial&&anchor&&scrollY>120){

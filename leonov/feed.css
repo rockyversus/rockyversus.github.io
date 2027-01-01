@@ -53,14 +53,23 @@ article:hover .gallery.movie::after{background-color:var(--red)}
 .gallery:not([data-count="1"]) .scene{object-fit:contain}
 .compact .bottom{border-top:none}
 .bottom{gap:6px;justify-content:flex-start}
-.duration{font:400 .82rem/1.2 Arial,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+.duration,.published{font:400 .83rem/1.4 Arial,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+.duration{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 9px;margin:6px 0 10px}
+.duration-label,.feed-runtime,.published{white-space:nowrap}
+.feed-runtime{color:var(--ink);font-weight:600}
+.feed-runtime+.feed-runtime::before{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--muted);vertical-align:middle;margin:0 9px 2px 0}
+.bottom>.published{margin-left:auto}
+.bottom>.published+.share{margin-left:0}
+.reference-date{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;margin-right:auto}
+.standalone:not(:has(.gallery)) .reference-date .inline-date{margin-right:0}
+.compact:has(.duration) .bottom{border-top:1px solid #e9e6dd}
 .share{margin-left:auto;min-width:40px;gap:0}
 .share span:not(:empty){margin-left:5px}
 .open{font-weight:600}
 .play{width:20px;height:20px}
 .play:after{border-width:4px;border-left-width:6px;margin-right:-6px}
 article:has(.movie .ready) .play{display:none}
-@media(max-width:450px){.bottom{flex-wrap:wrap}.open{font-size:.87rem}.duration{font-size:.75rem}.share{min-width:32px}}
+@media(max-width:450px){.bottom{flex-wrap:wrap}.open{font-size:.87rem}.duration,.published{font-size:.78rem}.duration{column-gap:7px}.reference-date{flex-direction:column}.bottom{row-gap:0}.share{min-width:32px}}
 
 /* Keep the two clips separate and the riding action visible. */
 .gallery.movie[data-count="2"]{grid-template-rows:minmax(0,1fr)}
@@ -94,3 +103,11 @@ article:has(.movie .ready) .play{display:none}
  .reference:not(:has(.gallery)) .open,.standalone:not(:has(.gallery)) .inline-date{font-size:.82rem}
  .standalone:not(:has(.gallery)) .bottom{gap:4px}
 }
+
+@media(max-width:370px){
+ .bottom{column-gap:4px}.bottom .share{min-width:30px}
+ .bottom .share span{display:none}
+ .bottom .open,.reference:not(:has(.gallery)) .open{font-size:.8rem}
+ .duration:has(.feed-runtime+.feed-runtime) .duration-label{flex-basis:100%}
+}
+.feed-ordinal{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

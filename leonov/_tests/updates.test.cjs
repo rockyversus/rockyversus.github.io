@@ -38,3 +38,18 @@ test('Replay existing non-video entries through the incremental index',()=>{
   }
   console.log('Replayed:',notes.length);
 });
+test('Moscow publication timestamps stay separate from video durations',{skip:!index.publishedMsk},()=>{
+  // Older bundled snapshots predate publication times.
+  const items=Object.values(build(index,data).years).flat();
+  const stamps=index.publishedMsk;
+  for(const [key,value] of Object.entries(stamps)){
+    assert.match(key,/^[1-9]\d*$/);
+    assert.match(value,/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d\+03:00$/);
+  }
+  for(const [id,day] of [...index.rows,...index.notes||[]]){
+    assert.equal(stamps[id]?.slice(0,10),day,'Publication date for '+id);
+  }
+  const timed=items.filter(item=>item.ids.some(id=>stamps[id]?.slice(0,10)===item.day));
+  console.log('Timed feed posts:',timed.length,'of',items.length);
+  assert.ok(timed.length>0);
+});
