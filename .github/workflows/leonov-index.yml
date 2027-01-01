@@ -90,7 +90,7 @@ jobs:
           obj={key:hashlib.sha256((root/(key+'.json')).read_bytes()).hexdigest() for key in ['videos','latent','speech'] if (root/(key+'.json')).exists()}
           (root/'revision.json').write_text(json.dumps(obj)+'\n')
           PY
-          git add -- leonov/videos.json leonov/revision.json
+          git add -- leonov/videos.json leonov/revision.json leonov/previews.json
           if [ -f leonov/speech.json ]; then git add -- leonov/speech.json; fi
           if [ -f leonov/latent.json ]; then git add -- leonov/latent.json; fi
           git diff --cached --quiet && exit 0

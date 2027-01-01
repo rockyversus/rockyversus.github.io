@@ -14,7 +14,27 @@ CHANNEL = "F_L_R_S_80"
 SOURCE = "https://t.me/s/" + CHANNEL
 POST = re.compile(r"F_L_R_S_80/([1-9]\d*)$", re.I)
 VIDEO = re.compile(r"https://t.me/F_L_R_S_80/([1-9]\d*)(?:\?single)?$",re.I)
-# Keep only public search terms and a short excerpt, never the media or HTML.
+# Public previews only. No video, page HTML or pictures are stored.
+THUMB=re.compile(r"https://cdn[0-9]*\.(?:cdn-telegram\.org|telesco\.pe)/file/[a-zA-Z0-9_.=-]{12,1024}\.(?:jpg|jpeg|webp|png)",re.I)
+BACKGROUND=re.compile(r"""url\(\s*['"]?([^'")\s]+)""",re.I)
+MEDIA_CLASSES={'tgme_widget_message_video_thumb','tgme_widget_message_roundvideo_thumb',
+               'tgme_widget_message_photo_wrap','tgme_widget_message_video_wrap',
+               'tgme_widget_message_video_player','tgme_widget_message_photo'}
+def add_preview(post,tag,attrs,classes):
+    if 'tgme_widget_message_media_spoiler' in classes or any(
+        'spoiler' in c or 'paid_media' in c or 'media_paid' in c for c in classes):
+        post['hidden']=True
+    if tag=='video':
+        urls=[attrs.get('poster') or '']
+    elif MEDIA_CLASSES.intersection(classes):
+        urls=BACKGROUND.findall(attrs.get('style') or '')
+    else:
+        return
+    for src in urls:
+        if THUMB.fullmatch(src):
+            thumbs=post.setdefault('thumbs',[])
+            if src not in thumbs and len(thumbs)<3: thumbs.append(src)
+
 CONTACT = re.compile(r"(?:https?://|www\.|t\.me/|@)\S+|\S+@\S+|(?:\+?\d[ ()-]*){7,}|[\u200b-\u200f\u202a-\u202e\u2066-\u2069]",re.I)
 STOP = set('для как это еще что уже тоже так или там тут был была все его она они про если есть чем нам когда будет кто вас мне эти этом потому котором только чтобы даже очень можно нужно после при тут нас раз может тем где себя свои вот либо меня видео просто здесь совсем того чтобы хотя них без этот этой надо можно уже где всегда который работы чтобы этого всех когда таком было если каждый свои других него почему через теперь пока потом теперь жду всегда ничего сейчас этом было этом таком что кто мои сколько весь как года сам тогда будет чтобы меня тренировку записываемся записаться занятия субботу вторник записаться тренировки запись тренировка завтра сегодня которые меня эту может если так них мне поэтому может пишите ваш мой канал подписывайтесь связи телеграмм ссылка ссылке будет этого который упражнений занятия летом зимой'.split())
 def compact(s):
@@ -52,6 +72,7 @@ class Feed(HTMLParser):
             self.level = self.textlevel = 0
         if not self.post: return
         p=self.posts[self.post]
+        add_preview(p,tag,a,classes)
         for marker,kind in [('tgme_widget_message_photo_wrap','photo'),
                             ('tgme_widget_message_document_wrap','document'),
                             ('tgme_widget_message_poll','poll')]:
@@ -99,7 +120,7 @@ def read_page(cursor):
             if n==3 or getattr(e,'code',None) in [401,403,429]: raise
             time.sleep(3*(n+1))
 
-def collect(previous=None,read=read_page,full=False):
+def collect(previous=None,read=read_page,full=False,previews=None):
     old=previous or {}
     partial=bool(old and not full)
     last=old.get('last',0)
@@ -136,13 +157,34 @@ def collect(previous=None,read=read_page,full=False):
     unique={i for r in rows for i in r[4]}
     if len(rows)<max(300,len(old.get('rows',[]))*.95) or len(unique)<max(500,old.get('videos',0)*.95):
         raise ValueError('Refusing to replace a working catalogue with a partial one')
+    if previews is not None:
+        # Preserve off-page references during incremental scans.
+        for key in list(previews):
+            if not partial or int(key)>=low: del previews[key]
+        root=Path(__file__).resolve().parents[2]/'leonov'
+        guide=json.loads((root/'guide.json').read_text())
+        blocked={int(k) for k,v in guide.items() if len(v)>=3 and v[2]}|{2139}
+        raw=(root/'yearbook-data.js').read_text()
+        entries=json.loads(raw.split(' = ',1)[1].strip().rstrip(';'))['entries']
+        visible={r[0] for r in rows+notes}|{n for entry in entries for n in entry[0]}
+        for k,post in data.items():
+            if k not in visible or post.get('hidden') or not post.get('thumbs'): continue
+            if blocked.intersection([k,*post['ids']]): continue
+            if re.search(r'платн(?:ый|ое|ая) (?:урок|контент|видео|обуча)|доступ по запросу|доступ после оплаты',''.join(post['text']),re.I): continue
+            previews[str(k)]=post['thumbs']
+        print('Public preview posts:',len(previews),'albums:',sum(len(x)>1 for x in previews.values()))
     return dict(version=1,channel=CHANNEL,last=max(data),first=old['first'] if partial else min(data),
                 videos=len(unique),rows=rows,notes=sorted(notes,reverse=True))
 
 if __name__=='__main__':
     target=Path(sys.argv[1])
     old=json.loads(target.read_text()) if target.exists() else None
-    new=collect(old,full='--full' in sys.argv)
+    pictures=target.with_name('previews.json')
+    previous=json.loads(pictures.read_text()) if pictures.exists() else {}
+    previews=previous.copy()
+    new=collect(old,full='--full' in sys.argv,previews=previews)
+    if previews or not previous:
+        pictures.write_text(json.dumps(previews,sort_keys=True,separators=(',',':'))+'\n')
     print('Video posts:',len(new['rows']),'clips:',new['videos'])
     tmp=target.with_suffix('.tmp')
     tmp.write_text(json.dumps(new,ensure_ascii=False,separators=(',',':'))+'\n')
