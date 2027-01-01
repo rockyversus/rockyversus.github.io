@@ -27,9 +27,18 @@
       const n=gallery.childElementCount;
       if(!n){gallery.remove();return;}
       gallery.dataset.count=n;
+      if(n>1){
+        const landscape=gallery.firstChild.naturalWidth>gallery.firstChild.naturalHeight;
+        gallery.classList.toggle('wide',landscape);
+        if(landscape&&n===3){
+          const ratio=gallery.firstChild.naturalWidth/gallery.firstChild.naturalHeight;
+          gallery.style.aspectRatio=Math.min(2.25,ratio)*2/3;
+        }
+      }
       if(n===1&&gallery.firstChild.naturalWidth){
         const frame=gallery.firstChild;
         if(frame.naturalHeight>frame.naturalWidth)gallery.classList.add('portrait');
+        if(video)gallery.style.removeProperty('aspect-ratio');
         if(!video)gallery.style.aspectRatio=Math.max(0.82,Math.min(2.25,frame.naturalWidth/frame.naturalHeight));
         gallery.style.setProperty('--poster','url("'+frame.src+'")');
       }
@@ -65,6 +74,25 @@
     }catch{} // Text, dates and links still work offline.
   }
   loadPreviews();
+  // A graphic cover identifies video links without pretending to be a frame.
+  function cover(r){
+    const tile=el('span','cover');
+    tile.setAttribute('aria-hidden','true');
+    const courses=[
+      ['M-24 102 Q55 98 65 41 T193 -9',[[26,71],[91,49],[112,7]]],
+      ['M-19 46 C28 -80 111 182 181 27',[[24,49],[125,43],[101,74]]],
+      ['M-20 8 L44 8 C163 8 165 91 32 91 L-16 91',[[28,23],[113,43],[38,74]]],
+      ['M-27 99 L48 41 Q78 19 174 30',[[23,43],[122,48],[151,11]]],
+      ['M10 119 C12 36 128 84 136 -18',[[32,83],[115,7],[140,44]]]
+    ];
+    const [path,markers]=courses[r.id%courses.length];
+    tile.dataset.tone=r.id%3;
+    tile.innerHTML='<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" focusable="false">'+
+      '<path d="'+path+'" fill="none" stroke="#171612" stroke-opacity=".23" stroke-width="36"/>'+
+      '<path d="'+path+'" fill="none" stroke="#fff6dd" stroke-opacity=".88" stroke-width="2" stroke-dasharray="9 6"/>'+
+      markers.map(([x,y])=>'<g transform="translate('+x+' '+y+')"><ellipse rx="11" ry="3" cx="5" fill="#241916" opacity=".32"/><path d="M-8 0H8M-5 -2L0 -16 5 -2Z" fill="#ff6536" stroke="#84250e" stroke-width="2" stroke-linejoin="round"/><path d="M-2 -10H2L3 -7H-3Z" fill="white"/></g>').join('')+'</svg>';
+    return tile;
+  }
   function card(r){
     const article=el('article'),doc=r.doc,video=r.kind==='video';
     article.id='post-'+r.id;
@@ -77,6 +105,7 @@
     const text=doc?.caption||r.label;
     const body=el('p','copy',text);
     if(!doc?.caption&&/^(Видео|Фото|Публикация|Текст|Документ|Опрос) от \d/.test(text))body.classList.add('fallback');
+    if(video)body.prepend(cover(r));
     article.append(head,body);
     illustrate(article,r);
     if(doc?.auto&&!doc.caption&&text===doc.auto)article.append(el('p','meta','Темы из речи определены автоматически'));

@@ -50,3 +50,18 @@ footer{margin-top:26px;font-size:.95rem}
 article:hover .gallery.movie::after{background-color:var(--red)}
 .gallery:has(.ready)+.copy.fallback{display:none}
 @media(max-width:500px){.gallery{margin:12px -5px;border-radius:8px}.gallery[data-count="1"].portrait{aspect-ratio:4/5}}
+.gallery[data-count="3"].wide{grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr}
+.gallery[data-count="3"].wide .scene:first-child{grid-row:1;grid-column:span 2}
+.gallery[data-count="2"].wide{grid-template-columns:1fr;grid-template-rows:1fr 1fr;aspect-ratio:1.08}
+.gallery:not([data-count="1"]){background:#25231f}
+.gallery:not([data-count="1"]) .scene{object-fit:contain}
+.cover{position:relative;display:block;width:clamp(105px,26%,152px);aspect-ratio:8/5;flex:none;border-radius:8px;background:#a53223;overflow:hidden}
+.cover[data-tone="1"]{background:#54655f}
+.cover[data-tone="2"]{background:#515259}
+.cover svg{width:100%;height:100%;display:block}
+.cover::after{content:"";position:absolute;inset:0;margin:auto;width:34px;height:34px;border-radius:50%;background:#fffdf5 url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%23af261e' d='M6 3L21 12 6 21Z'/%3E%3C/svg%3E") 55% 50%/52% no-repeat;box-shadow:0 2px 8px #25121044}
+.copy:has(.cover){display:flex;gap:16px;align-items:center}
+.gallery+.copy .cover{display:none}
+.gallery+.copy:has(.cover){display:block}
+.gallery:has(.ready)+.copy.fallback{display:none}
+@media(max-width:500px){.copy:has(.cover){gap:11px}.cover{width:30%;min-width:84px;aspect-ratio:1.16}}
