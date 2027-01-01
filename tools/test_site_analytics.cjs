@@ -13,6 +13,7 @@ function simulate(url, state, lang='ru') {
  }
  const elements={};
  const document={
+   querySelectorAll:()=>[],
    documentElement:{lang},readyState:'complete',referrer:'https://t.me/motorpg/123?private=test',
    head:{appendChild(n){if(n.tagName==='script')scripts.push(n.src)}},
    body:{append(...nodes){for(const n of nodes)elements[n.id]=n}},
@@ -32,16 +33,33 @@ r.choose('no');assert.equal(r.scripts.length,0);assert.equal(r.store.get('site-a
 r.choose('yes');assert.equal(r.scripts.length,1);assert.equal(r.window.ym.a.length,1);
 const init=r.window.ym.a[0];assert.equal(init[0],116402803);assert.equal(init[1],'init');assert.equal(init[2].clickmap,false);assert.equal(init[2].webvisor,false);assert.equal(init[2].trackLinks,false);
 r.choose('yes');assert.equal(r.scripts.length,1);r.choose('no');assert.equal(r.reloaded(),1);
-const publicPages=['/','/webtoons/','/gogol.html','/gogol-en.html','/moto/','/moto/arai-visor/','/moto/rs-taichi-rss017/','/kiselev/','/kiselev/en/','/kiselev/interactive/','/kiselev/en/interactive/'];
+const publicPages=['/','/webtoons/','/gogol.html','/gogol-en.html','/kiselev/en/','/kiselev/interactive/','/kiselev/en/interactive/'];
 for(const path of publicPages){const page=simulate(ORIGIN+path,'yes');assert.equal(page.scripts.length,1,path);assert.equal(page.window.ym.a[0][2].url,ORIGIN+path);assert.equal(page.banner.hidden,true)}
 for(const path of ['/moto/armory/','/moto/armory/build.html?try=apex','/moto/search/','/kiselev/search/','/leonov/','/privacy.html','/gogol-beta-27c2a67572474b29.html','/?private=abc']){
  const x=simulate(ORIGIN+path,'yes');assert.equal(x.scripts.length,0,path);assert.equal(x.banner,undefined)
 }
 assert.equal(simulate('file:///index.html','yes').scripts.length,0);
-const tagged=simulate(ORIGIN+'/moto/rs-taichi-rss017/?utm_source=telegram&utm_medium=messenger&utm_campaign=rs-taichi-rss017#chapter','yes');
-assert.equal(tagged.window.ym.a[0][2].url,ORIGIN+'/moto/rs-taichi-rss017/?utm_source=telegram&utm_medium=messenger&utm_campaign=rs-taichi-rss017');
+// Old Moto RPG pages are bridges. Check the actual files, including the draft editor.
+const path=require('node:path');
+const motoRoot=path.join(__dirname,'../moto');
+const bridges=fs.readdirSync(motoRoot,{recursive:true}).filter(file=>file.endsWith('.html'));
+assert.ok(bridges.includes(path.join('armory','build.html')));
+for(const file of bridges) {
+  const html=fs.readFileSync(path.join(motoRoot,file),'utf8');
+  assert.doesNotMatch(html,/site-analytics|mc[.]yandex|ym\s*\(/i,file);
+}
+const tagged=simulate(ORIGIN+'/?utm_source=telegram&utm_medium=messenger&utm_campaign=rs-taichi-rss017#chapter','yes');
+assert.equal(tagged.window.ym.a[0][2].url,ORIGIN+'/?utm_source=telegram&utm_medium=messenger&utm_campaign=rs-taichi-rss017');
 assert.equal(tagged.window.ym.a[0][2].referrer,'https://t.me/');
+// The comparison feature asks separately when only general consent exists.
 const pdfPage=simulate(ORIGIN+'/kiselev/','yes');
+assert.equal(pdfPage.scripts.length,0);
+assert.equal(pdfPage.banner.hidden,false);
+pdfPage.choose('yes');
+assert.equal(pdfPage.store.get('site-analytics-compare-v1'),'yes');
+assert.equal(pdfPage.scripts.length,1);
+assert.equal(pdfPage.window.ym.a[0][2].url,ORIGIN+'/kiselev/');
+assert.equal(pdfPage.banner.hidden,true);
 const pdfLink=pdfPage.banner.querySelector('test-pdf');pdfLink.href=ORIGIN+'/kiselev/assets/kiselev-stereometry-book-1.pdf#page=14';
 pdfPage.listeners.click({isTrusted:true,target:pdfLink});
 assert.equal(pdfPage.window.ym.a[1][1],'file');
