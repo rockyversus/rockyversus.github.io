@@ -73,6 +73,13 @@ class Feed(HTMLParser):
         if not self.post: return
         p=self.posts[self.post]
         add_preview(p,tag,a,classes)
+        if self.post>=2254 and (tag in ('video','source') or any('video' in c or 'thumb' in c for c in classes) or ('url(' in (a.get('style') or '') and 'tgme_widget_message_user_photo' not in classes)):
+            # Diagnostics describe markup, never signed links or captions.
+            sources=[a.get('src'),a.get('poster'),*BACKGROUND.findall(a.get('style') or '')]
+            kinds=['inline:'+str(len(u)) if u.startswith('data:') else
+                   ('image' if THUMB.fullmatch(u) else 'file') for u in sources if u]
+            marker=next((c for c in classes if re.fullmatch(r'tgme_widget_message_[a-z_]+',c)),tag)
+            p.setdefault('markup',[]).append((marker,kinds,[k for k in a if k.startswith('data-') and k.isascii()][:5]))
         for marker,kind in [('tgme_widget_message_photo_wrap','photo'),
                             ('tgme_widget_message_document_wrap','document'),
                             ('tgme_widget_message_poll','poll')]:
@@ -119,6 +126,37 @@ def read_page(cursor):
         except Exception as e:
             if n==3 or getattr(e,'code',None) in [401,403,429]: raise
             time.sleep(3*(n+1))
+
+def public_clips(key,post):
+    """Look up a missing source only for an already visible player of this post."""
+    from frames import NoRedirect
+    from urllib.request import build_opener
+    print('Player markup:',key,post.get('markup',[])[:12],flush=True)
+    found=[]
+    for i in post['ids'][:3]:
+        if i not in range(key,key+10): break
+        req=Request(f'https://t.me/{CHANNEL}/{i}?single&embed=1&mode=tme',
+                    headers={'User-Agent':'LeonovVideoIndex/1.0 (+https://rockyversus.github.io/leonov/)'})
+        with build_opener(NoRedirect).open(req,timeout=12) as response:
+            html=response.read(2000000).decode('utf-8')
+        page=Feed()
+        page.feed(html)
+        page.close()
+        item=page.posts.get(i)
+        if not item or item.get('hidden') or item['ids']!=[i]:
+            print('Public player unavailable:',i,'same post:',bool(item),'players:',len(item['ids']) if item else 0,
+                  'video tags:',html.count('<video'),'markup:',item.get('markup',[])[:6] if item else [],flush=True)
+            break
+        print('Public player:',i,'sources:',len(item['media']),'markup:',item.get('markup',[])[:5],flush=True)
+        if re.search(r'платн(?:ый|ое|ая) (?:урок|контент|видео|обуча)|доступ по запросу|доступ после оплаты|по подписке',''.join(item['text']),re.I): break
+        if len(item['media'])==1:
+            found.append(item['media'][0])
+        elif len(item.get('thumbs',[]))==1:
+            found.append(item['thumbs'][0])
+        else:
+            break
+    return found
+
 
 def collect(previous=None,read=read_page,full=False,previews=None,frame_root=None):
     old=previous or {}
@@ -180,7 +218,7 @@ def collect(previous=None,read=read_page,full=False,previews=None,frame_root=Non
                 eligible[k]=post
         if frame_root:
             from frames import update
-            update(frame_root,eligible,previous,previews)
+            update(frame_root,eligible,previous,previews,resolve=public_clips)
         print('Public preview posts:',len(previews),'albums:',sum(len(x)>1 for x in previews.values()))
     return dict(version=1,channel=CHANNEL,last=max(data),first=old['first'] if partial else min(data),
                 videos=len(unique),rows=rows,notes=sorted(notes,reverse=True))
