@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
+MOSCOW = dt.timezone(dt.timedelta(hours=3))
 CHANNEL = "F_L_R_S_80"
 SOURCE = "https://t.me/s/" + CHANNEL
 POST = re.compile(r"F_L_R_S_80/([1-9]\d*)$", re.I)
@@ -82,6 +83,7 @@ class Feed(HTMLParser):
         self.level = 0
         self.textlevel = 0
         self.in_duration = False
+        self.in_date = False
 
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
@@ -118,9 +120,20 @@ class Feed(HTMLParser):
             p['ids'].append(int(match[1]) if match else self.post)
         if tag=='video' and a.get('src') and a['src'] not in p['media']:
             p['media'].append(a['src'])
+        if tag=='a':
+            self.in_date='tgme_widget_message_date' in classes
         if tag=='time':
-            if a.get('datetime'): p['day']=dt.datetime.fromisoformat(a['datetime'].replace('Z','+00:00')).astimezone(dt.timezone(dt.timedelta(hours=3))).date().isoformat()
-            self.in_duration='message_video_duration' in classes
+            self.in_duration=bool({'message_video_duration','message_roundvideo_duration',
+                                   'tgme_widget_message_roundvideo_duration'}.intersection(classes))
+            # The post footer takes priority over any quoted/forwarded timestamp.
+            if a.get('datetime') and not self.in_duration and (self.in_date or not p.get('footer_date')):
+                moment=dt.datetime.fromisoformat(a['datetime'].replace('Z','+00:00'))
+                if moment.tzinfo is None:
+                    raise ValueError('Publication time missing UTC offset')
+                local=moment.astimezone(MOSCOW)
+                p['day']=local.date().isoformat()
+                p['published']=local.isoformat(timespec='minutes')
+                p['footer_date']=self.in_date
         if self.textlevel and tag=='br': p['text'].append('\n')
     def handle_data(self,s):
         if self.post and self.textlevel: self.posts[self.post]['text'].append(s)
@@ -128,6 +141,7 @@ class Feed(HTMLParser):
             self.posts[self.post]['times'].append(s.strip())
     def handle_endtag(self,tag):
         if tag=='time': self.in_duration=False
+        if tag=='a': self.in_date=False
         if tag=='div' and self.post:
             if self.level==self.textlevel: self.textlevel=0
             self.level-=1
@@ -177,6 +191,7 @@ def collect(previous=None,read=read_page,full=False,previews=None,frame_root=Non
     rows=[r for r in old.get('rows',[]) if partial and r[0]<low]
     # The yearbook already covers the earlier non-video entries.
     notes=[r for r in old.get('notes',[]) if partial and r[0]<low]
+    published={k:v for k,v in old.get('publishedMsk',{}).items() if partial and int(k)<low}
     for k,p in data.items():
         title,keys=compact(''.join(p['text']))
         if not p['ids']:
@@ -220,7 +235,11 @@ def collect(previous=None,read=read_page,full=False,previews=None,frame_root=Non
             from frames import update
             update(frame_root,eligible,previous,previews)
         print('Public preview posts:',len(previews),'albums:',sum(len(x)>1 for x in previews.values()))
-    return dict(version=1,channel=CHANNEL,last=max(data),first=old['first'] if partial else min(data),
+    else:
+        visible={r[0] for r in rows+notes}
+    published.update({str(k):p['published'] for k,p in data.items() if k in visible and p.get('published')})
+    print('Publication times (MSK):',len(published))
+    return dict(version=1,channel=CHANNEL,publishedMsk=published,last=max(data),first=old['first'] if partial else min(data),
                 videos=len(unique),rows=rows,notes=sorted(notes,reverse=True))
 
 if __name__=='__main__':
@@ -229,7 +248,9 @@ if __name__=='__main__':
     pictures=target.with_name('previews.json')
     previous=json.loads(pictures.read_text()) if pictures.exists() else {}
     previews=previous.copy()
-    new=collect(old,full='--full' in sys.argv,previews=previews,frame_root=target.parent if '--frames' in sys.argv else None)
+    # Backfill the dates already read by the indexer once on migration.
+    full='--full' in sys.argv or bool(old and 'publishedMsk' not in old)
+    new=collect(old,full=full,previews=previews,frame_root=target.parent if '--frames' in sys.argv else None)
     if previews or not previous or '--frames' in sys.argv:
         pictures.write_text(json.dumps(previews,sort_keys=True,separators=(',',':'))+'\n')
     print('Video posts:',len(new['rows']),'clips:',new['videos'])

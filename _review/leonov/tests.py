@@ -20,6 +20,16 @@ class Test(unittest.TestCase):
         self.assertEqual(''.join(f.posts[6]['text']),'Слалом\nу стены')
         self.assertRaises(ValueError,refresh.parse,'<html>invalid</html>')
         self.assertRaises(ValueError,refresh.parse,post(3).replace('F_L_R_S_80','other'))
+    def test_publication_and_duration(self):
+        html=post(100,album=2).replace('</div><time datetime=', '</div><a class="tgme_widget_message_date"><time datetime=')
+        html=html.replace('2026-12-13T23:00:00+00:00','2026-12-31T21:07:43Z')
+        html=html.replace('</time></div>','</time></a><time datetime="2025-01-03T08:30:00Z"></time></div>')
+        item=refresh.parse(html).posts[100]
+        self.assertEqual(item['published'],'2027-01-01T00:07+03:00')
+        self.assertEqual(item['day'],'2027-01-01')
+        self.assertEqual(item['times'],['0:12','0:12'])
+        self.assertRaises(ValueError,refresh.parse,post(100).replace('+00:00',''))
+
     def test_attachment(self):
         html=post(2253,'',0).replace('<time ', '<div class="tgme_widget_message_voice_player"></div><time ')
         item=refresh.parse(html).posts[2253]
@@ -43,7 +53,10 @@ class Test(unittest.TestCase):
             f=refresh.parse(''.join(post(k,'Поворот') for k in range(low,top)))
             f.before=low
             return f
+        old['publishedMsk']={'100':'2025-01-01T23:59+03:00'}
         new=refresh.collect(old,fake)
+        self.assertEqual(new['publishedMsk']['100'],old['publishedMsk']['100'])
+        self.assertEqual(new['publishedMsk'][str(n)],'2026-12-14T02:00+03:00')
         self.assertEqual(new['last'],n)
         self.assertEqual(new['rows'][0][0],n)
         self.assertEqual(refresh.collect(new,fake),new)
