@@ -1,4 +1,4 @@
-"""Build a public video index. No login or media download in this stage."""
+"""Build a public video index. No login. Optional public frames for the feed."""
 import datetime as dt
 import json
 import os
@@ -14,7 +14,7 @@ CHANNEL = "F_L_R_S_80"
 SOURCE = "https://t.me/s/" + CHANNEL
 POST = re.compile(r"F_L_R_S_80/([1-9]\d*)$", re.I)
 VIDEO = re.compile(r"https://t.me/F_L_R_S_80/([1-9]\d*)(?:\?single)?$",re.I)
-# Public previews only. No video, page HTML or pictures are stored.
+# Public previews only. The index contains references only.
 THUMB=re.compile(r"https://cdn[0-9]*\.(?:cdn-telegram\.org|telesco\.pe)/file/[a-zA-Z0-9_.=-]{12,1024}\.(?:jpg|jpeg|webp|png)",re.I)
 BACKGROUND=re.compile(r"""url\(\s*['"]?([^'")\s]+)""",re.I)
 MEDIA_CLASSES={'tgme_widget_message_video_thumb','tgme_widget_message_roundvideo_thumb',
@@ -120,7 +120,7 @@ def read_page(cursor):
             if n==3 or getattr(e,'code',None) in [401,403,429]: raise
             time.sleep(3*(n+1))
 
-def collect(previous=None,read=read_page,full=False,previews=None):
+def collect(previous=None,read=read_page,full=False,previews=None,frame_root=None):
     old=previous or {}
     partial=bool(old and not full)
     last=old.get('last',0)
@@ -158,6 +158,8 @@ def collect(previous=None,read=read_page,full=False,previews=None):
     if len(rows)<max(300,len(old.get('rows',[]))*.95) or len(unique)<max(500,old.get('videos',0)*.95):
         raise ValueError('Refusing to replace a working catalogue with a partial one')
     if previews is not None:
+        previous=previews.copy()
+        eligible={}
         # Preserve off-page references during incremental scans.
         for key in list(previews):
             if not partial or int(key)>=low: del previews[key]
@@ -168,10 +170,17 @@ def collect(previous=None,read=read_page,full=False,previews=None):
         entries=json.loads(raw.split(' = ',1)[1].strip().rstrip(';'))['entries']
         visible={r[0] for r in rows+notes}|{n for entry in entries for n in entry[0]}
         for k,post in data.items():
-            if k not in visible or post.get('hidden') or not post.get('thumbs'): continue
+            if k not in visible or post.get('hidden'): continue
             if blocked.intersection([k,*post['ids']]): continue
             if re.search(r'платн(?:ый|ое|ая) (?:урок|контент|видео|обуча)|доступ по запросу|доступ после оплаты',''.join(post['text']),re.I): continue
-            previews[str(k)]=post['thumbs']
+            if post.get('thumbs'): previews[str(k)]=post['thumbs']
+            if frame_root and post['ids'] and not re.search(
+                r'закрыт(?:ый|ое|ая|ом) (?:канал|групп|чат|курс|урок|видео)|только для подписчиков|по подписке|доступ (?:к|для)|оплативш',
+                ''.join(post['text']),re.I):
+                eligible[k]=post
+        if frame_root:
+            from frames import update
+            update(frame_root,eligible,previous,previews)
         print('Public preview posts:',len(previews),'albums:',sum(len(x)>1 for x in previews.values()))
     return dict(version=1,channel=CHANNEL,last=max(data),first=old['first'] if partial else min(data),
                 videos=len(unique),rows=rows,notes=sorted(notes,reverse=True))
@@ -182,8 +191,8 @@ if __name__=='__main__':
     pictures=target.with_name('previews.json')
     previous=json.loads(pictures.read_text()) if pictures.exists() else {}
     previews=previous.copy()
-    new=collect(old,full='--full' in sys.argv,previews=previews)
-    if previews or not previous:
+    new=collect(old,full='--full' in sys.argv,previews=previews,frame_root=target.parent if '--frames' in sys.argv else None)
+    if previews or not previous or '--frames' in sys.argv:
         pictures.write_text(json.dumps(previews,sort_keys=True,separators=(',',':'))+'\n')
     print('Video posts:',len(new['rows']),'clips:',new['videos'])
     tmp=target.with_suffix('.tmp')

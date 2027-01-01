@@ -5,7 +5,7 @@ on:
     - cron: '27 4 * * 0'    # Weekly reconciliation
   push:
     branches: [main]
-    paths: ['_review/leonov/refresh.py']
+    paths: ['_review/leonov/refresh.py', '_review/leonov/frames.py']
   workflow_dispatch:
 permissions:
   contents: write
@@ -31,10 +31,13 @@ jobs:
           git fetch --depth=1 origin refs/heads/leonov-video-index
           git worktree add --detach ../latest FETCH_HEAD
           flags=()
-          if [[ "${{ github.event.schedule }}" != '27 4 * * 1-6' ]]; then
+          if [[ "${{ github.event_name }}" != 'push' && "${{ github.event.schedule }}" != '27 4 * * 1-6' ]]; then
             flags+=(--full)
           fi
-          python3 _review/leonov/refresh.py ../latest/leonov/videos.json "${flags[@]}"
+          if ! command -v ffmpeg >/dev/null; then
+            python3 -m pip install -q --only-binary=:all: imageio-ffmpeg==0.6.0 || echo "::warning::Frame decoder unavailable"
+          fi
+          python3 _review/leonov/refresh.py ../latest/leonov/videos.json --frames "${flags[@]}"
           if [ -f leonov/speech.json ]; then
             python3 - <<'PY'
           import json,pathlib
@@ -91,6 +94,7 @@ jobs:
           (root/'revision.json').write_text(json.dumps(obj)+'\n')
           PY
           git add -- leonov/videos.json leonov/revision.json leonov/previews.json
+          if [ -d leonov/frames ]; then git add -A -- leonov/frames; fi
           if [ -f leonov/speech.json ]; then git add -- leonov/speech.json; fi
           if [ -f leonov/latent.json ]; then git add -- leonov/latent.json; fi
           git diff --cached --quiet && exit 0
