@@ -2,7 +2,6 @@
 (()=>{
   const posts=document.getElementById('posts'), more=document.getElementById('more'), status=document.getElementById('status');
   const date=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-  const formats={video:'Видео',photo:'Фото',poll:'Опрос',text:'Текст',document:'Документ',unknown:'Публикация'};
   let rows=[],count=0;
   function el(tag,cls,text){
     const node=document.createElement(tag);
@@ -43,7 +42,7 @@
         gallery.style.setProperty('--poster','url("'+frame.src+'")');
       }
     };
-    article.querySelector('.by').after(gallery);
+    article.prepend(gallery);
     for(const url of urls){
       const img=el('img','scene');
       img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
@@ -74,39 +73,15 @@
     }catch{} // Text, dates and links still work offline.
   }
   loadPreviews();
-  // A graphic cover identifies video links without pretending to be a frame.
-  function cover(r){
-    const tile=el('span','cover');
-    tile.setAttribute('aria-hidden','true');
-    const courses=[
-      ['M-24 102 Q55 98 65 41 T193 -9',[[26,71],[91,49],[112,7]]],
-      ['M-19 46 C28 -80 111 182 181 27',[[24,49],[125,43],[101,74]]],
-      ['M-20 8 L44 8 C163 8 165 91 32 91 L-16 91',[[28,23],[113,43],[38,74]]],
-      ['M-27 99 L48 41 Q78 19 174 30',[[23,43],[122,48],[151,11]]],
-      ['M10 119 C12 36 128 84 136 -18',[[32,83],[115,7],[140,44]]]
-    ];
-    const [path,markers]=courses[r.id%courses.length];
-    tile.dataset.tone=r.id%3;
-    tile.innerHTML='<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" focusable="false">'+
-      '<path d="'+path+'" fill="none" stroke="#171612" stroke-opacity=".23" stroke-width="36"/>'+
-      '<path d="'+path+'" fill="none" stroke="#fff6dd" stroke-opacity=".88" stroke-width="2" stroke-dasharray="9 6"/>'+
-      markers.map(([x,y])=>'<g transform="translate('+x+' '+y+')"><ellipse rx="11" ry="3" cx="5" fill="#241916" opacity=".32"/><path d="M-8 0H8M-5 -2L0 -16 5 -2Z" fill="#ff6536" stroke="#84250e" stroke-width="2" stroke-linejoin="round"/><path d="M-2 -10H2L3 -7H-3Z" fill="white"/></g>').join('')+'</svg>';
-    return tile;
-  }
   function card(r){
     const article=el('article'),doc=r.doc,video=r.kind==='video';
     article.id='post-'+r.id;
-    const head=el('div','by'),avatar=el('img');
-    avatar.src='assets/fedor.webp';avatar.alt='';avatar.width=avatar.height=36;
     const clips=video&&doc?.ids.length;
-    const format=clips>1?clips+' видео':formats[r.kind];
-    const duration=clips===1&&doc.durations[0];
-    head.append(avatar,el('span','','Фёдор Леонов'),el('span','kind',format+(duration?' · '+duration:'')));
+    const duration=video&&doc?.durations?.filter(Boolean).join(' + ');
     const text=doc?.caption||r.label;
-    const body=el('p','copy',text);
-    if(!doc?.caption&&/^(Видео|Фото|Публикация|Текст|Документ|Опрос) от \d/.test(text))body.classList.add('fallback');
-    if(video)body.prepend(cover(r));
-    article.append(head,body);
+    const hasCaption=text&&text!=='Без подписи'&&!/^(Видео|Фото|Публикация|Текст|Документ|Опрос) от \d/.test(text);
+    if(hasCaption)article.append(el('p','copy',text));
+    else article.classList.add('compact');
     illustrate(article,r);
     if(doc?.auto&&!doc.caption&&text===doc.auto)article.append(el('p','meta','Темы из речи определены автоматически'));
     if(r.restriction)article.append(el('p','meta','Условия доступа у автора'));
@@ -115,21 +90,26 @@
     link.target='_blank'; link.rel='noopener noreferrer';
     link.setAttribute('aria-label','Открыть публикацию № '+r.id+' в Telegram');
     if(video)link.append(el('i','play'));
-    link.append('Открыть в Telegram ↗');
+    const action=video?(clips>1?'Смотреть '+clips+' видео':'Смотреть видео'):
+      ({photo:'Открыть фото',poll:'Открыть опрос',document:'Открыть документ'})[r.kind]||'Открыть пост';
+    link.append(action+' ↗');
+    link.title='Открыть в Telegram';
     const share=el('button','share');
     share.type='button';share.setAttribute('aria-label','Скопировать ссылку на пост № '+r.id);
     share.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>';
-    const label=el('span','','Ссылка');
+    const label=el('span','','');
     label.setAttribute('aria-live','polite');share.append(label);
     share.onclick=async()=>{
       const url=new URL('#'+article.id,location.href).href;
       try{
         await navigator.clipboard.writeText(url);
         label.textContent='Готово';label.style.display='inline';
-        setTimeout(()=>{label.textContent='Ссылка';label.style.display='';},1800);
+        setTimeout(()=>{label.textContent='';label.style.display='';},1800);
       }catch{window.prompt('Ссылка на публикацию',url);}
     };
-    bottom.append(link,share);article.append(bottom);return article;
+    bottom.append(link);
+    if(duration)bottom.append(el('span','duration',duration));
+    bottom.append(share);article.append(bottom);return article;
   }
   function append(end){
     const chunk=document.createDocumentFragment();
