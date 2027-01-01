@@ -10,6 +10,61 @@
     if(text)node.textContent=text;
     return node;
   }
+  // Only the public thumbnail of this exact post, never a video or a profile photo.
+  const previewSource='https://raw.githubusercontent.com/rockyversus/rockyversus.github.io/leonov-video-index/leonov/previews.json';
+  const allowed=/^https:\/\/cdn[0-9]*\.(?:cdn-telegram\.org|telesco\.pe)\/file\/[a-zA-Z0-9_.=-]{12,1024}\.(?:jpg|jpeg|webp|png)$/i;
+  let previews=null;
+  function illustrate(article,r){
+    if(!previews||r.restriction||article.querySelector('.gallery'))return;
+    const urls=[...new Set(r.ids.flatMap(n=>Array.isArray(previews[n])?previews[n]:[]))]
+      .filter(url=>typeof url==='string'&&allowed.test(url)).slice(0,3);
+    if(!urls.length)return;
+    const gallery=el('div','gallery');
+    gallery.setAttribute('aria-hidden','true');
+    const video=r.kind==='video';
+    if(video)gallery.classList.add('movie');
+    const layout=()=>{
+      const n=gallery.childElementCount;
+      if(!n){gallery.remove();return;}
+      gallery.dataset.count=n;
+      if(n===1&&gallery.firstChild.naturalWidth){
+        const frame=gallery.firstChild;
+        if(frame.naturalHeight>frame.naturalWidth)gallery.classList.add('portrait');
+        if(!video)gallery.style.aspectRatio=Math.max(0.82,Math.min(2.25,frame.naturalWidth/frame.naturalHeight));
+        gallery.style.setProperty('--poster','url("'+frame.src+'")');
+      }
+    };
+    article.querySelector('.by').after(gallery);
+    for(const url of urls){
+      const img=el('img','scene');
+      img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+      img.onload=()=>{
+        if(img.naturalWidth<24||img.naturalHeight<24){img.remove();layout();return;}
+        img.classList.add('ready');
+        layout();
+      };
+      img.onerror=()=>{img.remove();layout();};
+      gallery.append(img);
+      img.src=url;
+    }
+    layout();
+  }
+  async function loadPreviews(){
+    try{
+      const result=await fetch(previewSource,{credentials:'omit',referrerPolicy:'no-referrer'});
+      if(!result.ok)return;
+      previews=await result.json();
+      const targetId=location.hash.slice(1);
+      const target=document.getElementById(targetId);
+      const stick=target&&Math.abs(target.getBoundingClientRect().top-54)<60;
+      for(let i=0;i<count;i++){
+        const a=document.getElementById('post-'+rows[i].id);
+        if(a)illustrate(a,rows[i]);
+      }
+      if(stick)target.scrollIntoView({behavior:'instant'});
+    }catch{} // Text, dates and links still work offline.
+  }
+  loadPreviews();
   function card(r){
     const article=el('article'),doc=r.doc,video=r.kind==='video';
     article.id='post-'+r.id;
@@ -20,7 +75,10 @@
     const duration=clips===1&&doc.durations[0];
     head.append(avatar,el('span','','Фёдор Леонов'),el('span','kind',format+(duration?' · '+duration:'')));
     const text=doc?.caption||r.label;
-    article.append(head,el('p','copy',text));
+    const body=el('p','copy',text);
+    if(!doc?.caption&&/^(Видео|Фото|Публикация|Текст|Документ|Опрос) от \d/.test(text))body.classList.add('fallback');
+    article.append(head,body);
+    illustrate(article,r);
     if(doc?.auto&&!doc.caption&&text===doc.auto)article.append(el('p','meta','Темы из речи определены автоматически'));
     if(r.restriction)article.append(el('p','meta','Условия доступа у автора'));
     const bottom=el('div','bottom'),link=el('a','open');
