@@ -9,14 +9,21 @@
     if(text)node.textContent=text;
     return node;
   }
-  // Only the public thumbnail of this exact post, never a video or a profile photo.
+  // Only public previews or verified frame paths matching this exact post.
   const previewSource='https://raw.githubusercontent.com/rockyversus/rockyversus.github.io/leonov-video-index/leonov/previews.json';
   const allowed=/^https:\/\/cdn[0-9]*\.(?:cdn-telegram\.org|telesco\.pe)\/file\/[a-zA-Z0-9_.=-]{12,1024}\.(?:jpg|jpeg|webp|png)$/i;
+  const framePath=/^frames\/(\d+)-[0-2]-[0-9a-f]{12}\.jpg$/;
+  function sourceFor(id,url){
+    if(typeof url!=='string')return null;
+    if(allowed.test(url))return url;
+    const match=framePath.exec(url);
+    return match&&Number(match[1])===id&&id>=2254?new URL(url,previewSource).href:null;
+  }
   let previews=null;
   function illustrate(article,r){
     if(!previews||r.restriction||article.querySelector('.gallery'))return;
-    const urls=[...new Set(r.ids.flatMap(n=>Array.isArray(previews[n])?previews[n]:[]))]
-      .filter(url=>typeof url==='string'&&allowed.test(url)).slice(0,3);
+    const urls=[...new Set(r.ids.flatMap(n=>Array.isArray(previews[n])?previews[n].map(url=>sourceFor(n,url)):[]))]
+      .filter(Boolean).slice(0,3);
     if(!urls.length)return;
     const gallery=el('div','gallery');
     gallery.setAttribute('aria-hidden','true');
@@ -26,9 +33,16 @@
       const n=gallery.childElementCount;
       if(!n){gallery.remove();return;}
       gallery.dataset.count=n;
+      gallery.classList.remove('portrait');
+      gallery.style.removeProperty('aspect-ratio');
       if(n>1){
         const landscape=gallery.firstChild.naturalWidth>gallery.firstChild.naturalHeight;
         gallery.classList.toggle('wide',landscape);
+        if(n===2&&video&&gallery.firstChild.naturalWidth&&gallery.lastChild.naturalWidth){
+          const ratios=[...gallery.children].map(img=>img.naturalWidth/img.naturalHeight);
+          if(landscape)gallery.style.aspectRatio=1/(1/ratios[0]+1/ratios[1]);
+          else gallery.style.aspectRatio=Math.min(1.9,ratios[0]+ratios[1]);
+        }
         if(landscape&&n===3){
           const ratio=gallery.firstChild.naturalWidth/gallery.firstChild.naturalHeight;
           gallery.style.aspectRatio=Math.min(2.25,ratio)*2/3;

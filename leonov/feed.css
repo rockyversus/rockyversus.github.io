@@ -61,3 +61,17 @@ article:hover .gallery.movie::after{background-color:var(--red)}
 .play:after{border-width:4px;border-left-width:6px;margin-right:-6px}
 article:has(.movie .ready) .play{display:none}
 @media(max-width:450px){.bottom{flex-wrap:wrap}.open{font-size:.87rem}.duration{font-size:.75rem}.share{min-width:32px}}
+
+/* Keep the two clips separate and the riding action visible. */
+.gallery.movie[data-count="2"]{grid-template-rows:minmax(0,1fr)}
+.gallery.movie[data-count="2"].wide{grid-template-rows:repeat(2,minmax(0,1fr))}
+.gallery.movie[data-count="2"]:has(.ready)::before,
+.gallery.movie[data-count="2"]:has(.ready)::after{
+ content:"";position:absolute;inset:auto auto 10px 10px;transform:none;
+ width:34px;aspect-ratio:1;border:1px solid #fffd;border-radius:50%;
+ background:#151513a8 url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='white' d='M6 3L21 12 6 21Z'/%3E%3C/svg%3E") 54% 50% / 46% no-repeat;
+}
+.gallery.movie[data-count="2"]:not(.wide):has(.ready)::after{left:calc(50% + 12px)}
+.gallery.movie[data-count="2"].wide:has(.ready)::before{bottom:calc(50% + 12px)}
+.gallery.movie[data-count="1"].portrait{aspect-ratio:4/5;max-height:560px}
+.gallery.movie[data-count="1"]:has(.ready)::after{left:14px;top:auto;bottom:14px;transform:none;width:40px}
