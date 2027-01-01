@@ -49,6 +49,30 @@ def compact(s):
     keys=sorted(w for w in words(caption)-words(excerpt)-STOP if not w.isnumeric())
     return excerpt, ' '.join(keys[:180])
 
+# Only explicit widget markers, never infer a topic from an empty post.
+ATTACHMENTS = {
+    'message_voice_player':'Голосовое сообщение',
+    'message_voice_wrap':'Голосовое сообщение',
+    'message_audio_player':'Аудиозапись',
+    'message_sticker_wrap':'Стикер',
+    'message_sticker':'Стикер',
+    'message_location_wrap':'Геопозиция',
+    'message_story':'История',
+    'message_story_wrap':'История',
+    'message_game_wrap':'Игра',
+    'message_animation_wrap':'Анимация',
+    'message_gif_wrap':'Анимация',
+    'message_invoice':'Счёт',
+    'message_contact_wrap':'Контакт',
+    'message_webpage':'Ссылка',
+    'message_link_preview':'Ссылка',
+}
+
+def attachment_label(post):
+    if post.get('hidden'): return ''
+    return next((label for key,label in ATTACHMENTS.items() if key in post.get('markers',())),'')
+
+
 class Feed(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -73,6 +97,9 @@ class Feed(HTMLParser):
         if not self.post: return
         p=self.posts[self.post]
         add_preview(p,tag,a,classes)
+        if not p["ids"] and not p.get("kind"):
+            p.setdefault('markers',set()).update(c[12:] for c in classes
+                if re.fullmatch(r'tgme_widget_(?:message|link|service|poll)(?:_[a-z]+)*',c))
         if self.post>=2254 and ('tgme_widget_message_video_thumb' in classes or
                                'tgme_widget_message_roundvideo_thumb' in classes):
             for src in BACKGROUND.findall(a.get('style') or ''):
@@ -155,6 +182,12 @@ def collect(previous=None,read=read_page,full=False,previews=None,frame_root=Non
         if not p['ids']:
             if p['day']>='2026-12-23':
                 kind=p.get('kind','text' if title else 'unknown')
+                if kind=='unknown':
+                    title=attachment_label(p)
+                    if not title:
+                        # Record widget types only, never message bodies or media URLs.
+                        print('Unclassified widget:',k,sorted(p.get('markers',set())),
+                              'has text:',bool(''.join(p['text']).strip()),'hidden:',bool(p.get('hidden')))
                 notes.append([k,p['day'],kind,title])
             continue
         rows.append([k,p['day'],title,keys,p['ids'],p['times']])

@@ -20,6 +20,13 @@ class Test(unittest.TestCase):
         self.assertEqual(''.join(f.posts[6]['text']),'Слалом\nу стены')
         self.assertRaises(ValueError,refresh.parse,'<html>invalid</html>')
         self.assertRaises(ValueError,refresh.parse,post(3).replace('F_L_R_S_80','other'))
+    def test_attachment(self):
+        html=post(2253,'',0).replace('<time ', '<div class="tgme_widget_message_voice_player"></div><time ')
+        item=refresh.parse(html).posts[2253]
+        self.assertEqual(refresh.attachment_label(item),'Голосовое сообщение')
+        self.assertEqual(refresh.attachment_label(dict(item,hidden=True)),'')
+        self.assertEqual(refresh.attachment_label(refresh.parse(post(2253,'',0)).posts[2253]),'')
+
     def test_privacy(self):
         t,keys=refresh.compact('Восьмёрка https://t.me/public/7 @contact +7 (000) 000-00-00')
         self.assertEqual(t,'Восьмёрка')
