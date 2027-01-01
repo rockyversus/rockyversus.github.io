@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import frames
+import refresh
 
 
 class Frames(unittest.TestCase):
@@ -27,6 +28,22 @@ class Frames(unittest.TestCase):
             self.assertEqual(len(calls),4)
             frames.update(root, {}, second, {}, capture)
             self.assertFalse(list(root.rglob('*.jpg')))
+
+    def test_album_without_direct_video(self):
+        player = '<a class="tgme_widget_message_video_player" href="https://t.me/F_L_R_S_80/{0}?single"><i class="tgme_widget_message_video_thumb" style="background-image:url(https://cdn1.telesco.pe/file/mock_thumb_{0})"></i></a>'
+        html = ('<div class="tgme_widget_message" data-post="F_L_R_S_80/2255">'
+                + player.format(2255) + player.format(2256)
+                + '<time datetime="2026-12-31T08:00:00Z"></time></div>')
+        data = refresh.parse(html).posts
+        def take(url, picture=False):
+            self.assertTrue(picture)
+            return url.encode()
+        with tempfile.TemporaryDirectory() as temp:
+            previews = {}
+            root = Path(temp)
+            frames.update(root, data, {}, previews, take)
+            self.assertEqual(len(previews['2255']), 2)
+            self.assertEqual([(root/v).read_bytes()[-4:] for v in previews['2255']], [b'2255', b'2256'])
 
     def test_fail_closed(self):
         for url in ('https://example.org/video.mp4', 'https://cdn1.telesco.pe/file/../../file.mp4'):
