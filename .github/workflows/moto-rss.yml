@@ -1,0 +1,54 @@
+name: Moto RSS
+on:
+  schedule:
+    - cron: '23 2,8,14,20 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/moto-rss.yml', 'tools/sync_moto_feed.py', 'moto/feed.xml']
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: moto-rss
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            tools
+            moto
+      - name: Validate the published feed against the previous subscription
+        run: |
+          set -eu
+          curl --fail --silent --show-error --retry 2 --max-time 30 --max-filesize 2000000 \
+            https://motorpg.github.io/feed.xml -o "$RUNNER_TEMP/current.xml"
+          python3 tools/sync_moto_feed.py "$RUNNER_TEMP/current.xml"
+      - name: Commit only the legacy RSS and request a Pages build when needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if ! git diff --quiet -- moto/feed.xml; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- moto/feed.xml
+            git commit -m 'Обновить прежнюю ленту Мото RPG из опубликованного RSS' -- moto/feed.xml
+            git push origin HEAD:main
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            exit 0
+          else
+            # Retry a missed Pages build even if the previous push already succeeded.
+            curl --fail --silent --show-error --retry 2 --max-time 30 --max-filesize 2000000 \
+              https://rockyversus.github.io/moto/feed.xml -o "$RUNNER_TEMP/served.xml"
+            if cmp -s moto/feed.xml "$RUNNER_TEMP/served.xml"; then exit 0; fi
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent

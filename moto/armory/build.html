@@ -2,6 +2,26 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://motorpg.github.io/armory/build.html">
+<meta property="og:url" content="https://motorpg.github.io/armory/build.html">
+<script>
+(() => {
+  const destination = 'https://motorpg.github.io/armory/build.html';
+  // A shared character is self-contained. Ordinary visits must keep access to local drafts.
+  if (!location.hash) {
+    if (new URLSearchParams(location.search).get('drafts') === '1' || history.state?.draft) return;
+    try {
+      if (Object.keys(localStorage).some(key => key.startsWith('moto.armory.draft.v1:'))) return;
+    } catch {
+      return; // A browser that blocks storage may still have drafts.
+    }
+  }
+  document.documentElement.dataset.moving = 'true';
+  location.replace(destination + location.search + location.hash);
+})();
+</script>
 <meta name="theme-color" content="#0b2026">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
@@ -13,19 +33,26 @@
 <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
 <link rel="stylesheet" href="./builder.css?v=model-thumbnails"><link rel="stylesheet" href="./armory.css?v=five-slots"><link rel="stylesheet" href="./gear-slots.css?v=body-layout"><link rel="stylesheet" href="./rider-sheet.css?v=set-files">
 <link rel="stylesheet" href="./rider-stats.css?v=rain-gear">
-<script src="./gear-catalogue.js?v=rain-gear" defer></script>
+<script src="./gear-catalogue.js?v=archive-1" defer></script>
 <script src="./rider-stats.js?v=rain-gear-2" defer></script>
-<script src="./gear-names.js?v=model-search" defer></script><script src="./builder.js?v=set-files" defer></script>
+<script src="./gear-names.js?v=model-search" defer></script><script src="./builder.js?v=archive-1" defer></script>
   <script src="./gear-layers.js?v=garage-2" defer></script>
+<style>
+ #old-drafts{border:1px solid #576660;border-radius:.45rem;padding:1rem;margin:1rem 0;line-height:1.5}
+ #old-drafts h2{font:600 1.15rem/1.35 system-ui,sans-serif;color:var(--gold);margin:0 0 .4rem}
+ #old-drafts p{font-size:.95rem;margin:.25rem 0 .55rem;max-width:72ch}
+ #old-drafts button{margin-right:1rem;white-space:normal;max-width:100%}
+ #old-drafts summary{cursor:pointer;color:var(--muted);font-size:.9rem;padding-top:.5rem}
+</style>
 </head>
 <body>
 <main class="sheet">
  <header class="rider-header">
- <nav class="mast"><a class="brand" href="/moto/"><span aria-hidden="true">←</span> Мото RPG <span class="pipe">|</span> R&amp;D</a><a class="owner-link" href="./">Гараж rocky_versus</a></nav>
+ <nav class="mast"><a class="brand" href="https://motorpg.github.io/"><span aria-hidden="true">←</span> Мото RPG <span class="pipe">|</span> R&amp;D</a><a class="owner-link" href="https://motorpg.github.io/armory/">Гараж rocky_versus</a></nav>
  <h1 id="title">Оружейная</h1>
  <div class="identity"><label class="edit-only nick-label"><span class="sr-only">Имя персонажа</span><input id="nick" maxlength="40" autocomplete="nickname" placeholder="Имя персонажа"><span aria-hidden="true" class="pencil">✎</span></label><p class="handle" id="rider-name"></p><button id="guide-open" class="text-button edit-only" type="button" aria-controls="guide-panel" hidden>Как собрать?</button></div>
  </header>
- <noscript>Для сборки и просмотра персонажа включи JavaScript в браузере.</noscript>
+ <noscript>Для просмотра комплекта нужен JavaScript. Включи его и открой исходную ссылку ещё раз. <a href="https://motorpg.github.io/armory/build.html">Новая Оружейная</a></noscript>
  <p id="route-error" class="notice" role="alert" hidden></p>
  <div class="resume-bar edit-only">
   <div class="resume-controls" id="resume-panel" hidden>
@@ -36,6 +63,15 @@
   <input type="file" id="set-file" accept=".json,application/json" hidden>
   <span id="set-file-status" role="status"></span>
  </div>
+ <section id="old-drafts" class="edit-only" aria-label="Перенос черновика" hidden>
+  <h2>Оружейная переехала</h2>
+  <p id="transfer-info">Выбери комплект выше. Открой его на новом сайте и нажми «Сохранить копию». Оригинал останется в этом браузере.</p>
+  <button class="primary" type="button" id="transfer-set">Открыть копию на новом сайте</button>
+  <a href="https://motorpg.github.io/armory/build.html" class="text-button">Перейти без переноса</a>
+  <details><summary>Как перенести через файл</summary>
+   <p>Под фигурой персонажа нажми «Скачать сет». На новом сайте выбери «Открыть из файла» и укажи скачанный файл.</p>
+  </details>
+ </section>
  <section class="equipment character-window" aria-labelledby="gear-title">
  <div class="section-head"><h2 class="section-title" id="gear-title">Экипировка</h2><span class="gear-count" id="gear-count" aria-label="Заполнено ячеек"></span></div>
  <fieldset class="avatar-choice edit-only" id="avatar-choice">
@@ -229,7 +265,7 @@
    <label><input type="radio" name="cuff-side" value="over">Поверх рукава</label>
    <label><input type="radio" name="cuff-side" value="under">Под рукав</label>
   </fieldset>
-  <p class="pair-account">У Вадима длинная манжета RFX1 размера L/10 налезла поверх рукава его LS2 Apex. <a href="/moto/five-rfx1/">Первые две поездки</a></p>
+  <p class="pair-account">У Вадима длинная манжета RFX1 размера L/10 налезла поверх рукава его LS2 Apex. <a href="https://motorpg.github.io/five-rfx1/">Первые две поездки</a></p>
   <a id="pair-report" class="wrist-shortcut" target="_blank" rel="noreferrer">Рассказать, как эта пара сидит у меня</a>
   <div class="pair-actions">
    <button type="button" class="primary" id="pair-wear">Надеть пару</button><a class="primary" id="pair-remix" hidden>Примерить эту пару</a>

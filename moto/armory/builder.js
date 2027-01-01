@@ -388,6 +388,7 @@ function renderPage() {
   }
   renderRack();
   renderWristNote();
+  renderTransfer();
   renderGuide();
   $('guest-start').hidden=!view;
   if (view) {
@@ -526,6 +527,7 @@ function updateDraft() {
     }
     history.replaceState({draft, showDemoBike, draftId}, '', url);
   } catch { /* Local autosave works independently. */ }
+  if ($('transfer-set')) $('transfer-set').hidden = false;
   return draft;
 }
 
@@ -564,11 +566,12 @@ function equipMatchingRfx1() {
     guideStep = null;
     return {color, side};
   }
+  // An incoming fitting must never overwrite an existing saved set, even for the same model.
   // Consume the entry link once so reloading won't undo a later glove change.
   url.searchParams.delete('rfx1');
   history.replaceState(history.state, '', url);
   const previous = character.gear.gloves;
-  if (previous && previous.id !== 'rfx1') {
+  if (lastStored || (previous && previous.id !== 'rfx1')) {
     // Preserve the original outfit as a separate draft when replacing another pair.
     draftId = crypto.randomUUID();
     lastStored = null;
@@ -579,6 +582,14 @@ function equipMatchingRfx1() {
 }
 
 function route() {
+  // A hash-only navigation in the old editor does not run the head script again.
+  if (location.hash) {
+    if (!document.documentElement.dataset.moving) {
+      document.documentElement.dataset.moving = 'true';
+      location.replace('https://motorpg.github.io/armory/build.html' + location.search + location.hash);
+    }
+    return;
+  }
   ++setFileRequest;
   $('set-file-status').textContent='';
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
@@ -650,6 +661,31 @@ function setFilename(profile) {
   const stem = [...words].slice(0, 52).join('').replace(/^-+|-+$/g, '');
   return (stem ? 'Сет-' + stem : 'Мой-сет') + '.armory.json';
 }
+
+// Copy only the visible set, only on the rider's click. The payload stays after #.
+function renderTransfer() {
+  const box = $('old-drafts');
+  if (!box) return;
+  box.hidden = view;
+  if (view) return;
+  let blocked = false;
+  try { void localStorage.length; } catch { blocked = true; }
+  const saved = readDrafts().length;
+  const info = $('transfer-info');
+  if (blocked) info.textContent = 'Браузер закрыл доступ к черновикам. Разреши хранение данных и перезагрузи страницу или открой сохранённый файл.';
+  else if (!saved && !history.state?.draft) info.textContent = 'В этом браузере на старом сайте нет доступных черновиков. Проверь устройство и браузер, где ты собирал комплект, или открой сохранённый файл.';
+  else info.textContent = (saved > 1 ? 'Выбери нужный черновик выше. ' : '') + 'Открой комплект на новом сайте и нажми «Сохранить копию». Оригинал останется в этом браузере.';
+  $('transfer-set').hidden = !saved && !history.state?.draft;
+}
+$('transfer-set')?.addEventListener('click', () => {
+  if (view) return;
+  const payload = pack(character);
+  try { unpack(payload); } catch {
+    $('transfer-info').textContent = 'Не удалось подготовить ссылку. Сохрани комплект через «Скачать сет».';
+    return;
+  }
+  location.assign('https://motorpg.github.io/armory/build.html?copy=1' + payload);
+});
 
 $('download-set').addEventListener('click', () => {
   const config = {format:setFileFormat, version:1, draft:pack(character)};
@@ -1271,7 +1307,7 @@ async function copyShareLink(manual) {
 }
 
 function showSharePanel(draft) {
-  const url=new URL(location.pathname,location.origin);
+  const url=new URL('https://motorpg.github.io/armory/build.html');
   url.hash=draft;
   $('share-url').value=url.href;
   $('open-card').href=url.href;
@@ -1312,4 +1348,4 @@ $('native-share').addEventListener('click',async()=>{
 $('catalogue').open = window.matchMedia('(min-width:52rem)').matches;
 window.addEventListener('popstate',route);
 window.addEventListener('hashchange',route);
-route();
+if (!document.documentElement.dataset.moving) route();

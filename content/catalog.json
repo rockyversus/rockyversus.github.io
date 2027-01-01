@@ -34,20 +34,19 @@
       "description": "В магазине все шлемы тихие. А на 150 км/ч два с виду одинаковых чёрных шлема едут совсем по-разному. Так и собираю свой epic set — вещь за вещью, поездка за поездкой, на своём Triumph Speed Triple.",
       "image": "/assets/moto-arai.webp",
       "alt": "Чёрный шлем Arai и два распылителя для ухода за визором из мотоблога Вадима",
-      "url": "/moto/",
+      "url": "https://motorpg.github.io/",
       "action": "Открыть мотоблог",
       "links_label": "Статья и Оружейная",
       "links": [
-        {"url": "/moto/five-stunt-evo-2/", "title": "Почему я выбрал перчатки XXL и через час пожалел?"},
-        {"url": "/moto/armory/", "title": "Мой Triumph и перчатки FIVE RFX1 в Оружейной"}
+        {"url": "https://motorpg.github.io/five-stunt-evo-2/", "title": "Почему я выбрал перчатки XXL и через час пожалел?"},
+        {"url": "https://motorpg.github.io/armory/", "title": "Мой Triumph и перчатки FIVE RFX1 в Оружейной"}
       ],
       "short_title": "Мотоблог"
     }
   ],
   "sitemap_extra": {
-    "/": "2026-12-18",
+    "/": "2027-01-02",
     "/webtoons/": "2026-12-18",
-    "/moto/": "2026-12-18",
     "/gogol.html": "2026-12-18",
     "/gogol-en.html": "2026-12-18"
   },

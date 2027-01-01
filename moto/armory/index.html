@@ -3,148 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b2026">
-  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
-  <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <meta name="referrer" content="no-referrer">
   <title>Оружейная rocky_versus — Мото RPG | R&amp;D</title>
+  <link rel="canonical" href="https://motorpg.github.io/armory/">
+  <meta property="og:url" content="https://motorpg.github.io/armory/">
   <meta name="description" content="Персонаж Вадима, его белый Triumph Speed Triple 1050 R и экипировка, в которой он ездит. Открой перчатки FIVE RFX1 и прочти про первые две поездки.">
-  <link rel="canonical" href="https://rockyversus.github.io/moto/armory/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="Оружейная rocky_versus">
   <meta property="og:description" content="Мой Triumph Speed Triple 1050 R и экип, в котором я езжу.">
-  <meta property="og:url" content="https://rockyversus.github.io/moto/armory/">
   <meta property="og:image" content="https://rockyversus.github.io/moto/armory/rider.webp">
   <meta property="og:image:alt" content="Иллюстрация мотоциклиста рядом с белым Triumph.">
-  <link rel="stylesheet" href="./armory.css?v=same-rfx1">
-  <link rel="stylesheet" href="./gear-slots.css?v=body-layout">
-  <link rel="stylesheet" href="./rider-sheet.css?v=item-pages">
-  <link rel="stylesheet" href="./rider-stats.css?v=rain-gear">
-  <script src="./gear-catalogue.js?v=rain-gear" defer></script>
-  <script src="./rider-stats.js?v=rain-gear-2" defer></script>
-  <script>
-    // Previously shared product links used an anchor on the rider's profile.
-    function openLegacyItem() {
-      if (location.hash === '#held-sambia') location.replace('./held-sambia.html');
-    }
-    openLegacyItem();
-    window.addEventListener('hashchange', openLegacyItem);
-  </script>
-  <script src="./gear-layers.js?v=garage-2" defer></script>
+  <script>location.replace("https://motorpg.github.io/armory/" + location.search + location.hash)</script>
+  <noscript><meta http-equiv="refresh" content="0; url=https://motorpg.github.io/armory/"></noscript>
+  <style>body{max-width:40rem;margin:10vh auto;padding:0 1.25rem;background:#f7f5ee;color:#182b25;font:1.1rem/1.55 system-ui,sans-serif}a{color:#096583;overflow-wrap:anywhere}</style>
 </head>
 <body>
-  <main class="sheet">
-    <header class="rider-header">
-      <nav class="mast">
-      <a class="brand" href="/moto/"><span aria-hidden="true">←</span> Мото RPG <span class="pipe">|</span> R&amp;D</a>
-      </nav>
-      <h1>Оружейная</h1>
-      <p class="handle">rocky_versus</p>
-    </header>
-
-    <section class="character-window" id="equip" aria-labelledby="gear-heading">
-      <div class="section-head"><h2 class="section-title" id="gear-heading">Экипировка</h2><span class="gear-count" aria-label="Указана 1 модель из 5">Указано моделей · 1 / 5</span></div>
-      <fieldset class="color-picker">
-        <legend>Расцветка FIVE RFX1</legend>
-        <label><input type="radio" name="rfx1" form="same-rfx1" value="bw" checked><span class="swatch two-tone" aria-hidden="true"></span>Чёрно-белые</label>
-        <label><input type="radio" name="rfx1" form="same-rfx1" value="black" id="rfx1-black"><span class="swatch" aria-hidden="true"></span>Чёрные</label>
-      </fieldset>
-      <div class="character-layout">
-      <figure>
-        <div class="stage equipment-stage">
-          <svg class="rider" viewBox="0 0 622 752" width="622" height="752" role="img" aria-labelledby="rider-title">
-            <title id="rider-title">Мотоциклист в перчатках выбранной расцветки рядом с белым Triumph Speed Triple 1050 R</title>
-            <defs>
-              <filter id="white-leather" filterUnits="userSpaceOnUse" x="80" y="276" width="230" height="130" color-interpolation-filters="sRGB">
-                <feColorMatrix type="saturate" values="0"/>
-                <feComponentTransfer>
-                  <feFuncR type="gamma" amplitude="1.32" exponent=".32" offset="-.045"/>
-                  <feFuncG type="gamma" amplitude="1.30" exponent=".32" offset="-.045"/>
-                  <feFuncB type="gamma" amplitude="1.24" exponent=".32" offset="-.045"/>
-                </feComponentTransfer>
-              </filter>
-              <clipPath id="glove-panels" transform="translate(74 277) scale(.333333)">
-                <!-- Both hands share the portrait's coordinate system. Separating the panels keeps the seams visible. -->
-                  <path d="M36 49 Q42 30 71 22 L80 26 67 43 Q52 55 52 74 L47 85 41 77 Z M91 22 L106 19 125 28 138 59 130 72 117 64 111 41 Z"/>
-                  <path d="M62 126 Q78 109 109 103 L132 101 Q151 106 154 122 L151 152 Q135 166 101 173 L68 183 Q55 170 58 152 Z M71 188 Q107 173 148 164 L159 168 160 185 Q124 193 83 212 L70 210 Z"/>
-                  <path d="M76 208 L87 202 96 211 105 242 101 250 92 244 Z M98 200 L110 194 121 204 135 252 132 269 121 259 110 231 Z M121 190 L136 184 148 197 161 241 157 252 145 241 136 212 Z M147 181 L158 176 171 194 181 226 178 240 169 234 160 211 Z M161 126 Q179 137 187 157 L204 179 204 192 192 190 179 171 171 157 Z"/>
-                  <path d="M564 112 Q574 98 593 92 L606 91 610 100 601 126 580 141 573 140 Z M619 92 L637 95 647 104 656 134 648 140 638 133 Z"/>
-                  <path d="M597 176 Q615 161 636 169 L645 183 641 202 632 216 625 238 614 247 601 243 598 230 604 212 594 203 Z M601 249 L614 247 617 259 611 282 600 287 594 277 Z M650 176 Q667 181 676 211 L673 226 664 225 655 207 Z M662 241 L674 234 681 249 679 265 671 269 665 261 Z M655 278 L668 270 670 279 659 303 640 316 636 310 Z"/>
-              </clipPath>
-            </defs>
-            <image id="rider-base" href="./rider.webp" width="622" height="752"/>
-            <g class="gear-white" clip-path="url(#glove-panels)" aria-hidden="true">
-              <use href="#rider-base" filter="url(#white-leather)"/>
-            </g>
-          </svg>
-          <div class="slot-card" data-slot="helmet">
-            <span class="picture" aria-hidden="true"></span>
-            <span class="lines"><b>Шлем</b><small>Не указано</small></span>
-          </div>
-          <div class="slot-card" data-slot="jacket">
-            <span class="picture" aria-hidden="true"></span>
-            <span class="lines"><b>Куртка</b><small>Не указано</small></span>
-          </div>
-          <a class="slot-card is-equipped" data-slot="gloves" href="#five-rfx1" aria-label="Перчатки FIVE RFX1 — открыть карточку" aria-describedby="gloves-note">
-            <span class="picture">
-              <img class="gear-white" src="./gloves.webp" width="306" height="296" alt="">
-              <img class="gear-black catalog-thumb" src="https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&amp;width=240&amp;format=webp" width="240" height="570" alt="">
-            </span>
-            <span class="lines"><b>Перчатки</b><small>FIVE RFX1</small></span>
-          </a>
-          <span id="gloves-note" class="gear-note slot-callout" data-note-for="gloves" data-label="Перчатки">Козья кожа на ладони, карбон на манжете.</span>
-          <div class="slot-card" data-slot="pants">
-            <span class="picture" aria-hidden="true"></span>
-            <span class="lines"><b>Штаны</b><small>Не указано</small></span>
-          </div>
-          <div class="slot-card" data-slot="boots">
-            <span class="picture" aria-hidden="true"></span>
-            <span class="lines"><b>Ботинки</b><small>Не указано</small></span>
-          </div>
-        </div>
-        <figcaption><span>Triumph Speed Triple 1050 R <span class="year">· 2016</span></span></figcaption>
-      <div class="join">
-      <a class="join-link" href="./build.html">Хочу свою Оружейную</a>
-      <p>Выбери мотоцикл и экип. Ссылку на своего персонажа получишь сразу.</p>
-    </div>
-      </figure>
-      <aside class="satchel" aria-label="Экипировка и аксессуары">
-        <div id="stats-home">
-          <section class="rider-stats" data-worn-gloves="rfx1" aria-labelledby="stats-title">
-            <h2 id="stats-title">Характеристики райдера</h2>
-            <div class="stats-body"><noscript>FIVE RFX1 · длинная манжета, ладонь из козьей кожи.</noscript></div>
-          </section>
-        </div>
-        <section class="inventory-list" aria-labelledby="rack-title"><h2 id="rack-title">Надето</h2>
-          <a class="rack-item is-equipped" href="#five-rfx1" data-category="gloves"><span class="rack-icon" aria-hidden="true"></span><span class="rack-lines"><b>FIVE RFX1</b><small>Перчатки</small></span></a>
-        </section>
-        <div class="gear-inspector">
-          <section id="five-rfx1" class="item" tabindex="-1" aria-labelledby="glove-title">
-            <img class="field-photo gear-white" src="/assets/five-rfx1.jpg" width="600" height="800" alt="Чёрно-белая FIVE RFX1 на руке Вадима.">
-            <img class="field-photo gear-black catalog-full" src="https://cdn.shopify.com/s/files/1/0510/2485/5205/files/555-05062_FiveGloves_RFX1_Black_Front.png?v=1699490547&amp;width=240&amp;format=webp" width="240" height="570" alt="Чёрная FIVE RFX1 с белыми надписями на длинной манжете. Вид с тыльной стороны.">
-            <div class="item-copy">
-              <p class="item-type">Перчатки</p>
-              <h2 id="glove-title">FIVE RFX1</h2>
-              <p class="size gear-white">Моя пара · L/10</p>
-              <p class="size gear-black">Чёрные · <a href="https://tripleclampmoto.eu/products/five-rfx1-leather-gloves">Фото из каталога TripleClamp Moto</a></p>
-              <form id="same-rfx1" action="./build.html" method="get">
-                <button class="join-link" type="submit">У меня такие же</button>
-              </form>
-              <a class="story" href="/moto/five-rfx1/">Первые две поездки <span aria-hidden="true">→</span></a>
-            </div>
-            <a class="close" href="#equip" aria-label="Закрыть карточку перчаток">×</a>
-          </section>
-          <details class="gear-layers" id="gear-layers" hidden>
-            <summary>Слои и аксессуары</summary>
-            <p>Пока недоступны</p>
-            <div class="layer-groups"></div>
-          </details>
-        </div>
-      </aside>
-      </div>
-    </section>
-    <noscript><a class="legacy-item-link" id="held-sambia" href="./held-sambia.html">Перейти к карточке Held Sambia</a></noscript>
+  <main>
+    <p>Мотоблог «Мото RPG | R&amp;D» переехал.</p>
+    <p><a href="https://motorpg.github.io/armory/">Оружейная rocky_versus — Мото RPG | R&amp;D →</a></p>
   </main>
 </body>
 </html>
