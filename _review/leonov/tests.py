@@ -44,19 +44,6 @@ class Test(unittest.TestCase):
     def test_vocabulary(self):
         s=json.loads((DIR/'speech.json').read_text())
         self.assertTrue(all(k.isnumeric() and set(v)<=set(TOPICS) for k,v in s.items()))
-    def test_reading_window(self):
-        published={str(i):'2027-01-01T14:00+03:00' for i in range(1,53)}
-        data={52:{'text':['слово '*300,'https://example.org']},51:{'text':[]},50:{'text':['скрыто']}}
-        counts=refresh.reading_counts(published,data,{51,52},{k:10 for k in published})
-        self.assertEqual(counts['52'],300)
-        self.assertEqual(counts['51'],0)
-        self.assertNotIn('50',counts)
-        self.assertEqual(counts['3'],10)
-        self.assertNotIn('2',counts)
-        self.assertEqual(len(counts),49)
-        published['53']='2027-01-02T01:00+03:00'
-        self.assertNotIn('3',refresh.reading_counts(published,{},set(),counts))
-
     def test_update(self):
         old=json.loads((DIR/'videos.json').read_text())
         n=old['last']+1

@@ -10,7 +10,6 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
-ESTIMATE_LIMIT = 50
 MOSCOW = dt.timezone(dt.timedelta(hours=3))
 CHANNEL = "F_L_R_S_80"
 SOURCE = "https://t.me/s/" + CHANNEL
@@ -167,29 +166,10 @@ def read_page(cursor):
             if n==3 or getattr(e,'code',None) in [401,403,429]: raise
             time.sleep(3*(n+1))
 
-def reading_counts(published, data, allowed, previous):
-    # Count before excerpting. Store only a number, never the full caption.
-    latest=sorted(published,key=lambda k:(published[k][:10],int(k)),reverse=True)[:ESTIMATE_LIMIT]
-    counts={}
-    for key in latest:
-        n=int(key)
-        if n in allowed:
-            body=CONTACT.sub(' ',''.join(data[n]['text']))
-            counts[key]=len(re.findall(r"[^\W_]+(?:[-’'][^\W_]+)*",body))
-        elif n not in data and key in previous:
-            counts[key]=previous[key]
-    return counts
-
-
 def collect(previous=None,read=read_page,full=False,previews=None,frame_root=None):
     old=previous or {}
     partial=bool(old and not full)
     last=old.get('last',0)
-    # First run only: reach the 50th visible post. Next runs reuse off-page counts.
-    stop_at=last
-    prior=sorted(map(int,old.get('publishedMsk',{})),reverse=True)
-    if previews is not None and 'feedWords' not in old and len(prior)>=ESTIMATE_LIMIT:
-        stop_at=min(last,prior[ESTIMATE_LIMIT-1])
     data={}
     cursor=None
     for i in range(220):
@@ -198,7 +178,7 @@ def collect(previous=None,read=read_page,full=False,previews=None,frame_root=Non
         if cursor and low>=cursor: raise ValueError('Pagination did not advance')
         data.update(f.posts)
         print(f'Page {i+1}: {low} to {max(f.posts)}, {len(data)} posts',flush=True)
-        if partial and low<=stop_at and i>0: break
+        if partial and low<=last and i>0: break
         if not f.before:
             if low>12: raise ValueError('Archive ended prematurely')
             partial=False
@@ -230,7 +210,6 @@ def collect(previous=None,read=read_page,full=False,previews=None,frame_root=Non
     unique={i for r in rows for i in r[4]}
     if len(rows)<max(300,len(old.get('rows',[]))*.95) or len(unique)<max(500,old.get('videos',0)*.95):
         raise ValueError('Refusing to replace a working catalogue with a partial one')
-    readable=set()
     if previews is not None:
         previous=previews.copy()
         eligible={}
@@ -247,7 +226,6 @@ def collect(previous=None,read=read_page,full=False,previews=None,frame_root=Non
             if k not in visible or post.get('hidden'): continue
             if blocked.intersection([k,*post['ids']]): continue
             if re.search(r'платн(?:ый|ое|ая) (?:урок|контент|видео|обуча)|доступ по запросу|доступ после оплаты',''.join(post['text']),re.I): continue
-            readable.add(k)
             if post.get('thumbs'): previews[str(k)]=post['thumbs']
             if frame_root and post['ids'] and not re.search(
                 r'закрыт(?:ый|ое|ая|ом) (?:канал|групп|чат|курс|урок|видео)|только для подписчиков|по подписке|доступ (?:к|для)|оплативш',
@@ -261,9 +239,7 @@ def collect(previous=None,read=read_page,full=False,previews=None,frame_root=Non
         visible={r[0] for r in rows+notes}
     published.update({str(k):p['published'] for k,p in data.items() if k in visible and p.get('published')})
     print('Publication times (MSK):',len(published))
-    words=reading_counts(published,data,readable,old.get('feedWords',{}))
-    print('Reading counts:',len(words))
-    return dict(version=1,channel=CHANNEL,publishedMsk=published,feedWords=words,last=max(data),first=old['first'] if partial else min(data),
+    return dict(version=1,channel=CHANNEL,publishedMsk=published,last=max(data),first=old['first'] if partial else min(data),
                 videos=len(unique),rows=rows,notes=sorted(notes,reverse=True))
 
 if __name__=='__main__':

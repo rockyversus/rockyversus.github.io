@@ -53,14 +53,3 @@ test('Moscow publication timestamps stay separate from video durations',{skip:!i
   console.log('Timed feed posts:',timed.length,'of',items.length);
   assert.ok(timed.length>0);
 });
-test('Reading estimates use only the newest 50 feed posts',{skip:!index.feedWords},()=>{
-  const rows=Object.values(build(index,data).years).flat()
-    .sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id);
-  const latest=new Set(rows.slice(0,50).map(r=>String(r.id)));
-  const entries=Object.entries(index.feedWords);
-  assert.ok(entries.length<=50);
-  for(const [id,words] of entries){
-    assert.ok(latest.has(id),'Not among the newest 50 posts: '+id);
-    assert.ok(Number.isSafeInteger(words)&&words>=0);
-  }
-});

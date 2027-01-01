@@ -2,7 +2,7 @@
 (()=>{
   const posts=document.getElementById('posts'), more=document.getElementById('more'), status=document.getElementById('status');
   const date=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-  let rows=[],count=0,publishedMsk={},feedWords={};
+  let rows=[],count=0,publishedMsk={};
   function el(tag,cls,text){
     const node=document.createElement(tag);
     if(cls)node.className=cls;
@@ -92,17 +92,26 @@
     if(!match||match[1]&&Number(match[2])>59)return NaN;
     return Number(match[1]||0)*3600+Number(match[2])*60+Number(match[3]);
   }
-  function runtime(value){
-    const total=secondsOf(value);
+  function runtime(total){
     if(!Number.isFinite(total))return '';
     const hours=Math.floor(total/3600),minutes=Math.floor(total/60),seconds=total%60;
     return [hours&&hours+' ч',minutes%60&&minutes%60+' мин',seconds&&seconds+' сек']
       .filter(Boolean).join(' ')||'0 сек';
   }
-  function showLengths(article,clips,values){
+  function showLengths(article,clips,values,recent){
     if(!clips||!Array.isArray(values)||!values.length)return;
-    const lengths=values.map(runtime);
-    if(lengths.length!==clips||lengths.some(v=>!v))return;
+    const seconds=values.map(secondsOf);
+    if(seconds.length!==clips||seconds.some(n=>!Number.isFinite(n)||n<=0))return;
+    const lengths=seconds.map(runtime);
+    if(recent){
+      const line=el('p','duration video-duration');
+      const label=clips>1?clips+' видео':'Длительность';
+      const total=runtime(seconds.reduce((sum,n)=>sum+n,0));
+      line.append(el('span','duration-label',label),' ',el('span','feed-runtime',total));
+      if(clips>1)line.title=lengths.join(' + ');
+      article.append(line);
+      return;
+    }
     const line=el('p','duration');
     line.append(el('span','duration-label',clips>1?'Длительность роликов':'Длительность'));
     lengths.forEach((value,i)=>{
@@ -115,37 +124,6 @@
       line.append(length);
     });
     article.append(line);
-  }
-  function humanTime(seconds){
-    if(seconds<60)return 'меньше минуты';
-    const n=Math.round(seconds/60);
-    if(n===1)return 'около минуты';
-    return 'около '+n+(n%10===1&&n%100!==11?' минуты':' минут');
-  }
-  function showEstimate(article,r,clips){
-    const words=feedWords[r.id];
-    if(r.restriction||!Number.isSafeInteger(words)||words<0)return false;
-    const isVideo=r.kind==='video';
-    const durations=r.doc?.durations;
-    let label='На чтение',seconds=0;
-    if(isVideo){
-      if(!clips||durations?.length!==clips)return false;
-      const parts=durations.map(secondsOf);
-      if(parts.some(s=>!Number.isFinite(s)||s<=0))return false;
-      seconds=parts.reduce((a,b)=>a+b,0);
-      label=clips>1?clips+' видео':'Видео';
-      if(words>=40)label+=' и текст';
-      else if(clips===1&&seconds<60)label='Короткое видео';
-    }else{
-      if(!words||r.kind==='unknown')return false;
-      if(r.kind!=='text')label='На чтение подписи';
-    }
-    const line=el('p','duration estimate');
-    const amount=humanTime(seconds+words*60/200);
-    line.append(el('span','duration-label',label),' ',el('span','feed-runtime',amount));
-    line.title=isVideo?'Ролики — '+durations.map(runtime).join(' + ')+(words?' (учтено и чтение подписи)':''):'Оценка при скорости 200 слов в минуту';
-    article.append(line);
-    return true;
   }
   function publicationTime(r){
     const stamp=r.ids.map(id=>publishedMsk[id]).find(v=>typeof v==='string'&&
@@ -172,7 +150,7 @@
     illustrate(article,r);
     if(doc?.auto&&!doc.caption&&text===doc.auto)article.append(el('p','meta','Темы из речи определены автоматически'));
     if(r.restriction)article.append(el('p','meta','Условия доступа у автора'));
-    if(!recent||!showEstimate(article,r,clips))showLengths(article,clips,doc?.durations);
+    showLengths(article,clips,doc?.durations,recent);
     const bottom=el('div','bottom'),link=el('a','open');
     link.href='https://t.me/F_L_R_S_80/'+r.id;
     link.target='_blank'; link.rel='noopener noreferrer';
@@ -256,7 +234,6 @@
     const limit=Math.max(20,count,1+next.findIndex(r=>r.id===previousLast));
     const initial=!rows.length;
     publishedMsk=engine.data.publishedMsk||{};
-    feedWords=engine.data.feedWords||{};
     rows=next;posts.replaceChildren();count=0;append(initial?20:limit);
     status.textContent='Последняя публикация — '+date.format(new Date(rows[0].day));
     if(!initial&&anchor&&scrollY>120){
