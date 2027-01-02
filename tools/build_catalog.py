@@ -82,6 +82,7 @@ def webtoon_card(item):
 def page(*, title, description, path, preview, preview_alt, content, og_type="website",
          seo_title=None, seo_description=None):
     url = urljoin(SITE, path)
+    bookmark = '  <script defer src="/kiselev-place.js"></script>\n' if path == "/" else ""
     page_class = ' class="home"' if path == "/" else ""
     return f'''<!doctype html>
 <html lang="ru"{page_class}>
@@ -106,7 +107,7 @@ def page(*, title, description, path, preview, preview_alt, content, og_type="we
   <meta property="og:image:alt" content="{escape(preview_alt)}">
   <meta name="twitter:card" content="summary_large_image">
   <script defer src="/assets/site-analytics.js"></script>
-</head>
+{bookmark}</head>
 <body>
   <a class="skip" href="#main">Перейти к содержанию</a>
   <header class="mast"><div class="shell bar">

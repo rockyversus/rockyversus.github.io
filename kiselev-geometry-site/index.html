@@ -1,20 +1,31 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>У библиотеки Киселёва новый адрес</title>
-  <meta name="robots" content="noindex, follow">
-  <link rel="canonical" href="https://rockyversus.github.io/kiselev/">
-  <script>
-    location.replace('/kiselev/' + location.search + location.hash);
-  </script>
-  <noscript><meta http-equiv="refresh" content="0;url=/kiselev/"></noscript>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<meta name="referrer" content="origin">
+<title>Библиотека Киселёва переехала</title>
+<link rel="canonical" href="https://kiselev1914.github.io/">
+<script>
+function readingLink(url) {
+  try {
+    const data = JSON.parse(localStorage.getItem('kiselev-fragments-351-357-reader-v1'));
+    if (!data) return url;
+    const {pos, mode, scale} = data;
+    const {id, k, noteY} = pos;
+    if (!/^[a-zA-Z0-9-]{1,15}$/.test(id) || ![0,1,2].includes(mode) ||
+        ![100,125,150,175,200].includes(scale) || !Number.isFinite(k) || k<0 || k>1 ||
+        !(noteY == null || (Number.isFinite(noteY) && noteY>=0 && noteY<=1))) return url;
+    const fields = encodeURIComponent(JSON.stringify([id,k,noteY,mode,scale]));
+    const dest = new URL(url);
+    dest.hash = 'k1914-v1=' + fields + '&' + dest.hash.slice(1);
+    return dest.href;
+  } catch (_) { return url; }
+}
+location.replace(readingLink('https://kiselev1914.github.io/' + location.search + location.hash));
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://kiselev1914.github.io/"></noscript>
 </head>
-<body>
-  <main>
-    <h1>У библиотеки Киселёва новый адрес</h1>
-    <p><a href="/kiselev/">Перейти в электронную библиотеку</a></p>
-  </main>
-</body>
+<body><main><h1>Библиотека Киселёва переехала</h1><p><a href="https://kiselev1914.github.io/">Открыть библиотеку Киселёва</a></p></main></body>
 </html>
